@@ -1,0 +1,127 @@
+// BJP organisational roles for signup step 3 and the locked role in Settings.
+// Ids are stable and sent to the backend; labels are here (not in i18n)
+// because each role carries three fixed forms:
+//   tr — the transliterated BJP term (large in English mode, small in Hindi mode)
+//   en — the plain-English meaning (small in English mode)
+//   hi — the Hindi term (large in Hindi mode)
+// TODO(before release): confirm this list with someone in the organisation.
+
+export const PARTY = {
+  id: 'bjp', // TODO(backend): confirm the party value the backend expects.
+  en: 'Bharatiya Janata Party',
+  hi: 'भारतीय जनता पार्टी',
+  symbol: '/party-symbols/bjp.png',
+}
+
+const officeSet = (prefix, trPrefix, hiPrefix) => [
+  { id: `${prefix}_adhyaksh`, tr: `${trPrefix} Adhyaksh`, en: 'President', hi: `${hiPrefix} अध्यक्ष` },
+  { id: `${prefix}_upadhyaksh`, tr: `${trPrefix} Upadhyaksh`, en: 'Vice President', hi: `${hiPrefix} उपाध्यक्ष` },
+  { id: `${prefix}_mahamantri`, tr: `${trPrefix} Mahamantri`, en: 'General Secretary', hi: `${hiPrefix} महामंत्री` },
+  { id: `${prefix}_mantri`, tr: `${trPrefix} Mantri`, en: 'Secretary', hi: `${hiPrefix} मंत्री` },
+]
+
+export const LEVELS = [
+  {
+    id: 'national',
+    en: 'National',
+    hi: 'राष्ट्रीय',
+    roles: [
+      ...officeSet('rashtriya', 'Rashtriya', 'राष्ट्रीय'),
+      { id: 'rashtriya_koshadhyaksh', tr: 'Rashtriya Koshadhyaksh', en: 'Treasurer', hi: 'राष्ट्रीय कोषाध्यक्ष' },
+      { id: 'rashtriya_pravakta', tr: 'Rashtriya Pravakta', en: 'Spokesperson', hi: 'राष्ट्रीय प्रवक्ता' },
+    ],
+  },
+  {
+    id: 'state',
+    en: 'State',
+    hi: 'प्रदेश',
+    roles: [
+      ...officeSet('pradesh', 'Pradesh', 'प्रदेश'),
+      { id: 'pradesh_koshadhyaksh', tr: 'Pradesh Koshadhyaksh', en: 'Treasurer', hi: 'प्रदेश कोषाध्यक्ष' },
+      { id: 'pradesh_pravakta', tr: 'Pradesh Pravakta', en: 'Spokesperson', hi: 'प्रदेश प्रवक्ता' },
+    ],
+  },
+  {
+    id: 'district',
+    en: 'District',
+    hi: 'ज़िला',
+    roles: [
+      ...officeSet('zila', 'Zila', 'ज़िला'),
+      { id: 'zila_koshadhyaksh', tr: 'Zila Koshadhyaksh', en: 'Treasurer', hi: 'ज़िला कोषाध्यक्ष' },
+      { id: 'zila_karyakarini', tr: 'Karyakarini Sadasya', en: 'District Executive Member', hi: 'ज़िला कार्यकारिणी सदस्य' },
+    ],
+  },
+  {
+    id: 'mandal',
+    en: 'Mandal',
+    hi: 'मंडल',
+    roles: officeSet('mandal', 'Mandal', 'मंडल'),
+  },
+  {
+    id: 'booth',
+    en: 'Booth',
+    hi: 'बूथ',
+    roles: [
+      { id: 'shakti_kendra', tr: 'Shakti Kendra Pramukh', en: 'Shakti Kendra In-charge', hi: 'शक्ति केंद्र प्रमुख' },
+      { id: 'booth_adhyaksh', tr: 'Booth Adhyaksh', en: 'Booth President', hi: 'बूथ अध्यक्ष' },
+      { id: 'panna_pramukh', tr: 'Panna Pramukh', en: 'Voter-list Page In-charge', hi: 'पन्ना प्रमुख' },
+      { id: 'karyakarta', tr: 'Karyakarta', en: 'Active Worker', hi: 'सक्रिय कार्यकर्ता' },
+      { id: 'prathamik', tr: 'Prathamik Sadasya', en: 'Primary Member', hi: 'प्राथमिक सदस्य' },
+    ],
+  },
+  {
+    id: 'morcha',
+    en: 'Morcha',
+    hi: 'मोर्चा',
+    roles: [
+      { id: 'morcha_yuva', tr: 'Yuva Morcha', en: 'Youth wing', hi: 'युवा मोर्चा' },
+      { id: 'morcha_mahila', tr: 'Mahila Morcha', en: "Women's wing", hi: 'महिला मोर्चा' },
+      { id: 'morcha_kisan', tr: 'Kisan Morcha', en: "Farmers' wing", hi: 'किसान मोर्चा' },
+      { id: 'morcha_sc', tr: 'SC Morcha', en: 'Scheduled Castes wing', hi: 'अनुसूचित जाति मोर्चा' },
+      { id: 'morcha_st', tr: 'ST Morcha', en: 'Scheduled Tribes wing', hi: 'अनुसूचित जनजाति मोर्चा' },
+      { id: 'morcha_obc', tr: 'OBC Morcha', en: 'Other Backward Classes wing', hi: 'ओबीसी मोर्चा' },
+      { id: 'morcha_alpsankhyak', tr: 'Alpsankhyak Morcha', en: 'Minorities wing', hi: 'अल्पसंख्यक मोर्चा' },
+    ],
+  },
+  {
+    id: 'elected',
+    en: 'Elected office',
+    hi: 'निर्वाचित पद',
+    roles: [
+      { id: 'union_minister', tr: 'Kendriya Mantri', en: 'Union Minister', hi: 'केंद्रीय मंत्री' },
+      { id: 'mp_ls', tr: 'Sansad (Lok Sabha)', en: 'Member of Parliament, Lok Sabha', hi: 'सांसद (लोकसभा)' },
+      { id: 'mp_rs', tr: 'Sansad (Rajya Sabha)', en: 'Member of Parliament, Rajya Sabha', hi: 'सांसद (राज्यसभा)' },
+      { id: 'cm', tr: 'Mukhyamantri', en: 'Chief Minister', hi: 'मुख्यमंत्री' },
+      { id: 'state_minister', tr: 'Rajya Mantri', en: 'State Minister', hi: 'राज्य मंत्री' },
+      { id: 'mla', tr: 'Vidhayak', en: 'Member of Legislative Assembly', hi: 'विधायक' },
+      { id: 'mayor', tr: 'Mahapaur', en: 'Mayor', hi: 'महापौर' },
+      { id: 'parshad', tr: 'Parshad', en: 'Councillor', hi: 'पार्षद' },
+    ],
+  },
+]
+
+// Extra select shown only for the Morcha level.
+export const MORCHA_POSTS = [
+  { id: 'adhyaksh', tr: 'Adhyaksh', en: 'President', hi: 'अध्यक्ष' },
+  { id: 'mahamantri', tr: 'Mahamantri', en: 'General Secretary', hi: 'महामंत्री' },
+  { id: 'mantri', tr: 'Mantri', en: 'Secretary', hi: 'मंत्री' },
+  { id: 'sadasya', tr: 'Sadasya', en: 'Member', hi: 'सदस्य' },
+]
+
+export function findRole(roleId) {
+  for (const level of LEVELS) {
+    const role = level.roles.find((r) => r.id === roleId)
+    if (role) return { level, role }
+  }
+  return null
+}
+
+/** Display label for a role in the given UI language, e.g. for summaries. */
+export function roleLabel(roleId, lang, morchaPost) {
+  const found = findRole(roleId)
+  if (!found) return ''
+  const { role } = found
+  const post = morchaPost && MORCHA_POSTS.find((p) => p.id === morchaPost)
+  if (lang === 'hi') return post ? `${role.hi} ${post.hi}` : role.hi
+  return post ? `${role.tr} ${post.tr}` : role.tr
+}

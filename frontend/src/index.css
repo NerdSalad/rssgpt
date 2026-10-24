@@ -1,0 +1,267 @@
+@import "tailwindcss";
+
+/* ───────────────────────── Saffron Broadsheet tokens ───────────────────────── */
+
+@theme {
+  --font-display: 'Khand', sans-serif;
+  --font-body: 'Hind', system-ui, sans-serif;
+  --font-serif: 'Martel', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-paper: #F3EEE4;
+  --color-paper-2: #EAE3D6;
+  --color-card: #FBF8F2;
+  --color-line: #D8CFBF;
+  --color-ink: #15120E;
+  --color-ink-2: #3B352D;
+  --color-muted: #6B6358;
+  --color-saffron: #E2611C;
+  --color-saffron-deep: #B8470C;
+  --color-saffron-tint: #F7D9C4;
+  --color-khaki: #C9B68A;
+  --color-dark-text: #F3EEE4;
+  --color-dark-muted: #B5AC9E;
+  --color-dark-line: #3B352D;
+  --color-success: #2F8F5B;
+  --color-critical: #C2412D;
+
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-roll: cubic-bezier(.7, 0, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* ───────────────────────── Base ───────────────────────── */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  [lang="hi"] body {
+    font-size: 18px;
+    line-height: 1.7;
+  }
+  a { color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible {
+    outline: 2px solid var(--color-saffron);
+    outline-offset: 3px;
+  }
+  ::selection { background: var(--color-saffron-tint); color: var(--color-ink); }
+}
+
+/* ───────────────────────── Type helpers ───────────────────────── */
+
+/* Display heading. English is uppercase, tight; Hindi drops the caps and opens up. */
+.hd {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: .92;
+  letter-spacing: -.01em;
+}
+[lang="hi"] .hd {
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+[lang="hi"] .bd { line-height: 1.75; }
+
+.mono-label {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.sr-only-sb {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+/* ───────────────────────── RollButton (M6) ───────────────────────── */
+
+.sb-roll {
+  display: inline-block;
+  overflow: hidden;
+  height: 1.2em;
+  line-height: 1.2em;
+  vertical-align: middle;
+}
+[lang="hi"] .sb-roll { height: 1.45em; line-height: 1.45em; }
+.sb-roll > span {
+  display: block;
+  transition: transform .38s var(--ease-roll);
+}
+.sb-btn:hover .sb-roll > span,
+.sb-btn:focus-visible .sb-roll > span { transform: translateY(-100%); }
+.sb-btn .sb-arr { transition: transform .38s var(--ease-roll); }
+.sb-btn:hover .sb-arr,
+.sb-btn:focus-visible .sb-arr { transform: translateX(4px); }
+.sb-btn {
+  transition: background-color .3s, color .3s, transform .3s var(--ease-out);
+}
+.sb-btn:not(:disabled):hover { transform: translateY(-2px); }
+.sb-btn:not(:disabled):active { transform: translateY(0) scale(.98); }
+
+@keyframes sb-spin { to { transform: rotate(360deg); } }
+.sb-spin { animation: sb-spin .8s linear infinite; }
+
+/* ───────────────────────── Underline grow (M7) ───────────────────────── */
+
+.sb-ul {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: background-size .4s var(--ease-out);
+}
+.sb-ul:hover, .sb-ul:focus-visible { background-size: 100% 1.5px; }
+
+/* ───────────────────────── Marquee (M4) ───────────────────────── */
+
+.sb-mq {
+  display: flex;
+  width: max-content;
+  animation: sb-mq var(--mq-dur, 34s) linear infinite;
+}
+.sb-mq.is-rev { animation-direction: reverse; }
+.sb-mq-wrap:hover .sb-mq { animation-play-state: paused; }
+@keyframes sb-mq { to { transform: translateX(-50%); } }
+
+/* ───────────────────────── Reveal / LineReveal (M2, M3) ───────────────────────── */
+
+.sb-reveal {
+  opacity: 0;
+  transform: translateY(56px);
+  transition: opacity .9s var(--ease-out), transform .9s var(--ease-out);
+  transition-delay: var(--rv-delay, 0ms);
+}
+.sb-reveal.is-in { opacity: 1; transform: none; }
+/* Without JS the content must still read. */
+.no-js .sb-reveal { opacity: 1; transform: none; }
+
+.sb-line { display: block; overflow: hidden; padding-bottom: .04em; }
+[lang="hi"] .sb-line { padding-top: .14em; }
+.sb-line > span {
+  display: block;
+  animation: sb-up 1.1s var(--ease-out) both;
+  animation-delay: var(--ln-delay, 0ms);
+}
+@keyframes sb-up { from { transform: translateY(110%); } }
+
+@keyframes sb-fade-up { from { opacity: 0; transform: translateY(16px); } }
+.sb-fade-in { animation: sb-fade-up .9s .55s var(--ease-out) both; }
+
+/* ───────────────────────── ScrollFill (M8) ───────────────────────── */
+
+@supports (animation-timeline: view()) {
+  .sb-fill {
+    animation: sb-fill linear both;
+    animation-timeline: view();
+    animation-range: entry 30% cover 50%;
+  }
+  @keyframes sb-fill { from { opacity: .14; } }
+}
+
+/* ───────────────────────── Floating cards (M5) ───────────────────────── */
+
+.sb-float { animation: sb-float 6s ease-in-out infinite; }
+.sb-float.b { animation-duration: 7.5s; animation-delay: -2s; }
+.sb-float.c { animation-duration: 6.8s; animation-delay: -4s; }
+@keyframes sb-float { 50% { transform: translateY(-14px); } }
+.sb-tilt { transition: transform .6s var(--ease-out), box-shadow .6s; }
+.sb-tilt:hover { transform: rotate(0deg) translateY(-10px) scale(1.03) !important; }
+
+/* ───────────────────────── Typing caret (M17) ───────────────────────── */
+
+.sb-caret {
+  display: inline-block;
+  width: 2px; height: 1em;
+  background: var(--color-saffron);
+  vertical-align: -.12em;
+  margin-left: 2px;
+  animation: sb-blink 1s steps(1) infinite;
+}
+@keyframes sb-blink { 50% { opacity: 0; } }
+
+/* ───────────────────────── Leader card (M11) + carousel (M18) ───────────────────────── */
+
+.sb-vc { transition: transform .5s var(--ease-out); }
+.sb-vc:hover, .sb-vc:focus-visible { transform: translateY(-8px) rotate(-1deg); }
+.sb-vc .sb-ph { transition: transform .6s var(--ease-out), background-color .4s; }
+.sb-vc:hover .sb-ph, .sb-vc:focus-visible .sb-ph { transform: scale(1.03); background-color: var(--color-saffron) !important; }
+.sb-ph img {
+  translate: -50% 0;
+  transition: transform .7s var(--ease-out);
+  transform-origin: center bottom;
+}
+.sb-vc:hover .sb-ph img, .sb-vc:focus-visible .sb-ph img { transform: scale(1.06); }
+
+.sb-lc-viewport {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+}
+.sb-lc-track {
+  display: flex;
+  gap: 18px;
+  width: max-content;
+  padding-left: 18px;
+  animation: sb-lc var(--lc-dur, 60s) linear infinite;
+  will-change: transform;
+}
+.sb-lc-track.is-rev { animation-direction: reverse; }
+.sb-lc-viewport:hover .sb-lc-track,
+.sb-lc-viewport:focus-within .sb-lc-track,
+.sb-lc-viewport.is-held .sb-lc-track { animation-play-state: paused; }
+@keyframes sb-lc { to { transform: translateX(-25%); } }
+
+/* ───────────────────────── PillGroup indicator (M14) ───────────────────────── */
+
+.sb-pill-ind {
+  transition: transform .3s var(--ease-out), width .3s var(--ease-out);
+}
+
+/* ───────────────────────── OTP (M16) ───────────────────────── */
+
+@keyframes sb-pop { 0% { transform: scale(.86); } 100% { transform: scale(1); } }
+.sb-otp-pop { animation: sb-pop .28s var(--ease-spring); }
+@keyframes sb-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); } 40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); } 80% { transform: translateX(5px); }
+}
+.sb-shake { animation: sb-shake .3s ease-in-out; }
+
+/* ───────────────────────── Reduced motion ───────────────────────── */
+/* Every element's resting style is its final state, so switching off
+   animation and transition leaves a correct, static page. */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .sb-reveal { opacity: 1; transform: none; }
+  .sb-lc-viewport { overflow-x: auto; }
+  .sb-lc-copy { display: none; }
+}
+
+/* ───────────────────────── Typing arrival (M17) ───────────────────────── */
+
+.sb-type { animation: sb-type .5s var(--ease-out) both; animation-delay: var(--ty-delay, 0ms); }
+@keyframes sb-type { from { opacity: 0; transform: translateY(4px); } }
