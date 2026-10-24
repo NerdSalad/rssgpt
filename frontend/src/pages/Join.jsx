@@ -1,4 +1,6 @@
-// TODO: being built.
+import SimplePage from '../components/app/SimplePage.jsx'
+
+// TODO(owner): pass the volunteer sign-up form as `href` once it exists.
 export default function Join() {
-  return <main className="p-10 font-display text-4xl">Join</main>
+  return <SimplePage area="join" />
 }

@@ -39,10 +39,7 @@ export default function LeaderCard({ leader, lang = 'hi', to, onClick, copy = fa
       </div>
       <div className="flex flex-col gap-0.5">
         {lang === 'hi' ? (
-          <>
-            <strong className="font-serif text-[18px] leading-[1.5] font-bold">{leader.hi}</strong>
-            <span className="font-display text-[16px] leading-none font-semibold uppercase" style={{ color: s.sub }}>{leader.name}</span>
-          </>
+          <strong className="font-serif text-[18px] leading-[1.5] font-bold">{leader.hi}</strong>
         ) : (
           <>
             <strong className="font-display text-[26px] leading-none font-bold uppercase">{leader.name}</strong>

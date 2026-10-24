@@ -1,0 +1,45 @@
+/* Signed-in app (/write, /posts, /settings). Global reduced-motion rules in
+   index.css switch every animation and transition here off. */
+
+/* Story card hover (M11) */
+.app-story { transition: transform .45s var(--ease-out), border-color .3s; }
+.app-story:hover { transform: translateX(8px); }
+
+/* Generic lift for voice tiles */
+.app-lift { transition: transform .4s var(--ease-out), background-color .3s, border-color .3s; }
+.app-lift:hover { transform: translateY(-3px); }
+
+/* Top-bar nav indicator (M14) */
+.app-nav-ind { transition: transform .3s var(--ease-out), width .3s var(--ease-out); }
+
+/* Generation skeleton: indeterminate saffron progress line */
+.app-progress { position: relative; overflow: hidden; }
+.app-progress::after {
+  content: '';
+  position: absolute; inset: 0;
+  width: 40%;
+  background: var(--color-saffron);
+  border-radius: 999px;
+  animation: app-progress 1.3s var(--ease-out) infinite;
+}
+@keyframes app-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(260%); }
+}
+.app-shimmer { animation: app-shimmer 1.4s ease-in-out infinite; }
+@keyframes app-shimmer { 50% { opacity: .55; } }
+
+/* Popover menus */
+.app-pop { animation: app-pop .22s var(--ease-out) both; transform-origin: top right; }
+@keyframes app-pop { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+
+/* Hide horizontal scrollbars on pill rows */
+.app-noscroll { scrollbar-width: none; }
+.app-noscroll::-webkit-scrollbar { display: none; }
+
+/* The fixed bottom tab bar (mobile) and the sticky Write button above it. */
+.app-tabbar { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.app-sticky-write { bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+@media (max-width: 767px) {
+  .app-sticky-write { bottom: calc(72px + max(10px, env(safe-area-inset-bottom))); padding-bottom: 12px; }
+}

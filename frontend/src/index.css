@@ -62,13 +62,17 @@
 
 /* ───────────────────────── Type helpers ───────────────────────── */
 
-/* Display heading. English is uppercase, tight; Hindi drops the caps and opens up. */
-.hd {
-  font-family: var(--font-display);
-  font-weight: 700;
-  text-transform: uppercase;
-  line-height: .92;
-  letter-spacing: -.01em;
+/* Display heading. English is uppercase, tight; Hindi drops the caps and opens up.
+   The English defaults are layered so per-element utilities can override them;
+   the Hindi rule is deliberately unlayered so it always wins and matras never clip. */
+@layer components {
+  .hd {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    line-height: .92;
+    letter-spacing: -.01em;
+  }
 }
 [lang="hi"] .hd {
   text-transform: none;

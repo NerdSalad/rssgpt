@@ -1,6 +1,170 @@
-import { Outlet } from 'react-router'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import * as api from '../api'
+import { useAuth } from '../auth/AuthContext.jsx'
+import { cx, Icons, LangToggle, Wordmark } from '../components/sb'
+import Popover, { menuItemCls } from '../components/app/Popover.jsx'
+import QuotaPill from '../components/app/QuotaPill.jsx'
+import SiteFooter from '../components/app/SiteFooter.jsx'
+import '../pages/app.css'
 
-// TODO: being built.
+const NAV = [
+  { to: '/write', key: 'write', Icon: Icons.Pen },
+  { to: '/posts', key: 'posts', Icon: Icons.List },
+  { to: '/settings', key: 'settings', Icon: Icons.Gear },
+]
+
+/** Centred pill nav; the ink selection and its saffron dot slide between items (M14). */
+function TopNav() {
+  const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const refs = useRef([])
+  const [ind, setInd] = useState(null)
+  const idx = NAV.findIndex((n) => pathname.startsWith(n.to))
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = refs.current[idx]
+      setInd(el ? { x: el.offsetLeft, w: el.offsetWidth } : null)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    refs.current.forEach((el) => el && ro.observe(el))
+    return () => ro.disconnect()
+  }, [idx])
+
+  return (
+    <nav aria-label={t('app.nav.label')} className="relative hidden gap-1 rounded-full bg-paper-2 p-1 md:flex">
+      {ind && (
+        <span
+          aria-hidden="true"
+          className="app-nav-ind absolute top-1 bottom-1 left-0 rounded-full bg-ink"
+          style={{ width: ind.w, transform: `translateX(${ind.x}px)` }}
+        >
+          <span className="absolute bottom-1 left-1/2 size-[5px] -translate-x-1/2 rounded-full bg-saffron" />
+        </span>
+      )}
+      {NAV.map((n, i) => (
+        <NavLink
+          key={n.to}
+          to={n.to}
+          ref={(el) => (refs.current[i] = el)}
+          className={({ isActive }) =>
+            cx(
+              'relative z-[1] inline-flex min-h-10 items-center rounded-full px-5 text-[15px] no-underline transition-colors duration-300',
+              isActive ? 'font-semibold text-paper' : 'font-medium text-ink-2 hover:text-ink',
+            )
+          }
+        >
+          {t(`app.nav.${n.key}`)}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+/** Mobile bottom tab bar, above the safe-area inset. */
+function TabBar() {
+  const { t } = useTranslation()
+  return (
+    <nav
+      aria-label={t('app.nav.label')}
+      className="app-tabbar fixed inset-x-0 bottom-0 z-30 flex border-t-[1.5px] border-ink bg-card px-3 pt-2 md:hidden"
+    >
+      {NAV.map(({ to, key, Icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          className={({ isActive }) =>
+            cx(
+              'flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] leading-[1.4] no-underline',
+              isActive ? 'font-bold text-ink' : 'font-medium text-ink-2',
+            )
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors duration-300', isActive && 'bg-saffron')}>
+                <Icon size={20} />
+              </span>
+              {t(`app.nav.${key}`)}
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+function AccountMenu() {
+  const { t } = useTranslation()
+  const { user, signOut } = useAuth()
+  const navigate = useNavigate()
+  const initial = (user?.name || user?.email || user?.phone || 'R').trim().slice(0, 1).toUpperCase()
+  return (
+    <Popover
+      label={t('app.account')}
+      triggerClassName="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-ink bg-saffron font-display text-[19px] font-bold text-ink"
+      trigger={<span aria-hidden="true">{initial}</span>}
+    >
+      {(close) => (
+        <>
+          <Link role="menuitem" to="/settings" onClick={close} className={menuItemCls}>
+            <Icons.Gear size={18} />
+            {t('app.nav.settings')}
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            className={menuItemCls}
+            onClick={() => {
+              close()
+              signOut()
+              navigate('/')
+            }}
+          >
+            <Icons.ArrowLeft size={18} />
+            {t('app.logout')}
+          </button>
+        </>
+      )}
+    </Popover>
+  )
+}
+
 export default function AppLayout() {
-  return <Outlet />
+  const [quota, setQuota] = useState(null)
+
+  const refreshQuota = useCallback(() => {
+    api.getQuota().then(setQuota).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    refreshQuota()
+  }, [refreshQuota])
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-paper px-4 py-3 sm:px-10 sm:py-4">
+        <div className="flex flex-1 basis-0 items-center">
+          <Wordmark to="/write" size="clamp(24px, 7vw, 28px)" />
+        </div>
+        <TopNav />
+        <div className="flex flex-1 basis-0 items-center justify-end gap-2 sm:gap-3">
+          <QuotaPill quota={quota} className="hidden lg:inline-flex" />
+          <QuotaPill quota={quota} short className="lg:hidden" />
+          <LangToggle />
+          <AccountMenu />
+        </div>
+      </header>
+
+      <div className="flex flex-1 flex-col">
+        <Outlet context={{ quota, refreshQuota }} />
+      </div>
+
+      <SiteFooter className="mb-[calc(72px+max(10px,env(safe-area-inset-bottom)))] md:mb-0" />
+      <TabBar />
+    </div>
+  )
 }

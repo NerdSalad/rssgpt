@@ -1,0 +1,85 @@
+import { useTranslation } from 'react-i18next'
+import { Icons, LineReveal, RollButton, Wordmark } from '../sb'
+import { useLandingScroll } from './scroll'
+
+function FlagPanel() {
+  const { t } = useTranslation()
+  // Nothing is drawn over the flag itself (§1.7); the caption sits in a band below it.
+  return (
+    <div className="lp-flag-panel relative min-w-0 flex-[1_1_460px] overflow-hidden rounded-[36px] border border-[#E5D8C6]">
+      <img
+        src="/img/indian-flag.webp"
+        alt={t('landing.hero.flagAlt')}
+        className="lp-flag"
+        fetchPriority="high"
+        decoding="async"
+      />
+      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 bg-[linear-gradient(180deg,rgba(21,18,14,0)_0%,rgba(21,18,14,.78)_100%)] px-5 pt-10 pb-5 text-dark-text sm:px-7 sm:pb-[22px]">
+        <div className="flex flex-col gap-0.5">
+          {/* Brand greeting: Devanagari in both languages (§7). */}
+          <span lang="hi" className="font-serif text-[26px] leading-[1.4] font-extrabold sm:text-[34px]">भारत माता की जय</span>
+          <span className="font-mono text-[12px] tracking-[.08em] text-[#E8DFD2]">{t('common.valuesCaps')}</span>
+        </div>
+        <Wordmark size={26} />
+      </div>
+    </div>
+  )
+}
+
+export default function Hero() {
+  const { t } = useTranslation()
+  const { scrollTo } = useLandingScroll()
+
+  return (
+    <section
+      id="top"
+      className="flex flex-wrap items-center gap-[clamp(32px,4vw,64px)] px-4 pt-[clamp(32px,5vw,64px)] pb-14 sm:px-[clamp(16px,4vw,48px)] lg:min-h-[820px]"
+    >
+      <div className="flex min-w-0 flex-[1.15_1_520px] flex-col gap-[26px]">
+        <span className="sb-fade-in inline-flex flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-full border-[1.5px] border-ink px-[18px] py-1.5 text-[15px] font-semibold sm:text-[16px]">
+          <span aria-hidden="true" className="size-2 rounded-full bg-saffron" />
+          <span className="font-serif font-bold text-saffron-deep">{t('common.greet')}</span>
+          <span aria-hidden="true">·</span>
+          <span>{t('common.values')}</span>
+        </span>
+
+        <LineReveal
+          className="lp-h-hero m-0 text-[clamp(52px,8.4vw,136px)]"
+          lines={[t('landing.hero.l1'), t('landing.hero.l2'), t('landing.hero.l3')]}
+          step={100}
+        />
+
+        <p className="sb-fade-in hd lp-hero-line m-0 text-[clamp(24px,2.4vw,34px)] text-ink-2">{t('landing.hero.line')}</p>
+        <p className="sb-fade-in bd m-0 max-w-[600px] text-[18px] leading-[1.7] text-ink-2 sm:text-[20px]">{t('landing.hero.sub')}</p>
+
+        <div className="sb-fade-in flex flex-wrap gap-3">
+          <RollButton to="/signup" variant="accent" size="lg">
+            {t('landing.hero.ctaStart')}
+          </RollButton>
+          <RollButton
+            href="#how"
+            variant="secondary"
+            size="lg"
+            onClick={(e) => {
+              e.preventDefault()
+              scrollTo('#how')
+            }}
+          >
+            {t('landing.hero.ctaHow')}
+          </RollButton>
+        </div>
+
+        <ul className="sb-fade-in m-0 flex list-none flex-wrap items-center gap-x-[22px] gap-y-2.5 p-0 pt-1.5 text-[16px] text-ink-2">
+          {['check1', 'check2', 'check3'].map((k) => (
+            <li key={k} className="inline-flex items-center gap-2">
+              <Icons.Check size={18} className="text-saffron-deep" strokeWidth={2.6} />
+              {t(`landing.hero.${k}`)}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <FlagPanel />
+    </section>
+  )
+}

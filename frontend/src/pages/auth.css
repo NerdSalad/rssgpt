@@ -1,0 +1,26 @@
+/* Log in + Sign up. Global reduced-motion rules in index.css switch all of this off. */
+
+/* Step transitions (M15): outgoing 160ms, incoming 240ms, 24px, direction-aware. */
+.auth-out-fwd { animation: auth-out-fwd .16s ease-in both; }
+.auth-out-back { animation: auth-out-back .16s ease-in both; }
+.auth-in-fwd { animation: auth-in-fwd .24s var(--ease-out) both; }
+.auth-in-back { animation: auth-in-back .24s var(--ease-out) both; }
+@keyframes auth-out-fwd { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes auth-out-back { to { opacity: 0; transform: translateX(24px); } }
+@keyframes auth-in-fwd { from { opacity: 0; transform: translateX(24px); } }
+@keyframes auth-in-back { from { opacity: 0; transform: translateX(-24px); } }
+
+/* Role cards rise in with a stagger when the level changes. */
+.auth-rise { animation: auth-rise .45s var(--ease-out) both; animation-delay: var(--rise-delay, 0ms); }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(14px); } }
+
+.auth-role { transition: border-color .25s, background-color .25s, transform .3s var(--ease-out); }
+.auth-role:hover { transform: translateY(-2px); }
+
+/* Signup step-rail rows on ink: bordered rows, Khand labels (mockup). */
+.auth-rail li { padding: 14px 0; border-bottom: 1px solid var(--color-dark-line); }
+.auth-rail li > span:last-child { font-family: var(--font-display); font-weight: 600; font-size: 26px; text-transform: uppercase; line-height: 1; }
+[lang="hi"] .auth-rail li > span:last-child { text-transform: none; font-size: 24px; line-height: 1.3; }
+
+/* Resend ring sweeps down smoothly between ticks. */
+.auth-ring { transition: stroke-dasharray 1s linear; }

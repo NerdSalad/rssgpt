@@ -1,4 +1,246 @@
-// TODO: being built.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate, useSearchParams } from 'react-router'
+import * as api from '../api'
+import { useAuth } from '../auth/AuthContext.jsx'
+import { SignupPanel } from '../components/auth/AuthPanels.jsx'
+import { errorText } from '../components/auth/utils.js'
+import OtpStep from '../components/auth/OtpStep.jsx'
+import Step1Account from '../components/auth/Step1Account.jsx'
+import Step3Role from '../components/auth/Step3Role.jsx'
+import Step4Area from '../components/auth/Step4Area.jsx'
+import { LangToggle, ProgressSegments, prefersReducedMotion } from '../components/sb'
+import { LEVELS, PARTY } from '../data/partyRoles'
+import './auth.css'
+
+const STORE_KEY = 'rssgpt.signup'
+
+const INITIAL = {
+  method: 'phone',
+  phone: '',
+  email: '',
+  terms: false,
+  otpMeta: null,
+  level: LEVELS[0].id,
+  role: LEVELS[0].roles[0].id,
+  morchaPost: 'adhyaksh',
+  confirmed: false,
+  state: '',
+  city: '',
+  area: '',
+  dobD: '',
+  dobM: '',
+  dobY: '',
+}
+
+function loadForm() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORE_KEY))
+    return saved ? { ...INITIAL, ...saved } : INITIAL
+  } catch {
+    return INITIAL
+  }
+}
+
+function saveForm(form) {
+  try {
+    sessionStorage.setItem(STORE_KEY, JSON.stringify(form))
+  } catch {
+    // Storage blocked: Back still works within this page's state.
+  }
+}
+
+function clearForm() {
+  try {
+    sessionStorage.removeItem(STORE_KEY)
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+/** /write, carrying a ?voice= or ?issue= picked on the landing page. */
+function writeDest(params) {
+  const q = new URLSearchParams()
+  for (const k of ['voice', 'issue']) if (params.get(k)) q.set(k, params.get(k))
+  const s = q.toString()
+  return s ? `/write?${s}` : '/write'
+}
+
 export default function Signup() {
-  return <main className="p-10 font-display text-4xl">Signup</main>
+  const { t, i18n } = useTranslation()
+  const { user, ready, signIn, setUser } = useAuth()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+
+  const [form, setForm] = useState(loadForm)
+  const update = useCallback((patch) => setForm((f) => ({ ...f, ...patch })), [])
+  useEffect(() => saveForm(form), [form])
+
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
+  const done = useRef(false)
+
+  // Which step may be shown: steps 3–4 need a verified user, step 2 a sent code,
+  // and a signed-in user with an unfinished profile always resumes at step 3.
+  const requested = Math.min(4, Math.max(1, Number(params.get('step')) || 1))
+  let step = requested
+  if (ready) {
+    if (user && step < 3) step = 3
+    else if (!user && step >= 3) step = 1
+    else if (!user && step === 2 && !form.otpMeta) step = 1
+  }
+
+  const withStep = useCallback(
+    (n) => {
+      const p = new URLSearchParams(params)
+      p.set('step', String(n))
+      return p
+    },
+    [params],
+  )
+  const goTo = (n) => setParams(withStep(n))
+
+  useEffect(() => {
+    if (ready && step !== requested) setParams(withStep(step), { replace: true })
+  }, [ready, step, requested, setParams, withStep])
+
+  useEffect(() => {
+    if (ready && user?.profileComplete && !done.current) navigate(writeDest(params), { replace: true })
+  }, [ready, user, navigate, params])
+
+  // Step transition (M15): fade the old step out, then slide the new one in.
+  const [shown, setShown] = useState(step)
+  const [phase, setPhase] = useState('in')
+  const [dir, setDir] = useState('fwd')
+  useEffect(() => {
+    if (step === shown) return
+    setDir(step > shown ? 'fwd' : 'back')
+    if (prefersReducedMotion()) {
+      setShown(step)
+      return
+    }
+    setPhase('out')
+    const id = setTimeout(() => {
+      setShown(step)
+      setPhase('in')
+    }, 160)
+    return () => clearTimeout(id)
+  }, [step, shown])
+
+  // Focus the new step's heading (not on first load).
+  const headingRef = useRef(null)
+  const firstShown = useRef(true)
+  useEffect(() => {
+    if (firstShown.current) {
+      firstShown.current = false
+      return
+    }
+    headingRef.current?.focus()
+  }, [shown])
+
+  const onSignedIn = (res) => {
+    signIn(res)
+    if (!res.user?.profileComplete) goTo(3)
+  }
+
+  const contactValue = form.method === 'phone' ? form.phone : form.email.trim()
+
+  const create = async ({ dob }) => {
+    setCreating(true)
+    setCreateError('')
+    try {
+      const u = await api.updateProfile({
+        party: PARTY.id,
+        level: form.level,
+        role: form.role,
+        morchaPost: form.level === 'morcha' ? form.morchaPost : undefined,
+        state: form.state,
+        city: form.city,
+        area: form.area.trim() || undefined,
+        dob: dob || undefined,
+        uiLang: i18n.language,
+      })
+      done.current = true
+      clearForm()
+      setUser(u)
+      navigate(writeDest(params), { replace: true })
+    } catch (err) {
+      setCreateError(errorText(t, err))
+      setCreating(false)
+    }
+  }
+
+  let content = null
+  if (ready) {
+    if (shown === 1) {
+      content = (
+        <Step1Account
+          form={form}
+          update={update}
+          headingRef={headingRef}
+          loginHref="/login"
+          onGoogle={onSignedIn}
+          onSent={(otpMeta) => {
+            update({ otpMeta })
+            goTo(2)
+          }}
+        />
+      )
+    } else if (shown === 2) {
+      content = (
+        <OtpStep
+          method={form.method}
+          value={contactValue}
+          meta={form.otpMeta}
+          onMeta={(otpMeta) => update({ otpMeta })}
+          purpose="signup"
+          headingRef={headingRef}
+          onVerified={onSignedIn}
+          onChange={() => goTo(1)}
+          onBack={() => goTo(1)}
+        />
+      )
+    } else if (shown === 3) {
+      content = <Step3Role form={form} update={update} headingRef={headingRef} onContinue={() => goTo(4)} />
+    } else {
+      content = (
+        <Step4Area
+          form={form}
+          update={update}
+          headingRef={headingRef}
+          onBack={() => goTo(3)}
+          onCreate={create}
+          busy={creating}
+          error={createError}
+        />
+      )
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-paper text-ink min-[900px]:flex-row">
+      <SignupPanel step={step} method={form.method} />
+
+      <main className="flex justify-center px-5 py-6 min-[900px]:flex-[60_1_0%] min-[900px]:px-10 min-[900px]:py-8">
+        <div className="flex w-full max-w-[460px] flex-col">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex max-w-[240px] flex-1 flex-col gap-2">
+              <span className="font-mono text-[13px] text-muted">{t('auth.signup.stepN', { n: step })}</span>
+              <ProgressSegments current={step} className="max-[900px]:hidden" label={t('auth.signup.stepN', { n: step })} />
+            </div>
+            <LangToggle />
+          </div>
+
+          <div
+            key={shown}
+            className={`flex flex-1 flex-col justify-center py-10 auth-${phase}-${dir}`}
+          >
+            {content}
+          </div>
+
+          <p className="m-0 text-[13px] leading-normal text-muted">{t('common.disclaimer')}</p>
+        </div>
+      </main>
+    </div>
+  )
 }

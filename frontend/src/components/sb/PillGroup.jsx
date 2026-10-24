@@ -48,7 +48,7 @@ export default function PillGroup({
   useLayoutEffect(() => {
     const measure = () => {
       const el = refs.current[idx]
-      if (el) setInd({ x: el.offsetLeft, w: el.offsetWidth })
+      if (el) setInd({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight })
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -82,8 +82,8 @@ export default function PillGroup({
       {ind && (
         <span
           aria-hidden="true"
-          className={cx('sb-pill-ind absolute top-1 bottom-1 left-0 rounded-full', dark ? 'bg-dark-text' : 'bg-ink', !track && 'top-0 bottom-0')}
-          style={{ width: ind.w, transform: `translateX(${ind.x}px)` }}
+          className={cx('sb-pill-ind absolute top-0 left-0 rounded-full', dark ? 'bg-dark-text' : 'bg-ink')}
+          style={{ width: ind.w, height: ind.h, transform: `translate(${ind.x}px, ${ind.y}px)` }}
         />
       )}
       {options.map((o, i) => {

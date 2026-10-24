@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import * as api from '../../api'
+import { Icons, cx } from '../sb'
+
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
+const GSI_SRC = 'https://accounts.google.com/gsi/client'
+
+let gsiPromise
+function loadGsi() {
+  gsiPromise ??= new Promise((resolve, reject) => {
+    const s = document.createElement('script')
+    s.src = GSI_SRC
+    s.async = true
+    s.onload = () => resolve(window.google)
+    s.onerror = () => {
+      gsiPromise = undefined
+      reject(new Error('gsi'))
+    }
+    document.head.appendChild(s)
+  })
+  return gsiPromise
+}
+
+/**
+ * "Continue with Google". With VITE_GOOGLE_CLIENT_ID set it renders Google's
+ * own button (Google Identity Services) and sends the ID token to the backend;
+ * without it (mock mode) our styled button signs in straight away.
+ * `onSuccess` gets the googleLogin result ({token, user}).
+ */
+export default function GoogleButton({ mode = 'login', onSuccess, onError }) {
+  const { t, i18n } = useTranslation()
+  const box = useRef(null)
+  const [busy, setBusy] = useState(false)
+  const [gsiFailed, setGsiFailed] = useState(false)
+
+  const finish = async (credential) => {
+    setBusy(true)
+    try {
+      onSuccess(await api.googleLogin({ credential }))
+    } catch (err) {
+      onError?.(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!CLIENT_ID) return
+    let cancelled = false
+    loadGsi()
+      .then((google) => {
+        if (cancelled || !box.current) return
+        google.accounts.id.initialize({ client_id: CLIENT_ID, callback: (r) => finish(r.credential) })
+        box.current.innerHTML = ''
+        google.accounts.id.renderButton(box.current, {
+          theme: 'outline',
+          size: 'large',
+          shape: 'pill',
+          text: mode === 'signup' ? 'signup_with' : 'continue_with',
+          width: Math.min(400, box.current.offsetWidth || 400),
+          locale: i18n.language,
+        })
+      })
+      .catch(() => !cancelled && setGsiFailed(true))
+    return () => {
+      cancelled = true
+    }
+    // finish/onSuccess are stable enough for a one-time GSI setup per language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, i18n.language])
+
+  if (CLIENT_ID && !gsiFailed) {
+    return <div ref={box} className="flex min-h-14 items-center justify-center" aria-busy={busy || undefined} />
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => finish('mock')}
+      disabled={busy}
+      aria-busy={busy || undefined}
+      className={cx(
+        'flex min-h-14 w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-ink bg-transparent px-6 text-[16px] font-semibold text-ink transition-colors duration-300 hover:bg-paper-2',
+        busy && 'opacity-60',
+      )}
+    >
+      {busy ? <span className="sb-spin block size-5 rounded-full border-2 border-current border-r-transparent" /> : <Icons.GoogleG size={22} />}
+      {t(mode === 'signup' ? 'auth.google.signup' : 'auth.google.login')}
+    </button>
+  )
+}

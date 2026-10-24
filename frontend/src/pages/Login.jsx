@@ -1,4 +1,139 @@
-// TODO: being built.
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useLocation, useNavigate } from 'react-router'
+import * as api from '../api'
+import { useAuth } from '../auth/AuthContext.jsx'
+import { LoginPanel } from '../components/auth/AuthPanels.jsx'
+import ContactForm from '../components/auth/ContactForm.jsx'
+import { errorText, isValidEmail, isValidPhone } from '../components/auth/utils.js'
+import GoogleButton from '../components/auth/GoogleButton.jsx'
+import OtpStep from '../components/auth/OtpStep.jsx'
+import { LangToggle, OrDivider, RollButton, Wordmark } from '../components/sb'
+import './auth.css'
+
 export default function Login() {
-  return <main className="p-10 font-display text-4xl">Login</main>
+  const { t } = useTranslation()
+  const { user, ready, signIn } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const [view, setView] = useState('contact') // 'contact' | 'otp'
+  const [method, setMethod] = useState('phone')
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [meta, setMeta] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [fieldError, setFieldError] = useState('')
+  const [error, setError] = useState('')
+  const headingRef = useRef(null)
+  const firstView = useRef(true)
+
+  // Signed in (now or already): go on. Incomplete profiles finish sign-up first.
+  useEffect(() => {
+    if (!ready || !user) return
+    const dest = user.profileComplete ? location.state?.from || '/write' : '/signup?step=3'
+    navigate(dest, { replace: true })
+  }, [ready, user, navigate, location.state])
+
+  useEffect(() => {
+    if (firstView.current) {
+      firstView.current = false
+      return
+    }
+    headingRef.current?.focus()
+  }, [view])
+
+  const value = method === 'phone' ? phone : email.trim()
+
+  const send = async (e) => {
+    e.preventDefault()
+    setError('')
+    const valid = method === 'phone' ? isValidPhone(value) : isValidEmail(value)
+    setFieldError(valid ? '' : t(method === 'phone' ? 'auth.invalidPhone' : 'auth.invalidEmail'))
+    if (!valid) return
+    setBusy(true)
+    try {
+      const res = await api.sendOtp({ channel: method, value, purpose: 'login' })
+      setMeta({ sentAt: Date.now(), resendAfter: res?.resendAfter ?? 30, delivery: res?.delivery })
+      setView('otp')
+    } catch (err) {
+      setError(errorText(t, err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-paper text-ink min-[900px]:flex-row">
+      <LoginPanel />
+
+      <main className="flex justify-center px-5 py-6 min-[900px]:flex-[45_1_0%] min-[900px]:px-10 min-[900px]:py-8">
+        <div className="flex w-full max-w-[420px] flex-col">
+          <div className="flex items-center justify-between gap-4">
+            <Wordmark to="/" size={30} />
+            <LangToggle />
+          </div>
+
+          <div key={view} className="auth-in-fwd flex flex-1 flex-col justify-center gap-6 py-10">
+            {view === 'contact' ? (
+              <form onSubmit={send} noValidate className="flex flex-col gap-6">
+                <div className="flex flex-col gap-2">
+                  <h1 ref={headingRef} tabIndex={-1} className="hd m-0 text-[56px] outline-none sm:text-[64px]">
+                    {t('auth.login.title')}
+                  </h1>
+                  <p className="bd m-0 text-[17px] text-ink-2">{t('auth.login.sub')}</p>
+                </div>
+
+                <GoogleButton mode="login" onSuccess={signIn} onError={(err) => setError(errorText(t, err))} />
+                <OrDivider>
+                  <span className="font-mono text-[12px] uppercase">{t('common.or')}</span>
+                </OrDivider>
+
+                <ContactForm
+                  methodLabel={t('auth.login.methodLabel')}
+                  method={method}
+                  onMethod={(m) => {
+                    setFieldError('')
+                    setMethod(m)
+                  }}
+                  phone={phone}
+                  onPhone={setPhone}
+                  email={email}
+                  onEmail={setEmail}
+                  error={fieldError}
+                />
+
+                {error && <p role="alert" className="m-0 rounded-2xl bg-saffron-tint px-4 py-3 text-[15px] font-medium text-ink">{error}</p>}
+
+                <RollButton type="submit" full loading={busy}>
+                  {t('auth.sendCode')}
+                </RollButton>
+
+                <p className="m-0 text-center text-[15px] text-ink-2">
+                  {t('auth.login.newHere')}{' '}
+                  <Link to="/signup" className="font-semibold text-saffron-deep hover:text-ink">
+                    {t('auth.login.createAcc')}
+                  </Link>
+                </p>
+              </form>
+            ) : (
+              <OtpStep
+                method={method}
+                value={value}
+                meta={meta}
+                onMeta={setMeta}
+                purpose="login"
+                headingRef={headingRef}
+                onVerified={signIn}
+                onChange={() => setView('contact')}
+                onBack={() => setView('contact')}
+              />
+            )}
+          </div>
+
+          <p className="m-0 text-[13px] leading-normal text-muted">{t('common.disclaimer')}</p>
+        </div>
+      </main>
+    </div>
+  )
 }

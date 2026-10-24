@@ -1,4 +1,6 @@
-// TODO: being built.
+import SimplePage from '../components/app/SimplePage.jsx'
+
+// TODO(owner): pass the payment page as `href` once it exists.
 export default function Donate() {
-  return <main className="p-10 font-display text-4xl">Donate</main>
+  return <SimplePage area="donate" />
 }
