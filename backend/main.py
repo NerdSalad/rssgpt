@@ -8,6 +8,7 @@ from backend.api.v1.health import router as health_router
 from backend.api.v1.news import router as news_router
 from backend.api.v1.posts import router as posts_router
 from backend.api.v1.profile import router as profile_router
+from backend.api.v1.questions import router as questions_router
 from backend.core.http import register_http_layer
 from backend.core.config import settings
 from backend.db.indexes import ensure_auth_indexes, ensure_phase2_indexes, ensure_phase3_indexes
@@ -76,4 +77,5 @@ app.include_router(health_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(news_router, prefix="/api/v1")
 app.include_router(profile_router, prefix="/api/v1")
+app.include_router(questions_router, prefix="/api/v1")
 app.include_router(posts_router, prefix="/api/v1")

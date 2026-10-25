@@ -556,3 +556,7 @@ def render_preferences(question_docs: Iterable[dict[str, Any]], answers: dict[st
         f"- {_FACET_LABELS.get(facet, facet.upper())}: {answer} (asked: {question})"
         for _, _, facet, answer, question in rows
     )
+
+
+# RSS-GPT: adds the BJP sets to the tables above.
+import backend.pipeline.bjp_questions  # noqa: E402,F401

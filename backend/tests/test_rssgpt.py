@@ -226,3 +226,39 @@ def test_opposition_record_finds_the_party_a_story_names():
     assert parties_in_story("अखिलेश यादव ने कहा", "general") == ["samajwadi"]
     assert parties_in_story("story", "congress") == ["congress"]
     assert parties_in_story("BJP rally in Delhi", "bjp") == []
+
+
+def test_bjp_question_tables_are_sound():
+    from backend.pipeline import party_questions as pq
+    from backend.pipeline import position_questions as posq
+
+    assert pq.validate() == [] and pq.validate_facets() == []
+    assert posq.validate() == [] and posq.validate_parts() == []
+    assert posq.question_party("Bharatiya Janata Party") == "bjp"
+    assert len(pq.question_ids_for("bjp")) == 10
+
+
+def test_every_role_group_has_five_questions_and_defaults():
+    from backend.pipeline.bjp_questions import POSITION, position_defaults
+    from backend.pipeline.party_roles import ROLES
+    from backend.pipeline.position_questions import group_for_position, question_ids_for
+
+    signup_roles = [
+        "rashtriya_adhyaksh", "pradesh_mantri", "zila_karyakarini", "mandal_adhyaksh", "panna_pramukh",
+        "prathamik", "karyakarta", "morcha_kisan", "mp_rs", "parshad", "mla", "cm",
+    ]
+    for role in signup_roles:
+        assert role in ROLES, role
+        group = group_for_position(role)
+        assert group in POSITION, (role, group)
+        ids = question_ids_for("bjp", group)
+        assert len(ids) == 5 and set(position_defaults(group)) == set(ids), role
+
+
+def test_party_preferences_render_with_their_facets():
+    from backend.pipeline.party_questions import defaults_for, render_preferences, seed_documents
+
+    docs = [d for d in seed_documents() if d["party"] == "bjp"]
+    text = render_preferences(docs, defaults_for("bjp"))
+    assert text.startswith("- OVERALL STANCE")
+    assert "REBUTTAL" in text and "ENERGY" in text

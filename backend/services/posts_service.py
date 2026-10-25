@@ -1049,7 +1049,11 @@ class PostsService:
             if qid in wanted and isinstance(value, str) and value.strip()
         }
 
-        answers = {**saved, **panel}
+        from backend.pipeline.bjp_questions import position_defaults
+
+        group = group_for_position(user_doc.get("party_position"))
+        defaults = position_defaults(group) if question_party(user_doc.get("political_party")) == "bjp" else {}
+        answers = {**defaults, **{k: v for k, v in saved.items() if isinstance(v, str) and v.strip()}, **panel}
         if not answers:
             return "", {}
         return render_preferences(QuestionsRepository().list_by_ids(ids), answers), answers

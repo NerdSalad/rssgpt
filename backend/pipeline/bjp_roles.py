@@ -99,6 +99,8 @@ _add('panna_pramukh', 'Booth', 'booth', 'Panna Pramukh', 'Voter-list Page In-cha
      voice='You know every family on your page of the voter list. Speak to them as a neighbour.')
 _add('prathamik', 'Booth', 'member', 'Prathamik Sadasya', 'Primary Member', like='primary_member')
 _label('karyakarta', 'Sakriya Karyakarta')
+# In RSS-GPT the karyakarta signs up under Booth, so it takes Booth's questions.
+ROLES['karyakarta']['group'] = 'Booth'
 
 for role_id, tr, en, like in (
     ('morcha_yuva', 'Yuva Morcha', 'Youth wing', 'youth_wing'),

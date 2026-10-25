@@ -6,6 +6,9 @@ Field guide:
     - regional_context: where they serve. Make a local post local.
     - voice: when present, the leader whose speaking style to write in.
     - target_platform: where the post goes.
+    - party_preferences: the writer's own choices about how they speak for the party (overall stance, focus, how to answer critics, how to handle the party's mistakes, how to compare with opponents, energy). Each line names the part of the post it governs. Follow every one.
+    - position_preferences: the writer's choices for someone at their level in the party: what the post opens with, what the body carries, how it takes on the opposition, its voice, and how it ends. Each line names the part of the post it governs. Follow every one.
+    - These preferences rank above the general tone guidance in the system prompt, but never above the grounding rules or the lines that are never crossed. A preference to attack never licenses an invented fact.
 - news: the story being responded to.
 - video: the source video for this story. source_url is the link it came from.
 - transcript: what the speaker in that video actually said.

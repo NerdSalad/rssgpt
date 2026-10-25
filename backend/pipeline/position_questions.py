@@ -1050,6 +1050,8 @@ def question_party(party_name: str | None) -> str:
         return "bsp"
     if "samajwadi" in p or "(sp)" in p:
         return "sp"
+    if "bharatiya janata" in p or p.strip() in {"bjp", "(bjp)", "भाजपा"}:
+        return "bjp"
     return ""
 
 
@@ -1116,9 +1118,20 @@ def seed_documents() -> list[dict[str, Any]]:
                     "is_required": False,
                     "is_active": True,
                     "version": 1,
+                    # RSS-GPT: the BJP sets start from a default, which the
+                    # Preferences page pre-selects (see bjp_questions).
+                    "default_option": _default_option(party, group, number),
                 }
             )
     return docs
+
+
+def _default_option(party: str, group: str, number: int) -> str | None:
+    if party != "bjp":
+        return None
+    from backend.pipeline.bjp_questions import position_defaults
+
+    return position_defaults(group).get(question_id(party, group, number))
 
 
 # Which part of the post each question governs, per set, in question order.
@@ -1205,3 +1218,7 @@ def render_preferences(question_docs: Iterable[dict[str, Any]], answers: dict[st
         f"- {_PART_LABELS.get(part, part.upper())}: {answer} (asked: {question})"
         for _, _, part, answer, question in rows
     )
+
+
+# RSS-GPT: adds the BJP sets to the tables above.
+import backend.pipeline.bjp_questions  # noqa: E402,F401
