@@ -1,6 +1,16 @@
 // Log in and the 4-step sign-up wizard.
 export default {
   marqSr: 'Jai Shree Ram. Character. Culture. Nation. Bharat Mata ki Jai.',
+  steer: {
+    noAccount: 'No account with this number or email yet.',
+    createInstead: 'Create an account',
+    accountExists: 'You already have an account with this number or email.',
+    loginInstead: 'Log in instead',
+    waitResend: 'Please wait {{s}} seconds before asking for another code.',
+    expired: 'That code has expired. Ask for a new one below.',
+    locked: 'Too many wrong codes. Ask for a new one below.',
+    googleOff: 'Google sign-in is not available right now. Use your phone or email.',
+  },
   google: { login: 'Continue with Google', signup: 'Sign up with Google' },
   phone: 'Phone',
   email: 'Email',
@@ -103,6 +113,7 @@ export default {
       required: 'Choose your state and city to continue.',
       profile: 'YOUR PROFILE',
       create: 'Create account',
+      fineTune: 'Fine-tune how your posts sound (optional)',
     },
   },
 }

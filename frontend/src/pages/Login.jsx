@@ -5,7 +5,8 @@ import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { LoginPanel } from '../components/auth/AuthPanels.jsx'
 import ContactForm from '../components/auth/ContactForm.jsx'
-import { errorText, isValidEmail, isValidPhone } from '../components/auth/utils.js'
+import { authError, isValidEmail, isValidPhone } from '../components/auth/utils.js'
+import AuthError from '../components/auth/AuthError.jsx'
 import GoogleButton from '../components/auth/GoogleButton.jsx'
 import OtpStep from '../components/auth/OtpStep.jsx'
 import { LangToggle, OrDivider, RollButton, Wordmark } from '../components/sb'
@@ -18,13 +19,15 @@ export default function Login() {
   const location = useLocation()
 
   const [view, setView] = useState('contact') // 'contact' | 'otp'
-  const [method, setMethod] = useState('phone')
-  const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
+  // A contact carried over from sign-up ("you already have an account").
+  const carried = location.state?.contact
+  const [method, setMethod] = useState(carried?.method || 'phone')
+  const [phone, setPhone] = useState(carried?.method === 'phone' ? carried.value : '')
+  const [email, setEmail] = useState(carried?.method === 'email' ? carried.value : '')
   const [meta, setMeta] = useState(null)
   const [busy, setBusy] = useState(false)
   const [fieldError, setFieldError] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
   const headingRef = useRef(null)
   const firstView = useRef(true)
 
@@ -47,7 +50,7 @@ export default function Login() {
 
   const send = async (e) => {
     e.preventDefault()
-    setError('')
+    setError(null)
     const valid = method === 'phone' ? isValidPhone(value) : isValidEmail(value)
     setFieldError(valid ? '' : t(method === 'phone' ? 'auth.invalidPhone' : 'auth.invalidEmail'))
     if (!valid) return
@@ -57,7 +60,7 @@ export default function Login() {
       setMeta({ sentAt: Date.now(), resendAfter: res?.resendAfter ?? 30, delivery: res?.delivery })
       setView('otp')
     } catch (err) {
-      setError(errorText(t, err))
+      setError(authError(t, err))
     } finally {
       setBusy(false)
     }
@@ -84,7 +87,7 @@ export default function Login() {
                   <p className="bd m-0 text-[17px] text-ink-2">{t('auth.login.sub')}</p>
                 </div>
 
-                <GoogleButton mode="login" onSuccess={signIn} onError={(err) => setError(errorText(t, err))} />
+                <GoogleButton mode="login" onSuccess={signIn} onError={(err) => setError(authError(t, err))} />
                 <OrDivider>
                   <span className="font-mono text-[12px] uppercase">{t('common.or')}</span>
                 </OrDivider>
@@ -103,7 +106,7 @@ export default function Login() {
                   error={fieldError}
                 />
 
-                {error && <p role="alert" className="m-0 rounded-2xl bg-saffron-tint px-4 py-3 text-[15px] font-medium text-ink">{error}</p>}
+                <AuthError error={error} contact={{ method, value }} />
 
                 <RollButton type="submit" full loading={busy}>
                   {t('auth.sendCode')}

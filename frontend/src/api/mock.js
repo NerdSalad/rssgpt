@@ -189,3 +189,56 @@ export async function deletePost(id) {
   save(POSTS_KEY, load(POSTS_KEY, []).filter((p) => p.id !== id))
   return null
 }
+
+// ─── Preference questions ───────────────────────────────────────────────
+// Same shape src/api/index.js maps the backend's into. Answers are the English
+// option text, as on the backend.
+
+const ANSWERS_KEY = 'rssgpt.mock.answers'
+
+const q = (id, en, hi, options, order, required = false) => ({
+  id,
+  text: { en, hi },
+  options: options.map(([oe, oh]) => ({ value: oe, en: oe, hi: oh })),
+  def: options[0][0],
+  required,
+  order,
+})
+
+const PARTY_QUESTIONS = [
+  q('party_bjp_q1', '[Sample] What should a post about the party focus on?', '[नमूना] पार्टी पर पोस्ट किस पर केंद्रित हो?',
+    [['Development and good governance', 'विकास और सुशासन'], ['Nationalism and national security', 'राष्ट्रवाद और राष्ट्र सुरक्षा']], 1),
+  q('party_bjp_q3', '[Sample] How should you answer the opposition?', '[नमूना] विपक्ष को कैसे जवाब दें?',
+    [['With facts and the record', 'तथ्यों और रिकॉर्ड से'], ['Sharply, with a counter-question', 'तीखे सवाल से']], 3),
+  q('party_bjp_q5', '[Sample] How much energy should a post carry?', '[नमूना] पोस्ट में कितना जोश हो?',
+    [['Calm and confident', 'शांत और आत्मविश्वासी'], ['High energy', 'पूरा जोश']], 5),
+  q('party_bjp_q10', '[Sample] Your overall stance', '[नमूना] आपका कुल रुख़',
+    [['Firm supporter', 'पक्का समर्थक'], ['Supportive, with balance', 'संतुलित समर्थक']], 10, true),
+]
+
+const positionQuestions = (group) =>
+  [1, 2, 3, 4, 5].map((n) =>
+    q(`pos_bjp_${group.toLowerCase().replace(/\s+/g, '_')}_q${n}`, `[Sample] ${group} question ${n}`, `[नमूना] ${group} प्रश्न ${n}`,
+      [['Local work first', 'पहले स्थानीय काम'], ['The national picture', 'राष्ट्रीय तस्वीर']], n),
+  )
+
+export async function getPartyQuestions() {
+  await wait(200)
+  return PARTY_QUESTIONS
+}
+
+export async function getPositionQuestions(group) {
+  await wait(200)
+  return group ? positionQuestions(group) : []
+}
+
+export async function getMyAnswers() {
+  await wait(150)
+  return load(ANSWERS_KEY, {})
+}
+
+export async function saveAnswers(_userId, answers) {
+  await wait(300)
+  save(ANSWERS_KEY, { ...load(ANSWERS_KEY, {}), ...answers })
+  return null
+}

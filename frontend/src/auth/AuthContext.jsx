@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import * as api from '../api'
+import { SIGNED_OUT_EVENT } from '../api/client'
 
 const AuthContext = createContext(null)
 
@@ -17,6 +18,13 @@ export function AuthProvider({ children }) {
       .then(setUser)
       .catch(() => api.logout())
       .finally(() => setReady(true))
+  }, [])
+
+  // A refresh that failed mid-session (see api/client.js) ends it here too.
+  useEffect(() => {
+    const onSignedOut = () => setUser(null)
+    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut)
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut)
   }, [])
 
   /** Call with the result of verifyOtp / googleLogin. */

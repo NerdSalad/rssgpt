@@ -27,7 +27,7 @@ export function PlatformPicker({ value, onChange, scroll = false }) {
             aria-checked={on}
             onClick={() => onChange(p)}
             className={cx(
-              'inline-flex min-h-10 shrink-0 items-center rounded-full border-[1.5px] border-ink px-4 text-[14px] transition-colors duration-300',
+              'inline-flex min-h-11 shrink-0 items-center rounded-full border-[1.5px] border-ink px-4 text-[14px] transition-colors duration-300',
               on ? 'bg-ink font-semibold text-paper' : 'bg-transparent font-medium text-ink hover:bg-paper-2',
             )}
           >
@@ -118,7 +118,7 @@ export function VoicePicker({ voice, onVoice, group, onGroup }) {
         aria-pressed={!voice}
         onClick={() => onVoice(null)}
         className={cx(
-          'mt-2 min-h-10 rounded-full px-4 text-[14px] underline-offset-4',
+          'mt-2 min-h-11 rounded-full px-4 text-[14px] underline-offset-4',
           !voice ? 'font-semibold text-ink' : 'text-saffron-deep underline',
         )}
       >

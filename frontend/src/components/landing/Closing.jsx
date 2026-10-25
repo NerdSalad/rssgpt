@@ -29,7 +29,7 @@ export default function Closing() {
           <span className="text-[15px] text-dark-muted">
             {k('questions')}{' '}
             {/* TODO(placeholder): contact email — confirm which address to show. */}
-            <a href="mailto:" className="sb-ul text-dark-text">{k('contactEmail')}</a>
+            <a href="mailto:" className="sb-ul inline-flex min-h-11 items-center text-dark-text">{k('contactEmail')}</a>
           </span>
         </div>
       </div>
@@ -38,12 +38,12 @@ export default function Closing() {
         <div className="flex flex-wrap justify-between gap-8">
           <p className="bd m-0 max-w-[420px] text-[15px] text-dark-muted">{t('common.disclaimer')}</p>
           <nav aria-label={t('landing.nav.footer')} className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
-            <AnchorLink id="how" className="sb-ul py-2 text-dark-text">{t('landing.nav.how')}</AnchorLink>
-            <AnchorLink id="try" className="sb-ul py-2 text-dark-text">{t('landing.nav.try')}</AnchorLink>
-            <AnchorLink id="faq" className="sb-ul py-2 text-dark-text">{t('landing.nav.faq')}</AnchorLink>
+            <AnchorLink id="how" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.how')}</AnchorLink>
+            <AnchorLink id="try" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.try')}</AnchorLink>
+            <AnchorLink id="faq" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.faq')}</AnchorLink>
             {/* TODO(placeholder): Privacy and Terms URLs. */}
-            <a href="#" className="sb-ul py-2 text-dark-text">{t('landing.footer.privacy')}</a>
-            <a href="#" className="sb-ul py-2 text-dark-text">{t('landing.footer.terms')}</a>
+            <a href="#" className="sb-ul py-2.5 text-dark-text">{t('landing.footer.privacy')}</a>
+            <a href="#" className="sb-ul py-2.5 text-dark-text">{t('landing.footer.terms')}</a>
           </nav>
           <div className="flex flex-wrap gap-2.5">
             <RollButton to="/donate" variant="ghost" size="sm" arrow={false}>{t('common.donate')}</RollButton>

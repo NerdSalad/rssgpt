@@ -4,7 +4,8 @@ import { Link } from 'react-router'
 import * as api from '../../api'
 import { Checkbox, OrDivider, RollButton } from '../sb'
 import ContactForm from './ContactForm'
-import { errorText, isValidEmail, isValidPhone } from './utils'
+import { authError, isValidEmail, isValidPhone } from './utils'
+import AuthError from './AuthError'
 import GoogleButton from './GoogleButton'
 
 // TODO(placeholder): real Terms and Privacy URLs.
@@ -17,13 +18,13 @@ export default function Step1Account({ form, update, onSent, onGoogle, headingRe
   const [busy, setBusy] = useState(false)
   const [fieldError, setFieldError] = useState('')
   const [termsError, setTermsError] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
 
   const value = form.method === 'phone' ? form.phone : form.email.trim()
 
   const submit = async (e) => {
     e.preventDefault()
-    setError('')
+    setError(null)
     const valid = form.method === 'phone' ? isValidPhone(value) : isValidEmail(value)
     setFieldError(valid ? '' : t(form.method === 'phone' ? 'auth.invalidPhone' : 'auth.invalidEmail'))
     setTermsError(form.terms ? '' : t('auth.signup.s1.termsRequired'))
@@ -33,7 +34,7 @@ export default function Step1Account({ form, update, onSent, onGoogle, headingRe
       const res = await api.sendOtp({ channel: form.method, value, purpose: 'signup' })
       onSent({ sentAt: Date.now(), resendAfter: res?.resendAfter ?? 30, delivery: res?.delivery })
     } catch (err) {
-      setError(errorText(t, err))
+      setError(authError(t, err))
       setBusy(false)
     }
   }
@@ -47,7 +48,7 @@ export default function Step1Account({ form, update, onSent, onGoogle, headingRe
         <p className="bd m-0 text-[17px] text-ink-2">{t('auth.signup.s1.sub')}</p>
       </div>
 
-      <GoogleButton mode="signup" onSuccess={onGoogle} onError={(err) => setError(errorText(t, err))} />
+      <GoogleButton mode="signup" onSuccess={onGoogle} onError={(err) => setError(authError(t, err))} />
       <OrDivider>
         <span className="font-mono text-[12px] uppercase">{t('common.or')}</span>
       </OrDivider>
@@ -79,7 +80,7 @@ export default function Step1Account({ form, update, onSent, onGoogle, headingRe
         {termsError && <p role="alert" className="m-0 text-[14px] font-medium text-critical">{termsError}</p>}
       </div>
 
-      {error && <p role="alert" className="m-0 rounded-2xl bg-saffron-tint px-4 py-3 text-[15px] font-medium text-ink">{error}</p>}
+      <AuthError error={error} contact={{ method: form.method, value }} />
 
       <RollButton type="submit" full loading={busy}>
         {t('auth.sendCode')}

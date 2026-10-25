@@ -9,11 +9,22 @@ import { cx } from './util'
 export default function OtpInput({ value, onChange, onComplete, length = 6, status = 'idle', errorKey, disabled, autoFocus, describedBy }) {
   const { t } = useTranslation()
   const refs = useRef([])
+  const row = useRef(null)
   const digits = Array.from({ length }, (_, i) => value[i] || '')
 
   useEffect(() => {
     if (autoFocus) refs.current[0]?.focus()
   }, [autoFocus])
+
+  // Replay the shake on each wrong code by toggling the class, not by
+  // remounting: a remount would drop focus as soon as the user types again.
+  useEffect(() => {
+    const el = row.current
+    if (!el || status !== 'error') return
+    el.classList.remove('sb-shake')
+    void el.offsetWidth // restart the animation
+    el.classList.add('sb-shake')
+  }, [errorKey, status])
 
   const set = (next) => {
     const clean = next.replace(/\D/g, '').slice(0, length)
@@ -50,7 +61,7 @@ export default function OtpInput({ value, onChange, onComplete, length = 6, stat
   }
 
   return (
-    <div key={status === 'error' ? `err-${errorKey}` : 'ok'} className={cx('flex gap-2 sm:gap-3', status === 'error' && 'sb-shake')}>
+    <div ref={row} className="flex gap-2 sm:gap-3" onAnimationEnd={(e) => e.target === e.currentTarget && e.currentTarget.classList.remove('sb-shake')}>
       {digits.map((d, i) => (
         <label key={i} className="relative min-w-0 flex-1">
           <span className="sr-only-sb">{t('common.digit', { n: i + 1 })}</span>

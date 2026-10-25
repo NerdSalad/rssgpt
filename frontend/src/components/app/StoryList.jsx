@@ -7,7 +7,7 @@ export const CATEGORIES = ['all', 'own', 'opposition', 'general']
 /** One story card. Selected: ink border and a saffron notch on the left. */
 export function StoryCard({ story, selected, onSelect, as = 'button', action }) {
   const { t } = useTranslation()
-  const meta = [story.source, story.time, story.category && t(`app.write.filters.${story.category}`)].filter(Boolean).join(' · ')
+  const meta = [story.source, story.time, story.category === 'opposition' && t('app.write.filters.opposition')].filter(Boolean).join(' · ')
   const Tag = as
   return (
     <Tag

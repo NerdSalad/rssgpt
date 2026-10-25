@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { SignupPanel } from '../components/auth/AuthPanels.jsx'
@@ -72,7 +72,14 @@ export default function Signup() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
 
-  const [form, setForm] = useState(loadForm)
+  const location = useLocation()
+  // A contact carried over from log in ("no account yet") fills step 1.
+  const [form, setForm] = useState(() => {
+    const f = loadForm()
+    const c = location.state?.contact
+    if (!c?.value || f.phone || f.email) return f
+    return { ...f, method: c.method, [c.method === 'email' ? 'email' : 'phone']: c.value }
+  })
   const update = useCallback((patch) => setForm((f) => ({ ...f, ...patch })), [])
   useEffect(() => saveForm(form), [form])
 
@@ -145,7 +152,7 @@ export default function Signup() {
 
   const contactValue = form.method === 'phone' ? form.phone : form.email.trim()
 
-  const create = async ({ dob }) => {
+  const create = async ({ dob, then }) => {
     setCreating(true)
     setCreateError('')
     try {
@@ -163,7 +170,7 @@ export default function Signup() {
       done.current = true
       clearForm()
       setUser(u)
-      navigate(writeDest(params), { replace: true })
+      navigate(then === 'prefs' ? '/settings?tab=preferences' : writeDest(params), { replace: true })
     } catch (err) {
       setCreateError(errorText(t, err))
       setCreating(false)

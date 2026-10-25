@@ -30,11 +30,16 @@ function useCountUp(target, run) {
  *   counter count-up, e.g. pass the generated post's id.
  * - `caret`: blinking caret after the text (landing demo).
  * - `compact`: smaller padding/type for lists.
+ * - `headline`: optional bold first line.
+ * - `fullText`: what is actually posted, when it differs from headline+text+tags;
+ *   the character counter measures it.
  * - `children`: footer slot (actions).
  */
 export default function PostCard({
   platform = 'x',
   text = '',
+  headline = '',
+  fullText,
   tags = [],
   sources = [],
   name,
@@ -47,7 +52,7 @@ export default function PostCard({
   children,
 }) {
   const { t } = useTranslation()
-  const full = tags.length ? `${text} ${tags.join(' ')}` : text
+  const full = fullText || [headline, text, tags.join(' ')].filter(Boolean).join('\n\n')
   const limit = PLATFORM_LIMITS[platform]
   const count = useCountUp(charCount(full), animateKey !== undefined)
   const over = limit && charCount(full) > limit
@@ -71,6 +76,13 @@ export default function PostCard({
       </header>
 
       <div key={animateKey} className={cx('font-serif text-ink', compact ? 'text-[14px] leading-[1.7]' : 'text-[15px] leading-[1.75] sm:text-[16px]')}>
+        {headline && (
+          <p
+            className={cx('m-0 mb-3 font-bold', compact ? 'text-[15px]' : 'text-[17px]', animateKey !== undefined && 'sb-type')}
+          >
+            {headline}
+          </p>
+        )}
         {paras.map((p, i) => (
           <p
             key={i}

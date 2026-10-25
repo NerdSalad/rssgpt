@@ -3,7 +3,7 @@ export default {
   nav: { label: 'Primary', write: 'Write', posts: 'My posts', settings: 'Settings' },
   account: 'Account',
   logout: 'Log out',
-  quota: '{{n}} of {{limit}} left today',
+  quota: '{{n}} of {{limit}} posts left to publish today',
   quotaShort: '{{n}}/{{limit}}',
   credit: 'RSS-GPT Developed by Kalpit Ltd. (UK) © 2026',
 
@@ -45,6 +45,31 @@ export default {
     send: 'Send refinement',
     quotaExceeded: 'You’ve used all of today’s posts. New posts unlock tomorrow.',
     platformChanged: 'Written for {{platform}}. Write again to fit this platform.',
+    todayDraft: 'You already wrote this story today. Here is your draft: refine it or post it.',
+    refineThis: 'Refine this draft',
+    regenAsRefine: 'Write a fresh version of this post with a different opening.',
+    refinedOnce: 'Refined once. Switch between the two versions before you post.',
+    switchVersion: 'Switch version',
+    postedNote: 'Posted. A posted post can no longer be changed.',
+    publishLimit: 'You have published all {{limit}} posts for today. You can still copy this draft.',
+  },
+
+  prefs: {
+    intro: 'These answers shape how every post sounds. Unanswered questions use the marked default.',
+    partyTitle: 'How you speak for the party',
+    partyBody: 'Your stance, your focus, and how you answer the opposition.',
+    roleTitle: 'Your role: {{group}}',
+    roleBody: 'How a post sounds from where you serve.',
+    default: 'default',
+    required: 'Required',
+    save: 'Save preferences',
+    saved: 'Saved. Your next post uses these.',
+    retry: 'Try again',
+    fineTune: 'Fine-tune this post',
+    fineTuneBody: 'Changes here apply to this post only. To change them for good, use Settings.',
+    thisPostOnly: 'this post only',
+    reset: 'Back to my saved answers',
+    allPrefs: 'All preferences',
   },
 
   posts: {
@@ -74,8 +99,9 @@ export default {
   },
 
   settings: {
+    needPlace: 'Choose your state and city.',
     title: 'Settings',
-    tabs: { profile: 'Profile', language: 'Language', accounts: 'Accounts' },
+    tabs: { profile: 'Profile', preferences: 'Preferences', language: 'Language', accounts: 'Accounts' },
     name: 'Full name',
     state: 'State',
     city: 'City / district',

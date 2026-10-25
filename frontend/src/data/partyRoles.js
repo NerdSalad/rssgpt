@@ -23,6 +23,8 @@ const officeSet = (prefix, trPrefix, hiPrefix) => [
 export const LEVELS = [
   {
     id: 'national',
+    // Position-question group on the backend (GET /questions/position?group=).
+    group: 'National',
     en: 'National',
     hi: 'राष्ट्रीय',
     roles: [
@@ -33,6 +35,7 @@ export const LEVELS = [
   },
   {
     id: 'state',
+    group: 'State',
     en: 'State',
     hi: 'प्रदेश',
     roles: [
@@ -43,6 +46,7 @@ export const LEVELS = [
   },
   {
     id: 'district',
+    group: 'District',
     en: 'District',
     hi: 'ज़िला',
     roles: [
@@ -53,12 +57,14 @@ export const LEVELS = [
   },
   {
     id: 'mandal',
+    group: 'Mandal',
     en: 'Mandal',
     hi: 'मंडल',
     roles: officeSet('mandal', 'Mandal', 'मंडल'),
   },
   {
     id: 'booth',
+    group: 'Booth',
     en: 'Booth',
     hi: 'बूथ',
     roles: [
@@ -71,6 +77,7 @@ export const LEVELS = [
   },
   {
     id: 'morcha',
+    group: 'Morcha',
     en: 'Morcha',
     hi: 'मोर्चा',
     roles: [
@@ -85,6 +92,7 @@ export const LEVELS = [
   },
   {
     id: 'elected',
+    group: 'Elected office',
     en: 'Elected office',
     hi: 'निर्वाचित पद',
     roles: [
@@ -124,4 +132,9 @@ export function roleLabel(roleId, lang, morchaPost) {
   const post = morchaPost && MORCHA_POSTS.find((p) => p.id === morchaPost)
   if (lang === 'hi') return post ? `${role.hi} ${post.hi}` : role.hi
   return post ? `${role.tr} ${post.tr}` : role.tr
+}
+
+/** The backend's position-question group for a role, e.g. 'Mandal', or '' if unknown. */
+export function groupForRole(roleId) {
+  return findRole(roleId)?.level.group || ''
 }

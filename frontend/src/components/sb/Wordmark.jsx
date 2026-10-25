@@ -14,7 +14,7 @@ export default function Wordmark({ size = 30, to, className, style, ...rest }) {
   )
   if (!to) return mark
   return (
-    <Link to={to} aria-label="RSS-GPT" className="no-underline" {...rest}>
+    <Link to={to} aria-label="RSS-GPT" className="inline-flex min-h-11 items-center no-underline" {...rest}>
       {mark}
     </Link>
   )

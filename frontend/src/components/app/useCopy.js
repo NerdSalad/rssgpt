@@ -30,7 +30,8 @@ export default function useCopy(ms = 1800) {
 }
 
 /** The full text of a post as it should be pasted or shared. */
-export const postText = (post) => (post.tags?.length ? `${post.text}\n\n${post.tags.join(' ')}` : post.text)
+export const postText = (post) =>
+  post.fullText || [post.headline, post.text, post.tags?.join(' ')].filter(Boolean).join('\n\n')
 
 /** Share URL for platforms that accept prefilled text; null for copy-only ones. */
 export function shareUrl(platform, text) {

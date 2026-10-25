@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cx } from './util'
 
-const SIZES = { sm: 'h-10 px-4 text-[15px]', md: 'h-12 px-5 text-[16px]' }
+const SIZES = { sm: 'h-11 px-4 text-[15px]', md: 'h-12 px-5 text-[16px]' }
 
 /** A single standalone pill (toggle chip). */
 export function Pill({ selected, size = 'sm', tone = 'light', className, children, ...rest }) {

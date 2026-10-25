@@ -27,6 +27,7 @@ export default {
   noLimit: 'no limit',
   digit: 'Digit {{n}}',
   errors: {
+    daily_limit_reached: 'You have published all your posts for today. Come back tomorrow.',
     account_exists: 'An account with this number or email already exists. Log in instead.',
     no_account: 'No account found with this number or email. Create one first.',
     otp_expired: 'That code has expired. Ask for a new one.',

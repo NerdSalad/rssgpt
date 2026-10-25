@@ -9,6 +9,8 @@ import { cx, PLATFORMS, RollButton } from '../components/sb'
 import StoryList, { StoryCard } from '../components/app/StoryList.jsx'
 import { PlatformPicker, TONES, VoiceOptions } from '../components/app/VoicePanel.jsx'
 import PreviewPanel from '../components/app/PreviewPanel.jsx'
+import FineTune from '../components/app/FineTune.jsx'
+import usePreferences from '../components/app/usePreferences.js'
 import useMediaQuery from '../components/app/useMediaQuery.js'
 import './app.css'
 
@@ -32,7 +34,7 @@ export default function Write() {
   const { t, i18n } = useTranslation()
   const uiLang = i18n.language
   const { user } = useAuth()
-  const { refreshQuota } = useOutletContext() || {}
+  const { quota, refreshQuota } = useOutletContext() || {}
   const [params] = useSearchParams()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
 
@@ -60,7 +62,20 @@ export default function Write() {
   const [generating, setGenerating] = useState(false)
   const [refining, setRefining] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [animateKey, setAnimateKey] = useState(0)
+  // Today's post per story. The backend allows one post per story per day, so
+  // a story that already has one shows that draft instead of writing again.
+  const [todays, setTodays] = useState({})
+  const [todaysReady, setTodaysReady] = useState(false)
+  const remember = useCallback((p) => {
+    if (p?.day === api.todayKey()) setTodays((m) => ({ ...m, [p.storyId]: p }))
+  }, [])
+
+  // Per-post answers to the preference questions (profile_overrides).
+  const prefs = usePreferences(user)
+  const [overrides, setOverrides] = useState({})
+  const profileOverrides = Object.keys(overrides).length ? overrides : undefined
 
   const [storiesOpen, setStoriesOpen] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
@@ -70,6 +85,38 @@ export default function Write() {
   useEffect(() => {
     api.warm()
   }, [])
+
+  useEffect(() => {
+    let alive = true
+    api
+      .listPosts({})
+      .then((list) => {
+        if (!alive) return
+        const today = api.todayKey()
+        const map = {}
+        // Oldest first, so the newest post for a story wins.
+        for (const p of [...list].reverse()) if (p.day === today) map[p.storyId] = p
+        setTodays(map)
+      })
+      .catch(() => {})
+      .finally(() => alive && setTodaysReady(true))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  // Picking a story shows today's draft for it, if there is one.
+  const existing = selectedId ? todays[selectedId] : null
+  useEffect(() => {
+    if (!todaysReady) return
+    const draft = selectedId ? todays[selectedId] : null
+    setError('')
+    setPost((cur) => draft || (cur && cur.storyId === selectedId ? cur : null))
+    setNotice(draft ? t('app.write.todayDraft') : '')
+    // Only when the story changes (or today's posts first arrive), not when a
+    // draft is written or refined.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, todaysReady])
 
   useEffect(() => {
     let alive = true
@@ -97,38 +144,82 @@ export default function Write() {
       return
     }
     setError('')
+    setNotice('')
     setGenerating(true)
     try {
-      const res = await api.generatePost({ storyId: selectedId, platform, tone, voice, language, issue: issue || undefined })
+      const res = await api.generatePost({ storyId: selectedId, platform, tone, voice, language, issue: issue || undefined, profileOverrides })
       setPost(res)
+      remember(res)
       setAnimateKey((k) => k + 1)
     } catch (err) {
+      if (err?.code === 'duplicate_news_today') {
+        // Written on another device or tab: fetch it and show it.
+        const list = await api.listPosts({}).catch(() => [])
+        const found = list.find((p) => p.storyId === selectedId && p.day === api.todayKey())
+        if (found) {
+          remember(found)
+          setPost(found)
+          setNotice(t('app.write.todayDraft'))
+          return
+        }
+      }
       setError(errorMessage(err, t))
     } finally {
       setGenerating(false)
-      refreshQuota?.()
     }
-  }, [selectedId, platform, tone, voice, language, issue, refreshQuota, t])
+  }, [selectedId, platform, tone, voice, language, issue, profileOverrides, remember, t])
 
   const refine = useCallback(async (instruction) => {
     if (!post) return
     setError('')
     setRefining(true)
     try {
-      const res = await api.refinePost({ postId: post.id, instruction })
+      const res = await api.refinePost({ postId: post.id, instruction, language: post.language, profileOverrides })
       setPost(res)
+      remember(res)
+      setNotice('')
       setAnimateKey((k) => k + 1)
     } catch (err) {
       setError(errorMessage(err, t))
     } finally {
       setRefining(false)
     }
-  }, [post, t])
+  }, [post, profileOverrides, remember, t])
+
+  // Regenerating the same story the same day isn't allowed; the one refinement
+  // a post gets is how a fresh version is asked for.
+  const regenerate = useCallback(() => refine(t('app.write.regenAsRefine')), [refine, t])
+
+  const toggleVersion = useCallback(async () => {
+    if (!post) return
+    try {
+      const res = await api.toggleVersion(post.id)
+      setPost(res)
+      remember(res)
+    } catch (err) {
+      setError(errorMessage(err, t))
+    }
+  }, [post, remember, t])
 
   const markShared = useCallback((p) => {
     if (p.status === 'posted') return
-    api.updatePost(p.id, { status: 'posted' }).then(setPost).catch(() => {})
-  }, [])
+    api
+      .updatePost(p.id, { status: 'posted' })
+      .then((res) => {
+        setPost(res)
+        remember(res)
+      })
+      .catch((err) => setError(errorMessage(err, t)))
+      .finally(() => refreshQuota?.())
+  }, [refreshQuota, remember, t])
+
+  // The daily limit counts published posts, so sharing is what it gates.
+  const canPublish = !quota || quota.remaining > 0
+
+  const writeOrRefine = useCallback(() => {
+    if (existing) document.getElementById('app-refine')?.focus()
+    else generate()
+  }, [existing, generate])
 
   const leader = leaderBySlug(voice)
   const summary = useMemo(
@@ -139,8 +230,12 @@ export default function Write() {
     ],
     [t, tone, leader, uiLang, language],
   )
-  const previewMeta = [t(`common.platforms.${platform}`), summary[0], summary[2]].join(' · ')
+  // Once a post exists, describe the post, not the current picker settings.
+  const shownLang = post?.language || language
+  const previewMeta = [t(`common.platforms.${platform}`), summary[0], shownLang === 'hi' ? 'हिंदी' : 'English'].join(' · ')
   const dateline = new Intl.DateTimeFormat(uiLang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())
+
+  const fineTune = <FineTune prefs={prefs} overrides={overrides} onChange={setOverrides} />
 
   const options = (
     <VoiceOptions
@@ -180,15 +275,20 @@ export default function Write() {
       generating={generating}
       refining={refining}
       error={error}
+      notice={notice}
       animateKey={animateKey}
       name={user?.name}
+      canPublish={canPublish}
+      publishLimitText={t('app.write.publishLimit', { limit: quota?.limit ?? 5 })}
       onShared={markShared}
-      onRegenerate={generate}
+      onRegenerate={regenerate}
       onRefine={refine}
+      onToggleVersion={toggleVersion}
     />
   )
 
-  const writeLabel = t('app.write.write')
+  const writeLabel = existing ? t('app.write.refineThis') : t('app.write.write')
+  const writeDisabled = !selectedId || refining || (existing && (existing.refined || existing.status === 'posted'))
 
   return (
     <>
@@ -213,7 +313,8 @@ export default function Write() {
               <PlatformPicker value={platform} onChange={setPlatform} />
             </fieldset>
             {options}
-            <RollButton size="lg" full onClick={generate} loading={generating} disabled={!selectedId || refining}>
+            {fineTune}
+            <RollButton size="lg" full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
               {writeLabel}
             </RollButton>
           </section>
@@ -263,7 +364,7 @@ export default function Write() {
               aria-expanded={optionsOpen}
               aria-controls="write-options"
               onClick={() => setOptionsOpen((o) => !o)}
-              className="flex flex-wrap items-center gap-2 text-left"
+              className="flex min-h-11 flex-wrap items-center gap-2 text-left"
             >
               <span className="sr-only-sb">{t('app.write.options')}: </span>
               {summary.map((s, i) => (
@@ -282,6 +383,7 @@ export default function Write() {
             {optionsOpen && (
               <div id="write-options" className="flex flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-5">
                 {options}
+                {fineTune}
               </div>
             )}
           </section>
@@ -294,7 +396,7 @@ export default function Write() {
           </section>
 
           <div className="app-sticky-write fixed inset-x-0 z-20 bg-[linear-gradient(180deg,rgba(243,238,228,0)_0%,var(--color-paper)_30%)] px-4 pt-4">
-            <RollButton full onClick={generate} loading={generating} disabled={!selectedId || refining}>
+            <RollButton full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
               {writeLabel}
             </RollButton>
           </div>

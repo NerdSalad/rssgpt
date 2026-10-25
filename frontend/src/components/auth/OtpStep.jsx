@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import * as api from '../../api'
 import { OtpInput, RollButton } from '../sb'
-import { errorText, formatContact } from './utils'
+import { authError, formatContact, retryAfter } from './utils'
 
 const RING = 2 * Math.PI * 15
 
@@ -51,12 +51,14 @@ export default function OtpStep({ method, value, meta, onMeta, purpose, onVerifi
       setTimeout(() => onVerified(res), 300)
     } catch (err) {
       setBusy(false)
-      if (err?.status === 400 || err?.code === 'invalid_otp') {
+      if (err?.code === 'invalid_otp') {
         setStatus('error')
         setErrKey((k) => k + 1)
         setError(t('auth.otp.wrong'))
       } else {
-        setError(errorText(t, err))
+        // Expired or locked codes need a new one, not another try.
+        if (err?.code === 'otp_expired' || err?.code === 'otp_locked') onMeta({ ...meta, sentAt: 0 })
+        setError(authError(t, err).text)
       }
     }
   }
@@ -69,7 +71,10 @@ export default function OtpStep({ method, value, meta, onMeta, purpose, onVerifi
       onMeta({ sentAt: Date.now(), resendAfter: res?.resendAfter ?? resendAfter, delivery: res?.delivery ?? meta?.delivery })
       setNotice(t('auth.otp.resent'))
     } catch (err) {
-      setError(errorText(t, err))
+      // The server's cooldown wins over ours: restart the countdown from what it says.
+      const wait = retryAfter(err)
+      if (wait) onMeta({ ...meta, sentAt: Date.now(), resendAfter: wait })
+      setError(authError(t, err).text)
     }
   }
 

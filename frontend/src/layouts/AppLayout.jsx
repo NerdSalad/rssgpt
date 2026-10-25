@@ -152,8 +152,9 @@ export default function AppLayout() {
         </div>
         <TopNav />
         <div className="flex flex-1 basis-0 items-center justify-end gap-2 sm:gap-3">
-          <QuotaPill quota={quota} className="hidden lg:inline-flex" />
-          <QuotaPill quota={quota} short className="lg:hidden" />
+          {/* Wrapped: the pill's own inline-flex would beat a `hidden` passed to it. */}
+          <span className="hidden lg:contents"><QuotaPill quota={quota} /></span>
+          <span className="contents lg:hidden"><QuotaPill quota={quota} short /></span>
           <LangToggle />
           <AccountMenu />
         </div>

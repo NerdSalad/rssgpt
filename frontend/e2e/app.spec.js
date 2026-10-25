@@ -1,0 +1,411 @@
+// Signed-in flows against a fake backend (page.route), shaped like the real
+// FastAPI responses in backend/schemas. No request reaches the real API.
+import { expect, test } from '@playwright/test'
+import { expectHitTargets, expectNoHorizontalOverflow, SHOTS, setLang, watchConsole } from './helpers'
+
+const NOW = () => new Date().toISOString().replace('Z', '')
+
+function fakeBackend() {
+  const state = {
+    user: null,
+    posts: [],
+    otpSends: 0,
+    patches: [],
+    generateBodies: [],
+    answers: {},
+    answerPuts: [],
+    positionGroups: [],
+  }
+  const question = (id, order, compulsory = false) => ({
+    id: `q-${id}`,
+    question_id: id,
+    question_text: `Question ${id}`,
+    question_text_hi: `प्रश्न ${id}`,
+    options: [`${id} first`, `${id} second`],
+    options_hi: [`${id} पहला`, `${id} दूसरा`],
+    default_option: `${id} first`,
+    is_compulsory: compulsory,
+    display_order: order,
+    category: 'party',
+    answer_type: 'single_select',
+    is_required: false,
+    is_active: true,
+    version: 1,
+    created_at: NOW(),
+    updated_at: NOW(),
+  })
+  const userPublic = () => ({
+    id: 'u1',
+    username: 'user_76543210',
+    full_name: state.user.full_name ?? null,
+    email: null,
+    phone: '+919876543210',
+    political_party: 'Bharatiya Janata Party',
+    party_position: state.user.party_position ?? '',
+    state: state.user.state ?? null,
+    city: state.user.city ?? null,
+    date_of_birth: state.user.date_of_birth ?? null,
+    party_level: state.user.party_level ?? null,
+    morcha_post: state.user.morcha_post ?? null,
+    area: state.user.area ?? null,
+    ui_lang: state.user.ui_lang ?? null,
+    profile_complete: Boolean(state.user.party_position && state.user.state && state.user.city),
+    is_email_verified: false,
+    is_phone_verified: true,
+    auth_providers: ['phone'],
+    created_at: NOW(),
+  })
+  const tokens = () => ({
+    access_token: 'a1',
+    refresh_token: 'r1',
+    token_type: 'bearer',
+    access_expires_at: NOW(),
+    refresh_expires_at: NOW(),
+  })
+  const news = [
+    { id: 'n1', news_id: 'news_1', headline: 'राम मंदिर परिसर में नए सेवा केंद्र का उद्घाटन', description: 'अयोध्या', summary: '', source_name: 'BJP', source_url: 'https://youtu.be/x1', published_at: NOW(), language: null, tags: [], embedding_ref: null, tenant_id: 3, tenant_slug: 'bjp', content_type: 'news', created_at: NOW(), updated_at: NOW() },
+    { id: 'n2', news_id: 'news_2', headline: 'कांग्रेस का केंद्र पर हमला', description: 'प्रेस वार्ता', summary: '', source_name: 'INC', source_url: 'https://youtu.be/x2', published_at: NOW(), language: null, tags: [], embedding_ref: null, tenant_id: 1, tenant_slug: 'congress', content_type: 'press_conference', created_at: NOW(), updated_at: NOW() },
+  ]
+  const postResponse = (p) => ({
+    id: p.id,
+    user_id: 'u1',
+    news_id: p.news_id,
+    content: p.content,
+    hashtags: [],
+    status: p.status,
+    generation_meta: {
+      profile_used: { target_platform: 'X', post_language: 'hi', voice: 'Write in the speaking style of Narendra Modi, Prime Minister.' },
+      retrieval_snapshot: { chunks: [{ video_title: 'BJP press briefing', video_link: 'https://youtu.be/v' }] },
+      research: { claims: [{ sources: ['https://pib.gov.in/release/1'] }] },
+    },
+    translations: {},
+    published_at: null,
+    created_at: p.created_at,
+    updated_at: p.created_at,
+    previous_content: p.previous_content ?? null,
+    refined_at: p.refined_at ?? null,
+    refined_is_live: null,
+  })
+
+  async function handle(route) {
+    const req = route.request()
+    const url = new URL(req.url())
+    const path = url.pathname.replace(/^\/api\/v1/, '')
+    const method = req.method()
+    const body = req.postDataJSON?.() ?? null
+    const json = (data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
+
+    if (path === '/auth/otp/send') {
+      state.otpSends++
+      return json({ message: 'sent', channel: 'phone', target: '+919876543210', delivery: 'sms', resend_after: 30 })
+    }
+    if (path === '/auth/otp/verify') {
+      if (body.otp_code !== '123456') return json({ detail: { code: 'invalid_otp', message: 'Wrong code.' } }, 400)
+      state.user = state.user || {}
+      return json({ user: userPublic(), tokens: tokens() })
+    }
+    if (path === '/auth/me' && method === 'GET') return state.user ? json(userPublic()) : json({ detail: 'no' }, 401)
+    if (path === '/auth/me' && method === 'PATCH') {
+      state.patches.push(body)
+      Object.assign(state.user, body)
+      return json(userPublic())
+    }
+    if (path === '/auth/logout') return json({ message: 'ok' })
+    if (path === '/news/') return json(news)
+    if (path === '/posts/daily-quota') {
+      const used = state.posts.filter((p) => p.status === 'published').length
+      return json({ daily_used: used, daily_limit: 5, daily_remaining: 5 - used, reset_at: NOW(), total_posts: state.posts.length })
+    }
+    if (path === '/posts/warm') return json({ ready: true, ms: 1 })
+    if (path === '/questions/party') {
+      return json(Array.from({ length: 10 }, (_, i) => question(`party_bjp_q${i + 1}`, i + 1, i === 9)))
+    }
+    if (path === '/questions/position') {
+      const group = url.searchParams.get('group')
+      state.positionGroups.push(group)
+      const slug = group.toLowerCase().replace(/\s+/g, '_')
+      return json(Array.from({ length: 5 }, (_, i) => question(`pos_bjp_${slug}_q${i + 1}`, i + 1)))
+    }
+    if (path === '/profile/answers' && method === 'GET') {
+      return json(Object.entries(state.answers).map(([question_id, answer]) => ({ question_id, answer })))
+    }
+    if (path === '/profile/answers' && method === 'PUT') {
+      state.answerPuts.push(body)
+      Object.assign(state.answers, body.answers)
+      return json([])
+    }
+    if (path === '/posts/generate') {
+      state.generateBodies.push(body)
+      if (state.posts.some((p) => p.news_id === body.news_id)) {
+        return json({ detail: { error: 'duplicate_news_today', message: 'dup' } }, 409)
+      }
+      const p = {
+        id: `p${state.posts.length + 1}`,
+        news_id: body.news_id,
+        content: 'राम मंदिर में सेवा का नया अध्याय\n\nआज अयोध्या में सेवा केंद्र खुला। यह हमारी संस्कृति और सेवा का संकल्प है।\n\n#जय_श्री_राम #अयोध्या',
+        status: 'draft',
+        created_at: NOW(),
+      }
+      state.posts.unshift(p)
+      return json({ post: postResponse(p), references: [], retrieval_snapshot_id: 'rs_1', retrieval_reused: false })
+    }
+    const refine = path.match(/^\/posts\/(\w+)\/regenerate$/)
+    if (refine) {
+      const p = state.posts.find((x) => x.id === refine[1])
+      p.previous_content = p.content
+      p.content = 'छोटा रूप\n\nसेवा केंद्र खुला। जय श्री राम।\n\n#अयोध्या'
+      p.refined_at = NOW()
+      return json({ post: postResponse(p), references: [], retrieval_snapshot_id: 'rs_1', retrieval_reused: true })
+    }
+    if (path === '/posts/' && method === 'GET') return json(state.posts.map(postResponse))
+    const one = path.match(/^\/posts\/(\w+)$/)
+    if (one && method === 'PATCH') {
+      const p = state.posts.find((x) => x.id === one[1])
+      if (body.status) p.status = body.status
+      return json(postResponse(p))
+    }
+    if (one && method === 'DELETE') {
+      state.posts = state.posts.filter((x) => x.id !== one[1])
+      return json({ message: 'archived' })
+    }
+    return json({ detail: `unmocked ${method} ${path}` }, 404)
+  }
+
+  return { state, handle }
+}
+
+test('signup → OTP → role → area → write → generate → refine → posts → settings', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await setLang(page, 'en')
+  const api = fakeBackend()
+  await page.route('**/api/v1/**', api.handle)
+  // Share opens a new tab; keep it from leaving the test machine.
+  await context.route(/twitter\.com|wa\.me/, (route) => route.fulfill({ status: 200, body: 'ok' }))
+  const errors = watchConsole(page)
+
+  // Step 1
+  await page.goto('/signup?voice=modi')
+  await page.getByLabel('Mobile number').fill('9876543210')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Send code' }).click()
+
+  // Step 2: wrong code shakes, right code signs in
+  await expect(page.getByRole('heading', { name: 'Enter the code' })).toBeVisible()
+  await expect(page).toHaveURL(/step=2/)
+  await expect(page).toHaveURL(/voice=modi/)
+  await page.getByLabel('Digit 1').pressSequentially('000000')
+  await expect(page.getByText("That code didn't match")).toBeVisible()
+  await page.getByLabel('Digit 1').click()
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Backspace')
+  await page.getByLabel('Digit 1').pressSequentially('123456')
+
+  // Step 3
+  await expect(page.getByRole('heading', { name: 'Party & role' })).toBeVisible()
+  await expect(page).toHaveURL(/step=3/)
+  await page.getByRole('radio', { name: /Mandal/ }).first().click()
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue' }).click()
+
+  // Step 4
+  await expect(page.getByRole('heading', { name: 'Where you serve' })).toBeVisible()
+  await page.getByLabel('State').selectOption('Uttar Pradesh')
+  await page.getByLabel('City or district').selectOption('Ayodhya')
+  await page.getByRole('button', { name: 'Create account' }).click()
+
+  // /write keeps ?voice= and the profile was saved with the right fields.
+  await expect(page).toHaveURL(/\/write\?voice=modi/)
+  const patch = api.state.patches.at(-1)
+  expect(patch).toMatchObject({ political_party: 'bjp', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya' })
+  expect(patch.party_position).toMatch(/^mandal_/)
+  expect(api.state.otpSends).toBe(1)
+
+  // Stories from the feed, labelled by source.
+  await expect(page.getByText('राम मंदिर परिसर में नए सेवा केंद्र का उद्घाटन')).toBeVisible()
+  await page.getByRole('button', { name: 'Write the post' }).first().click()
+
+  // Generated post: headline, body and saffron hashtags; sources from research + retrieval.
+  const preview = page.locator('article').filter({ hasText: 'सेवा केंद्र खुला' }).first()
+  await expect(preview.getByText('राम मंदिर में सेवा का नया अध्याय')).toBeVisible()
+  await expect(preview.locator('.text-saffron-deep')).toContainText('#जय_श्री_राम')
+  await expect(preview.getByRole('link', { name: 'pib.gov.in' })).toBeVisible()
+  expect(api.state.generateBodies[0]).toMatchObject({ news_id: 'n1', platform: 'x', voice: 'modi' })
+  await page.screenshot({ path: `${SHOTS}/write-generated.png`, fullPage: true })
+
+  // The same story now offers to refine, not to write again.
+  await expect(page.getByRole('button', { name: 'Refine this draft' }).first()).toBeVisible()
+
+  // Refine once; then the refine box is gone and the version switch appears.
+  await page.getByLabel('Refine the post').fill('make it shorter')
+  await page.getByRole('button', { name: 'Send refinement' }).click()
+  await expect(page.getByText('छोटा रूप')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Switch version' })).toBeVisible()
+
+  // Post to X marks it posted and the quota pill counts it.
+  const popup = page.waitForEvent('popup')
+  await page.getByRole('button', { name: 'Post to X' }).click()
+  await (await popup).close()
+  await expect(page.getByText('Posted. A posted post can no longer be changed.')).toBeVisible()
+  await expect(page.getByLabel('4 of 5 posts left to publish today').first()).toBeAttached()
+
+  // My posts
+  await page.getByRole('link', { name: 'My posts' }).first().click()
+  await expect(page.getByRole('heading', { name: 'My posts' })).toBeVisible()
+  await expect(page.getByText('Today', { exact: true })).toBeVisible()
+  await expect(page.getByText('Posted', { exact: true }).first()).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/posts.png`, fullPage: true })
+
+  // Settings: locked role, language cards
+  await page.getByRole('link', { name: 'Settings' }).first().click()
+  await expect(page.getByText(/Mandal/).first()).toBeVisible()
+  await page.getByRole('tab', { name: 'Language' }).click()
+  await page.getByText('हिंदी', { exact: true }).last().click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
+  await page.screenshot({ path: `${SHOTS}/settings-hi.png`, fullPage: true })
+
+  expect(errors).toEqual([])
+})
+
+test('phone layout: bottom tab bar and sticky write button, no overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await setLang(page, 'hi')
+  const api = fakeBackend()
+  api.state.user = { party_position: 'karyakarta', party_level: 'booth', state: 'Uttar Pradesh', city: 'Ayodhya' }
+  await page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1'))
+  await page.route('**/api/v1/**', api.handle)
+  const errors = watchConsole(page)
+
+  await page.goto('/write')
+  await expect(page.getByRole('navigation').last()).toBeVisible()
+  const sticky = page.locator('.app-sticky-write')
+  await expect(sticky).toBeVisible()
+  await expect(sticky.getByRole('button', { name: 'पोस्ट लिखें' })).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+  await expectHitTargets(page)
+  await page.screenshot({ path: `${SHOTS}/write-phone-hi.png` })
+  for (const path of ['/posts', '/settings']) {
+    await page.goto(path)
+    await expect(page.locator('h1')).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+    await expectHitTargets(page)
+  }
+  expect(errors).toEqual([])
+})
+
+test('login: no account steers to sign-up with the number carried over', async ({ page }) => {
+  await setLang(page, 'en')
+  await page.route('**/api/v1/**', (route) =>
+    route.fulfill({
+      status: 404,
+      contentType: 'application/json',
+      body: JSON.stringify({ detail: { code: 'no_account', message: 'No account found.' } }),
+    }),
+  )
+  await page.goto('/login')
+  await page.getByLabel('Mobile number').fill('9876543210')
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await expect(page.getByText('No account with this number or email yet.')).toBeVisible()
+  await page.getByRole('link', { name: 'Create an account' }).first().click()
+  await expect(page).toHaveURL(/\/signup/)
+  await expect(page.getByLabel('Mobile number')).toHaveValue('9876543210')
+})
+
+test('signup: existing account steers to log in', async ({ page }) => {
+  await setLang(page, 'en')
+  await page.route('**/api/v1/**', (route) =>
+    route.fulfill({
+      status: 409,
+      contentType: 'application/json',
+      body: JSON.stringify({ detail: { code: 'account_exists', message: 'exists' } }),
+    }),
+  )
+  await page.goto('/signup')
+  await page.getByLabel('Mobile number').fill('9876543210')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await expect(page.getByText('You already have an account with this number or email.')).toBeVisible()
+  await page.getByRole('link', { name: 'Log in instead' }).click()
+  await expect(page).toHaveURL(/\/login/)
+  await expect(page.getByLabel('Mobile number')).toHaveValue('9876543210')
+})
+
+function signedIn(page, api, lang = 'en') {
+  api.state.user = { party_position: 'mandal_adhyaksh', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya' }
+  return Promise.all([
+    setLang(page, lang),
+    page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1')),
+    page.route('**/api/v1/**', api.handle),
+  ])
+}
+
+test('settings → preferences: defaults pre-selected, saved as English options', async ({ page }) => {
+  const api = fakeBackend()
+  api.state.answers = { party_bjp_q2: 'party_bjp_q2 second' }
+  await signedIn(page, api, 'hi')
+  const errors = watchConsole(page)
+
+  await page.goto('/settings?tab=preferences')
+  await expect(page.getByRole('tab', { name: 'पसंद' })).toHaveAttribute('aria-selected', 'true')
+  // Role group comes from the role: mandal_adhyaksh -> Mandal.
+  await expect(page.getByRole('heading', { name: 'आपकी भूमिका: मंडल' })).toBeVisible()
+  expect(api.state.positionGroups).toContain('Mandal')
+
+  // Hindi labels; the saved answer and the defaults are selected.
+  const q1 = page.getByRole('radiogroup', { name: /प्रश्न party_bjp_q1$/ })
+  await expect(q1.getByRole('radio', { name: /party_bjp_q1 पहला/ })).toHaveAttribute('aria-checked', 'true')
+  const q2 = page.getByRole('radiogroup', { name: /प्रश्न party_bjp_q2$/ })
+  await expect(q2.getByRole('radio', { name: /party_bjp_q2 दूसरा/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText('ज़रूरी')).toBeVisible() // q10 is compulsory
+  await expect(page.getByRole('radiogroup')).toHaveCount(15)
+
+  // Keyboard: arrows move the selection inside a group.
+  await q1.getByRole('radio', { name: /party_bjp_q1 पहला/ }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(q1.getByRole('radio', { name: /party_bjp_q1 दूसरा/ })).toHaveAttribute('aria-checked', 'true')
+
+  await page.getByRole('button', { name: 'पसंद सहेजें' }).click()
+  await expect(page.getByText('सहेज लिया।', { exact: false })).toBeVisible()
+  const put = api.state.answerPuts.at(-1)
+  expect(put.user_id).toBe('u1')
+  expect(put.source).toBe('profile_update')
+  expect(put.answers.party_bjp_q1).toBe('party_bjp_q1 second') // English value, not the Hindi label
+  expect(Object.keys(put.answers)).toHaveLength(15)
+  await expectNoHorizontalOverflow(page)
+  await page.screenshot({ path: `${SHOTS}/settings-preferences-hi.png`, fullPage: true })
+  expect(errors).toEqual([])
+})
+
+test('/write fine-tune sends profile_overrides for one post only', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const api = fakeBackend()
+  await signedIn(page, api)
+  await page.goto('/write')
+  await page.getByRole('button', { name: 'Fine-tune this post' }).click()
+  const select = page.getByLabel('Question party_bjp_q10')
+  await expect(select).toHaveValue('party_bjp_q10 first')
+  await select.selectOption('party_bjp_q10 second')
+  await expect(page.getByText('this post only', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Fine-tune this post\s*1/ })).toBeVisible()
+  // Five role questions plus three party ones.
+  await expect(page.locator('select')).toHaveCount(9) // + the topic filter
+  await page.getByRole('button', { name: 'Write the post' }).first().click()
+  await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
+  expect(api.state.generateBodies.at(-1).profile_overrides).toEqual({ party_bjp_q10: 'party_bjp_q10 second' })
+  expect(api.state.answerPuts).toHaveLength(0) // nothing saved
+})
+
+test('signup step 4 offers preferences without making them a step', async ({ page }) => {
+  const api = fakeBackend()
+  api.state.user = {}
+  await setLang(page, 'en')
+  await page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1'))
+  await page.route('**/api/v1/**', api.handle)
+  await page.goto('/signup?step=3')
+  await page.getByRole('radio', { name: /Mandal/ }).first().click()
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByLabel('State').selectOption('Uttar Pradesh')
+  await page.getByLabel('City or district').selectOption('Ayodhya')
+  await page.getByRole('button', { name: 'Fine-tune how your posts sound (optional)' }).click()
+  await expect(page).toHaveURL(/\/settings\?tab=preferences/)
+  await expect(page.getByRole('heading', { name: 'How you speak for the party' })).toBeVisible()
+})

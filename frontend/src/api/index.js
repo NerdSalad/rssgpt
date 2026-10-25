@@ -4,6 +4,7 @@
 
 import { getRefreshToken, request, setToken, USE_MOCK } from './client'
 import * as mock from './mock'
+import { LEADERS } from '../data/leaders'
 
 export { ApiError, getToken } from './client'
 export { USE_MOCK }
@@ -105,32 +106,108 @@ function toStory(n, lang) {
 
 const PLATFORM_IDS = { X: 'x', Instagram: 'instagram', WhatsApp: 'whatsapp', Facebook: 'facebook' }
 
+const isTagLine = (s) => {
+  const words = s.trim().split(/\s+/)
+  return words.length > 0 && words.every((w) => w.startsWith('#'))
+}
+
+/**
+ * The generator stores "Headline\n\nBody…\n\n#tags" in one string. Split it so
+ * the card can show the headline, the body and saffron hashtags separately.
+ */
+export function splitContent(content) {
+  const parts = String(content || '').trim().split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)
+  let tags = []
+  if (parts.length > 1 && isTagLine(parts[parts.length - 1])) tags = parts.pop().split(/\s+/)
+  let headline = ''
+  if (parts.length > 1 && !parts[0].includes('\n') && [...parts[0]].length <= 140) headline = parts.shift()
+  return { headline, body: parts.join('\n\n'), tags }
+}
+
+const MAX_SOURCES = 3
+
+function domainOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return ''
+  }
+}
+
+/** Up to three chips: the outside sources research used, then the videos retrieval drew on. */
+function sourcesFor(meta, references) {
+  const out = []
+  const seen = new Set()
+  const add = (label, url) => {
+    if (!label || seen.has(label) || out.length >= MAX_SOURCES) return
+    seen.add(label)
+    out.push({ label, url: url || '' })
+  }
+  for (const claim of meta.research?.claims || []) {
+    for (const url of claim.sources || []) add(domainOf(url), url)
+  }
+  for (const r of references || meta.retrieval_snapshot?.chunks || []) add(r.video_title, r.video_link)
+  return out
+}
+
+/** The leader slug a post was written in, recovered from the profile line the backend stored. */
+function voiceSlug(profile) {
+  const line = String(profile.voice || '')
+  if (!line) return ''
+  return LEADERS.find((l) => line.includes(l.name))?.slug || ''
+}
+
 /** Backend PostResponse -> the post object pages read. */
 function toPost(p, references) {
   const meta = p.generation_meta || {}
   const profile = meta.profile_used || {}
-  const refs = references || meta.retrieval_snapshot?.chunks || []
-  const seen = new Set()
-  const sources = []
-  for (const r of refs) {
-    if (!r.video_title || seen.has(r.video_title)) continue
-    seen.add(r.video_title)
-    sources.push({ label: r.video_title, url: r.video_link || '' })
-    if (sources.length === 2) break
-  }
+  const { headline, body, tags } = splitContent(p.content)
+  const createdAt = p.created_at.endsWith('Z') ? p.created_at : p.created_at + 'Z'
   return {
     id: p.id,
     storyId: p.news_id,
-    text: p.content,
-    tags: p.hashtags || [],
-    sources,
+    headline,
+    text: body,
+    tags: p.hashtags?.length ? p.hashtags : tags,
+    // Exactly what the generator wrote, for copy and share.
+    fullText: p.content,
+    sources: sourcesFor(meta, references),
     platform: PLATFORM_IDS[profile.target_platform] || 'x',
     language: profile.post_language || 'hi',
-    voice: meta.voice || '',
+    voice: voiceSlug(profile),
     status: p.status === 'published' ? 'posted' : p.status,
-    createdAt: p.created_at.endsWith('Z') ? p.created_at : p.created_at + 'Z',
+    createdAt,
+    // UTC calendar day, the same key the backend's one-post-per-story rule uses.
+    day: createdAt.slice(0, 10),
+    // One refinement per post; while it's fresh, both versions can be switched.
+    refined: Boolean(p.refined_at),
+    hasOtherVersion: Boolean(p.previous_content),
   }
 }
+
+const PARTY_NAME = 'Bharatiya Janata Party'
+
+/**
+ * Backend QuestionResponse -> {id, text: {en, hi}, options: [{value, en, hi}],
+ * def, required, order}. Answers are stored as the English option text, so
+ * `value` is always the English option; `hi` is only for display.
+ */
+function toQuestion(q) {
+  const hi = q.options_hi || []
+  return {
+    id: q.question_id,
+    text: { en: q.question_text, hi: q.question_text_hi || q.question_text },
+    options: (q.options || []).map((o, i) => ({ value: o, en: o, hi: hi[i] || o })),
+    def: q.default_option || q.options?.[0] || '',
+    required: Boolean(q.is_compulsory),
+    order: q.display_order ?? 0,
+  }
+}
+
+const byOrder = (a, b) => a.order - b.order
+
+/** Today's UTC day key, matching the backend's created_day. */
+export const todayKey = () => new Date().toISOString().slice(0, 10)
 
 // ─── Real backend ───────────────────────────────────────────────────────
 
@@ -169,27 +246,29 @@ const real = {
       .filter(({ n }) => !issue || matchesIssue(n, issue))
       .map(({ s }) => s)
   },
-  async generatePost({ storyId, platform, tone, voice, language }) {
+  async generatePost({ storyId, platform, tone, voice, language, profileOverrides }) {
     const r = await request('/posts/generate', {
       method: 'POST',
-      body: { news_id: storyId, platform, tone, voice, language },
+      body: { news_id: storyId, platform, tone, voice, language, profile_overrides: profileOverrides || undefined },
     })
     return { ...toPost(r.post, r.references), voice: voice || '' }
   },
-  async refinePost({ postId, instruction, language }) {
+  async refinePost({ postId, instruction, language, profileOverrides }) {
     const r = await request(`/posts/${postId}/regenerate`, {
       method: 'POST',
-      body: { refinement_note: instruction, language },
+      body: { refinement_note: instruction, language, profile_overrides: profileOverrides || undefined },
     })
     return toPost(r.post, r.references)
   },
+  // After a refine, switch which of the two versions is live.
+  toggleVersion: async (postId) => toPost(await request(`/posts/${postId}/toggle-version`, { method: 'POST' })),
   async listPosts({ status, q } = {}) {
     const backendStatus = status === 'posted' ? 'published' : status === 'draft' ? 'draft' : undefined
     const rows = await request('/posts/', { query: { status: backendStatus, limit: 200 } })
     const posts = rows.filter((p) => p.status !== 'archived').map((p) => toPost(p))
     if (!q) return posts
     const needle = q.toLowerCase()
-    return posts.filter((p) => p.text.toLowerCase().includes(needle))
+    return posts.filter((p) => p.fullText.toLowerCase().includes(needle))
   },
   async updatePost(id, patch) {
     const body = { ...patch }
@@ -197,6 +276,16 @@ const real = {
     return toPost(await request(`/posts/${id}`, { method: 'PATCH', body }))
   },
   deletePost: (id) => request(`/posts/${id}`, { method: 'DELETE' }),
+  getPartyQuestions: async () =>
+    (await request('/questions/party', { query: { party: PARTY_NAME } })).map(toQuestion).sort(byOrder),
+  getPositionQuestions: async (group) =>
+    group ? (await request('/questions/position', { query: { party: PARTY_NAME, group } })).map(toQuestion).sort(byOrder) : [],
+  async getMyAnswers(userId) {
+    const rows = await request('/profile/answers', { query: { user_id: userId, limit: 500 } })
+    return Object.fromEntries(rows.map((r) => [r.question_id, r.answer]))
+  },
+  saveAnswers: (userId, answers) =>
+    request('/profile/answers', { method: 'PUT', body: { user_id: userId, answers, source: 'profile_update' } }),
   // Loads the retrieval stack ahead of a generate (see backend posts.warm).
   warm: () => request('/posts/warm').catch(() => null),
   async logout() {
@@ -205,7 +294,31 @@ const real = {
   },
 }
 
-const impl = USE_MOCK ? { ...mock, warm: async () => null, logout: async () => {} } : real
+// The mock's posts lack the fields toPost derives; fill them so pages see one shape.
+const withDerived = (p) =>
+  p && {
+    headline: '',
+    fullText: p.tags?.length ? `${p.text}\n\n${p.tags.join(' ')}` : p.text,
+    day: p.createdAt?.slice(0, 10),
+    refined: false,
+    hasOtherVersion: false,
+    ...p,
+  }
+
+const mockImpl = {
+  ...mock,
+  generatePost: async (b) => withDerived(await mock.generatePost(b)),
+  refinePost: async (b) => ({ ...withDerived(await mock.refinePost(b)), refined: true }),
+  listPosts: async (q) => (await mock.listPosts(q)).map(withDerived),
+  updatePost: async (id, patch) => withDerived(await mock.updatePost(id, patch)),
+  toggleVersion: async () => {
+    throw new Error('not supported in mock')
+  },
+  warm: async () => null,
+  logout: async () => {},
+}
+
+const impl = USE_MOCK ? mockImpl : real
 
 // ─── Public API ─────────────────────────────────────────────────────────
 
@@ -248,12 +361,23 @@ export const getQuota = () => impl.getQuota()
 export const getStories = (query) => impl.getStories(query)
 
 /** @param {{storyId, platform, tone, voice, language}} body
- *  @returns {Promise<{id, text, tags: string[], sources: {label, url}[], platform, language, status, createdAt}>} */
+ *  @returns {Promise<{id, storyId, headline, text, tags: string[], fullText, sources: {label, url}[], platform,
+ *    language, voice, status: 'draft'|'posted', createdAt, day, refined, hasOtherVersion}>} */
 export const generatePost = (body) => impl.generatePost(body)
 export const refinePost = (body) => impl.refinePost(body)
+export const toggleVersion = (postId) => impl.toggleVersion(postId)
 
 /** @param {{status?: 'all'|'draft'|'posted', q?: string}} query */
 export const listPosts = (query) => impl.listPosts(query)
 export const updatePost = (id, patch) => impl.updatePost(id, patch)
 export const deletePost = (id) => impl.deletePost(id)
 export const warm = () => impl.warm()
+
+/** The ten questions on how the user speaks for the party. @returns {Promise<Question[]>} */
+export const getPartyQuestions = () => impl.getPartyQuestions()
+/** The five questions for a role group ('Mandal', 'Elected office', …; see data/partyRoles groupForRole). */
+export const getPositionQuestions = (group) => impl.getPositionQuestions(group)
+/** Saved answers as {question_id: englishOption}. */
+export const getMyAnswers = (userId) => impl.getMyAnswers(userId)
+/** Saves a batch of answers {question_id: englishOption}. */
+export const saveAnswers = (userId, answers) => impl.saveAnswers(userId, answers)

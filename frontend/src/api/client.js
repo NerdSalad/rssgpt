@@ -7,6 +7,7 @@ export const USE_MOCK = import.meta.env.VITE_API_MOCK === 'true'
 const BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 const TOKEN_KEY = 'rssgpt.token'
 const REFRESH_KEY = 'rssgpt.refresh'
+export const SIGNED_OUT_EVENT = 'rssgpt:signed-out'
 
 export class ApiError extends Error {
   constructor(message, { status = 0, code, data } = {}) {
@@ -85,6 +86,8 @@ async function refreshSession() {
     })
     if (!res.ok) {
       setToken(null)
+      // The session is over: tell the app so it can return to log in.
+      window.dispatchEvent(new Event(SIGNED_OUT_EVENT))
       return false
     }
     const data = await res.json()

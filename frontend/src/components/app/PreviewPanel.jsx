@@ -33,17 +33,30 @@ const iconBtn =
  * Preview zone: skeleton while generating, the post with its arrival
  * animation, the platform action, copy, regenerate and refine.
  */
-export default function PreviewPanel({ post, platform, generating, refining, error, animateKey, onShared, onRegenerate, onRefine, name }) {
+export default function PreviewPanel({
+  post, platform, generating, refining, error, notice, animateKey, name,
+  canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion,
+}) {
   const { t } = useTranslation()
   const [copied, copy] = useCopy()
   const [instruction, setInstruction] = useState('')
+  const [gateMsg, setGateMsg] = useState('')
 
   const busy = generating || refining
   const text = post ? postText(post) : ''
+  const posted = post?.status === 'posted'
+  // One refinement per post, and none once it's out.
+  const canRefine = post && !post.refined && !posted
 
   const mainAction = () => {
     const url = shareUrl(platform, text)
     if (url) {
+      // Sharing publishes, and publishing is what the daily limit counts.
+      if (!posted && !canPublish) {
+        setGateMsg(publishLimitText)
+        return
+      }
+      setGateMsg('')
       window.open(url, '_blank', 'noopener,noreferrer')
       onShared?.(post)
     } else {
@@ -54,17 +67,20 @@ export default function PreviewPanel({ post, platform, generating, refining, err
   const submitRefine = (e) => {
     e.preventDefault()
     const v = instruction.trim()
-    if (!v || !post || busy) return
+    if (!v || !canRefine || busy) return
     onRefine(v)
     setInstruction('')
   }
 
   return (
     <div className="flex flex-col gap-4">
-      {error && (
+      {(error || gateMsg) && (
         <p role="alert" className="m-0 rounded-2xl border-[1.5px] border-critical bg-card px-4 py-3 text-[15px] font-medium text-critical">
-          {error}
+          {error || gateMsg}
         </p>
+      )}
+      {notice && !error && (
+        <p role="status" className="m-0 rounded-2xl bg-saffron-tint px-4 py-3 text-[15px] font-medium text-ink">{notice}</p>
       )}
 
       {busy ? (
@@ -75,7 +91,9 @@ export default function PreviewPanel({ post, platform, generating, refining, err
             key={animateKey}
             animateKey={animateKey}
             platform={platform}
+            headline={post.headline}
             text={post.text}
+            fullText={post.fullText}
             tags={post.tags}
             sources={post.sources}
             name={name}
@@ -102,13 +120,27 @@ export default function PreviewPanel({ post, platform, generating, refining, err
             <button type="button" aria-label={copied ? t('app.write.copied') : t('app.write.copy')} title={t('app.write.copy')} onClick={() => copy(text)} disabled={busy} className={iconBtn}>
               {copied ? <Icons.Check size={20} /> : <Icons.Copy size={20} />}
             </button>
-            <button type="button" aria-label={t('app.write.regen')} title={t('app.write.regen')} onClick={onRegenerate} disabled={busy} className={iconBtn}>
+            <button type="button" aria-label={t('app.write.regen')} title={t('app.write.regen')} onClick={onRegenerate} disabled={busy || !canRefine} className={iconBtn}>
               <Icons.Refresh size={20} />
             </button>
             <span className="sr-only-sb" aria-live="polite">{copied ? t('app.write.copied') : ''}</span>
           </div>
 
+          {posted ? (
+            <p className="m-0 text-[14px] text-muted">{t('app.write.postedNote')}</p>
+          ) : post.refined ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="m-0 flex-1 text-[14px] text-muted">{t('app.write.refinedOnce')}</p>
+              {post.hasOtherVersion && (
+                <RollButton variant="secondary" size="sm" arrow={false} onClick={onToggleVersion} disabled={busy}>
+                  {t('app.write.switchVersion')}
+                </RollButton>
+              )}
+            </div>
+          ) : null}
+
           <form
+            hidden={!canRefine}
             onSubmit={submitRefine}
             className="flex min-h-14 items-center gap-2.5 rounded-full border-[1.5px] border-ink bg-card py-1.5 pr-1.5 pl-5 focus-within:border-saffron focus-within:shadow-[0_0_0_4px_var(--color-saffron-tint)]"
           >

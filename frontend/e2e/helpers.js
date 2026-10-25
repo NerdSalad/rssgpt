@@ -1,0 +1,65 @@
+import { expect } from '@playwright/test'
+
+export const SHOTS = process.env.E2E_SHOTS_DIR || 'e2e/screenshots'
+
+/** Start the page in a given UI language (the app reads it from localStorage). */
+export async function setLang(page, lang) {
+  await page.addInitScript((l) => {
+    try {
+      localStorage.setItem('rssgpt.lang', l)
+    } catch {
+      // ignore
+    }
+  }, lang)
+}
+
+/**
+ * Collect console errors. Third-party noise that a test machine can't avoid
+ * (Google's sign-in script, font CDN) is ignored; everything else fails.
+ */
+export function watchConsole(page) {
+  const errors = []
+  // "Failed to load resource" is the browser logging an HTTP status; tests
+  // provoke 4xx on purpose, and real failures surface as pageerror or as
+  // failing assertions instead.
+  const ignore = /accounts\.google\.com|gsi\/|GSI_LOGGER|Failed to load resource|fonts\.(googleapis|gstatic)\.com|favicon|ERR_ABORTED|net::ERR_FAILED/i
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' && !ignore.test(msg.text())) errors.push(msg.text())
+  })
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
+  return errors
+}
+
+/** Never let a test send a real OTP (SMS or email). */
+export async function blockRealOtp(page) {
+  await page.route('**/api/v1/auth/otp/**', (route) => route.abort())
+}
+
+export async function expectNoHorizontalOverflow(page) {
+  const { scroll, width } = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    width: window.innerWidth,
+  }))
+  expect(scroll, `page is ${scroll}px wide in a ${width}px viewport`).toBeLessThanOrEqual(width + 1)
+}
+
+/**
+ * Every visible control is at least 44px tall (and 24px wide). Links inside a
+ * sentence and checkboxes wrapped in their label are exempt, as in WCAG 2.5.8.
+ */
+export async function expectHitTargets(page) {
+  const small = await page.evaluate(() => {
+    const out = []
+    for (const el of document.querySelectorAll('a[href], button, select, input:not([type="checkbox"]):not([type="radio"]), [role="radio"], [role="tab"]')) {
+      if (el.closest('[aria-hidden="true"]') || el.closest('p, label')) continue
+      const r = el.getBoundingClientRect()
+      if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') continue
+      if (el.classList.contains('sr-only-sb') || el.classList.contains('sr-only')) continue
+      if (r.height < 43.5 || r.width < 24) {
+        out.push(`${el.tagName} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`)
+      }
+    }
+    return out
+  })
+  expect(small, 'controls smaller than 44px').toEqual([])
+}

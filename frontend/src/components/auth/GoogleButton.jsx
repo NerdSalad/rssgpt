@@ -25,7 +25,8 @@ function loadGsi() {
 /**
  * "Continue with Google". With VITE_GOOGLE_CLIENT_ID set it renders Google's
  * own button (Google Identity Services) and sends the ID token to the backend;
- * without it (mock mode) our styled button signs in straight away.
+ * without it our styled button signs in straight away in mock mode, and
+ * explains that Google is unavailable against the real backend.
  * `onSuccess` gets the googleLogin result ({token, user}).
  */
 export default function GoogleButton({ mode = 'login', onSuccess, onError }) {
@@ -77,7 +78,9 @@ export default function GoogleButton({ mode = 'login', onSuccess, onError }) {
   return (
     <button
       type="button"
-      onClick={() => finish('mock')}
+      // Mock mode signs in straight away. Against the real backend, without a
+      // client id (or with Google's script blocked) there is no token to send.
+      onClick={() => (api.USE_MOCK ? finish('mock') : onError?.({ code: 'google_off' }))}
       disabled={busy}
       aria-busy={busy || undefined}
       className={cx(
