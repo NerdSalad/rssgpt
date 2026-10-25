@@ -71,7 +71,16 @@ async def app_lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="RSS-GPT Backend", lifespan=app_lifespan)
+# The interactive docs list every route; they stay local-only, like the
+# source videos (backend/rssgpt.py show_sources).
+_local = settings.app_env.strip().lower() in {"development", "dev", "local", "test", "testing"}
+app = FastAPI(
+    title="RSS-GPT Backend",
+    lifespan=app_lifespan,
+    docs_url="/docs" if _local else None,
+    redoc_url="/redoc" if _local else None,
+    openapi_url="/openapi.json" if _local else None,
+)
 register_http_layer(app)
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
