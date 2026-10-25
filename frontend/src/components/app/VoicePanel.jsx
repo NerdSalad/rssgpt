@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next'
-import { LEADER_GROUPS } from '../../data/leaders'
 import { cx, PillGroup, PLATFORMS } from '../sb'
 
 export const TONES = ['informative', 'inspiring', 'assertive', 'conversational']
@@ -39,97 +38,8 @@ export function PlatformPicker({ value, onChange, scroll = false }) {
   )
 }
 
-function Portrait({ leader, size = 56 }) {
-  return (
-    <span aria-hidden="true" className="relative block shrink-0 overflow-hidden rounded-full bg-paper-2" style={{ width: size, height: size }}>
-      <img
-        src={leader.img}
-        alt=""
-        width={size}
-        height={size}
-        loading="lazy"
-        decoding="async"
-        className="absolute bottom-0 left-1/2 h-[96%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom"
-      />
-    </span>
-  )
-}
-
-/**
- * Voice picker: three categories; the open one shows its leaders as a small
- * avatar grid. `voice` is a leader slug or null (the user's own voice).
- */
-export function VoicePicker({ voice, onVoice, group, onGroup }) {
-  const { t, i18n } = useTranslation()
-  const lang = i18n.language
-  const open = LEADER_GROUPS.find((g) => g.id === group)
-  return (
-    <fieldset className="m-0 border-0 p-0">
-      <Legend>{t('app.write.styleOf')}</Legend>
-      <div className="grid grid-cols-3 gap-2">
-        {LEADER_GROUPS.map((g) => {
-          const on = g.id === group
-          const hasPick = g.leaders.some((l) => l.slug === voice)
-          return (
-            <button
-              key={g.id}
-              type="button"
-              aria-expanded={on}
-              onClick={() => onGroup(on ? null : g.id)}
-              className={cx(
-                'app-lift flex flex-col items-center gap-2 rounded-[20px] border-[1.5px] px-2 py-3.5 text-center text-[13px] leading-[1.3]',
-                on ? 'border-ink bg-saffron-tint font-semibold' : hasPick ? 'border-saffron bg-transparent font-semibold' : 'border-line bg-transparent font-medium',
-              )}
-            >
-              <Portrait leader={g.leaders[g.id === 'ministerial' ? 0 : g.leaders.length - 1]} />
-              {g.title[lang] || g.title.en}
-            </button>
-          )
-        })}
-      </div>
-
-      {open && (
-        <div role="radiogroup" aria-label={open.title[lang] || open.title.en} className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
-          {open.leaders.map((l, i) => {
-            const on = voice === l.slug
-            return (
-              <button
-                key={l.slug}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => onVoice(on ? null : l.slug)}
-                className={cx(
-                  'sb-type flex flex-col items-center gap-1.5 rounded-2xl border-[1.5px] px-1.5 py-2.5 text-center text-[12px] leading-tight',
-                  on ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink hover:border-ink',
-                )}
-                style={{ '--ty-delay': `${i * 40}ms` }}
-              >
-                <Portrait leader={l} size={48} />
-                <span className="font-semibold">{lang === 'hi' ? l.hi : l.name}</span>
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      <button
-        type="button"
-        aria-pressed={!voice}
-        onClick={() => onVoice(null)}
-        className={cx(
-          'mt-2 min-h-11 rounded-full px-4 text-[14px] underline-offset-4',
-          !voice ? 'font-semibold text-ink' : 'text-saffron-deep underline',
-        )}
-      >
-        {t('app.write.noVoice')}
-      </button>
-    </fieldset>
-  )
-}
-
-/** Tone chips, voice picker and post language. Platform is rendered separately. */
-export function VoiceOptions({ tone, onTone, voice, onVoice, group, onGroup, language, onLanguage }) {
+/** Tone chips and post language. Platform and the role voice are rendered separately. */
+export function VoiceOptions({ tone, onTone, language, onLanguage }) {
   const { t } = useTranslation()
   return (
     <>
@@ -156,8 +66,6 @@ export function VoiceOptions({ tone, onTone, voice, onVoice, group, onGroup, lan
           })}
         </div>
       </fieldset>
-
-      <VoicePicker voice={voice} onVoice={onVoice} group={group} onGroup={onGroup} />
 
       <fieldset className="m-0 border-0 p-0">
         <Legend>{t('app.write.language')}</Legend>

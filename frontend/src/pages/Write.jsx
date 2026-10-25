@@ -4,12 +4,13 @@ import { useOutletContext, useSearchParams } from 'react-router'
 import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { ISSUE_SLUGS } from '../data/issues'
-import { leaderBySlug } from '../data/leaders'
+import { roleLabel } from '../data/partyRoles'
 import { cx, PLATFORMS, RollButton } from '../components/sb'
 import StoryList, { StoryCard } from '../components/app/StoryList.jsx'
 import { PlatformPicker, TONES, VoiceOptions } from '../components/app/VoicePanel.jsx'
 import PreviewPanel from '../components/app/PreviewPanel.jsx'
-import FineTune from '../components/app/FineTune.jsx'
+import RoleVoice from '../components/app/RoleVoice.jsx'
+import StoryDetail from '../components/app/StoryDetail.jsx'
 import usePreferences from '../components/app/usePreferences.js'
 import useMediaQuery from '../components/app/useMediaQuery.js'
 import './app.css'
@@ -38,8 +39,8 @@ export default function Write() {
   const [params] = useSearchParams()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
 
-  // Preselection from ?voice= (landing / signup), ?issue=, and ?story=&platform= (My posts → Regenerate).
-  const initialVoice = leaderBySlug(params.get('voice'))
+  // Preselection from ?issue=, and ?story=&platform= (My posts → Regenerate).
+  // The voice comes from the user's role, so ?voice= is no longer read here.
   const initialIssue = ISSUE_SLUGS.includes(params.get('issue')) ? params.get('issue') : null
   const initialPlatform = PLATFORMS.includes(params.get('platform')) ? params.get('platform') : 'x'
 
@@ -52,8 +53,6 @@ export default function Write() {
 
   const [platform, setPlatform] = useState(initialPlatform)
   const [tone, setTone] = useState('inspiring')
-  const [voice, setVoice] = useState(initialVoice?.slug || null)
-  const [group, setGroup] = useState(initialVoice?.group || null)
   // The post language follows the UI language until the user picks one.
   const [chosenLang, setChosenLang] = useState(null)
   const language = chosenLang || uiLang
@@ -138,6 +137,22 @@ export default function Write() {
 
   const selected = stories.find((s) => s.id === selectedId) || null
 
+  // The picked story's full context (summary, kind, source video), fetched on
+  // pick and kept, so going back to a story doesn't load it again.
+  const [details, setDetails] = useState({})
+  const detail = selectedId ? details[`${selectedId}:${uiLang}`] : null
+  useEffect(() => {
+    if (!selectedId || details[`${selectedId}:${uiLang}`]) return
+    let alive = true
+    api
+      .getStory(selectedId, uiLang)
+      .then((d) => alive && setDetails((m) => ({ ...m, [`${selectedId}:${uiLang}`]: d })))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [selectedId, uiLang, details])
+
   const generate = useCallback(async () => {
     if (!selectedId) {
       setError(t('app.write.pickStory'))
@@ -147,7 +162,7 @@ export default function Write() {
     setNotice('')
     setGenerating(true)
     try {
-      const res = await api.generatePost({ storyId: selectedId, platform, tone, voice, language, issue: issue || undefined, profileOverrides })
+      const res = await api.generatePost({ storyId: selectedId, platform, tone, language, issue: issue || undefined, profileOverrides })
       setPost(res)
       remember(res)
       setAnimateKey((k) => k + 1)
@@ -167,7 +182,7 @@ export default function Write() {
     } finally {
       setGenerating(false)
     }
-  }, [selectedId, platform, tone, voice, language, issue, profileOverrides, remember, t])
+  }, [selectedId, platform, tone, language, issue, profileOverrides, remember, t])
 
   const refine = useCallback(async (instruction) => {
     if (!post) return
@@ -221,30 +236,26 @@ export default function Write() {
     else generate()
   }, [existing, generate])
 
-  const leader = leaderBySlug(voice)
+  const myRole = roleLabel(user?.role, uiLang, user?.morchaPost)
   const summary = useMemo(
     () => [
       t(`app.write.tones.${TONES.includes(tone) ? tone : 'inspiring'}`),
-      leader ? (uiLang === 'hi' ? leader.hi : leader.name) : t('app.write.noVoice'),
+      myRole || t('app.write.noVoice'),
       language === 'hi' ? 'हिंदी' : 'English',
     ],
-    [t, tone, leader, uiLang, language],
+    [t, tone, myRole, language],
   )
   // Once a post exists, describe the post, not the current picker settings.
   const shownLang = post?.language || language
   const previewMeta = [t(`common.platforms.${platform}`), summary[0], shownLang === 'hi' ? 'हिंदी' : 'English'].join(' · ')
   const dateline = new Intl.DateTimeFormat(uiLang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())
 
-  const fineTune = <FineTune prefs={prefs} overrides={overrides} onChange={setOverrides} />
+  const roleVoice = <RoleVoice user={user} prefs={prefs} overrides={overrides} onChange={setOverrides} />
 
   const options = (
     <VoiceOptions
       tone={tone}
       onTone={setTone}
-      voice={voice}
-      onVoice={setVoice}
-      group={group}
-      onGroup={setGroup}
       language={language}
       onLanguage={setChosenLang}
     />
@@ -267,6 +278,10 @@ export default function Write() {
       }}
     />
   )
+
+  const storyContext = selectedId ? (
+    <StoryDetail story={detail || selected} loading={!detail} compact={Boolean(post) || generating} />
+  ) : null
 
   const preview = (
     <PreviewPanel
@@ -312,8 +327,8 @@ export default function Write() {
               <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.write.platform')}</legend>
               <PlatformPicker value={platform} onChange={setPlatform} />
             </fieldset>
+            {roleVoice}
             {options}
-            {fineTune}
             <RollButton size="lg" full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
               {writeLabel}
             </RollButton>
@@ -323,6 +338,7 @@ export default function Write() {
             <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
               {t('app.write.preview')}
             </ZoneHeading>
+            {storyContext}
             {preview}
           </section>
         </main>
@@ -382,8 +398,8 @@ export default function Write() {
             </button>
             {optionsOpen && (
               <div id="write-options" className="flex flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-5">
+                {roleVoice}
                 {options}
-                {fineTune}
               </div>
             )}
           </section>
@@ -392,6 +408,7 @@ export default function Write() {
             <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
               {t('app.write.preview')}
             </ZoneHeading>
+            {storyContext}
             {preview}
           </section>
 

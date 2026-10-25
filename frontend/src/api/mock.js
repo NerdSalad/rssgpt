@@ -115,6 +115,19 @@ export async function getStories({ category, issue, lang = 'hi' } = {}) {
     .map((s) => ({ id: s.id, category: s.category, issue: s.issue, time: s.time, ...(s[lang] || s.en) }))
 }
 
+export async function getStory(id, lang = 'hi') {
+  await wait(250)
+  const s = STORIES.find((x) => x.id === id) || STORIES[0]
+  const v = s[lang] || s.en
+  const summary = lang === 'hi'
+    ? `${v.headline}। [नमूना सारांश] यह ख़बर का विस्तृत सारांश है जो असली बैकएंड से आता है: किसने क्या कहा, कब और कहाँ, और इसके पीछे का संदर्भ।`
+    : `${v.headline}. [Sample summary] The full summary of the story comes from the real backend: who said what, when and where, and the context behind it.`
+  return {
+    id: s.id, category: s.category, issue: s.issue, time: s.time, ...v,
+    description: '', summary, contentType: 'news', date: new Date(), tenant: 'bjp', sourceUrl: '',
+  }
+}
+
 // ─── Generation ─────────────────────────────────────────────────────────
 
 const SAMPLE = {

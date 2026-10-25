@@ -72,6 +72,34 @@ export default {
     allPrefs: 'All preferences',
   },
 
+  roleVoice: {
+    yours: 'Your voice',
+    setByRole: 'set by your role in the party',
+    noRole: 'Role not set',
+    intro: 'Your posts follow these answers. Change any of them for this post only.',
+    parts: {
+      opens: 'Opens with',
+      body: 'Body carries',
+      opposition: 'Takes on the opposition',
+      criticism: 'Answers criticism',
+      voice: 'Voice',
+      ends: 'Ends with',
+    },
+    more: 'Party stance for this post',
+  },
+
+  storyDetail: {
+    label: 'The story',
+    loading: 'Loading the story…',
+    news: 'News',
+    pressConference: 'Press conference',
+    minRead: '{{n}} min read',
+    watchSource: 'Watch the source video',
+    readStory: 'Read the story',
+    showLess: 'Show less',
+    noSummary: 'No summary for this story yet.',
+  },
+
   posts: {
     title: 'My posts',
     weekCount_other: '{{count}} posts this week',

@@ -71,15 +71,15 @@ export function QuestionCards({ question, value, onChange, index }) {
 }
 
 /** Compact select for the /write fine-tune panel. Marks a value that differs from the saved one. */
-export function QuestionSelect({ question, value, saved, onChange }) {
+export function QuestionSelect({ question, value, saved, onChange, label }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const id = useId()
   const changed = value !== saved
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="flex items-baseline gap-2 text-[14px] font-semibold leading-snug text-ink-2">
-        {question.text[lang] || question.text.en}
+      <label htmlFor={id} title={label ? question.text[lang] || question.text.en : undefined} className="flex items-baseline gap-2 text-[14px] font-semibold leading-snug text-ink-2">
+        {label || question.text[lang] || question.text.en}
         {changed && (
           <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-saffron-deep">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-saffron" />

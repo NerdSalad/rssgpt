@@ -1,0 +1,98 @@
+import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { cx } from '../sb'
+
+function readingMinutes(...texts) {
+  const words = texts.join(' ').trim().split(/[\s।]+/).filter(Boolean).length
+  return Math.max(1, Math.round(words / 200))
+}
+
+/**
+ * The picked story, read before writing about it: headline, the full summary,
+ * the one-line description when it adds something, and date · kind · source ·
+ * reading time, with a link to the source video. `compact` (once a post is on
+ * screen) folds it to the headline and meta, openable.
+ */
+export default function StoryDetail({ story, loading, compact = false }) {
+  const { t, i18n } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const bodyId = useId()
+  if (!story && !loading) return null
+
+  if (loading && !story) {
+    return (
+      <div role="status" aria-label={t('app.storyDetail.loading')} className="app-shimmer flex flex-col gap-3 rounded-[20px] border-[1.5px] border-line bg-card p-6">
+        <span className="h-6 w-4/5 rounded-full bg-paper-2" />
+        <span className="h-4 w-full rounded-full bg-paper-2" />
+        <span className="h-4 w-11/12 rounded-full bg-paper-2" />
+        <span className="h-4 w-2/3 rounded-full bg-paper-2" />
+      </div>
+    )
+  }
+
+  const lang = i18n.language
+  const summary = story.summary || story.description || ''
+  // The description is shown too only when it says something the summary doesn't.
+  const extra = story.description && !summary.includes(story.description.slice(0, 40)) && story.description !== summary
+    ? story.description
+    : ''
+  const minutes = readingMinutes(summary, extra)
+  const date = story.date
+    ? new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(story.date)
+    : story.time
+  const kind = story.contentType === 'press_conference' ? t('app.storyDetail.pressConference') : t('app.storyDetail.news')
+  const showBody = !compact || open
+
+  return (
+    <article className={cx('flex flex-col rounded-[20px] border-[1.5px] bg-card', compact ? 'gap-2 border-line p-4' : 'gap-4 border-ink p-5 sm:p-7')}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={cx(
+          'inline-flex min-h-7 items-center rounded-full px-3 text-[12px] font-semibold',
+          story.category === 'opposition' ? 'bg-ink text-paper' : story.category === 'own' ? 'bg-saffron text-ink' : 'bg-paper-2 text-ink-2',
+        )}>
+          {story.source}
+        </span>
+        <span className="font-mono text-[12px] tracking-[.06em] text-muted uppercase">{t('app.storyDetail.label')}</span>
+      </div>
+
+      <h3 className={cx('m-0 font-serif font-bold text-ink', compact ? 'text-[16px] leading-[1.6]' : 'text-[clamp(20px,2.2vw,26px)] leading-[1.5]')}>
+        {story.headline}
+      </h3>
+
+      {showBody && (
+        <div id={bodyId} className="flex flex-col gap-4">
+          {summary && <p className="m-0 font-serif text-[16px] leading-[1.9] text-ink-2 sm:text-[17px]">{summary}</p>}
+          {extra && <p className="m-0 border-t border-line pt-4 font-serif text-[15px] leading-[1.9] text-ink-2">{extra}</p>}
+          {!summary && !extra && <p className="m-0 text-[15px] text-muted">{t('app.storyDetail.noSummary')}</p>}
+        </div>
+      )}
+
+      <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[12px] text-muted', !compact && 'border-t border-line pt-4')}>
+        {date && <span>{date}</span>}
+        <span>{kind}</span>
+        {showBody && <span>{t('app.storyDetail.minRead', { n: minutes })}</span>}
+        {story.sourceUrl && showBody && (
+          <a
+            href={story.sourceUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex min-h-11 items-center font-body text-[14px] font-semibold text-saffron-deep underline underline-offset-4 hover:text-ink"
+          >
+            {t('app.storyDetail.watchSource')} ↗
+          </a>
+        )}
+        {compact && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((o) => !o)}
+            className="ml-auto inline-flex min-h-11 items-center font-body text-[14px] font-semibold text-ink-2 underline underline-offset-4"
+          >
+            {open ? t('app.storyDetail.showLess') : t('app.storyDetail.readStory')}
+          </button>
+        )}
+      </div>
+    </article>
+  )
+}

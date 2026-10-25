@@ -104,6 +104,18 @@ function toStory(n, lang) {
   }
 }
 
+/** One story with everything needed to read it before writing about it. */
+function toStoryDetail(n, lang) {
+  const when = n.published_at || n.created_at
+  return {
+    ...toStory(n, lang),
+    description: n.description || '',
+    summary: n.summary || '',
+    contentType: n.content_type || 'news',
+    date: when ? new Date(when.endsWith('Z') ? when : when + 'Z') : null,
+  }
+}
+
 const PLATFORM_IDS = { X: 'x', Instagram: 'instagram', WhatsApp: 'whatsapp', Facebook: 'facebook' }
 
 const isTagLine = (s) => {
@@ -212,6 +224,7 @@ export const todayKey = () => new Date().toISOString().slice(0, 10)
 // ─── Real backend ───────────────────────────────────────────────────────
 
 const real = {
+  getStory: async (id, lang = 'hi') => toStoryDetail(await request(`/news/${id}`), lang),
   async sendOtp({ channel, value, purpose }) {
     const r = await request('/auth/otp/send', {
       method: 'POST',
@@ -359,6 +372,8 @@ export const getQuota = () => impl.getQuota()
 /** @param {{category?: 'all'|'own'|'opposition'|'general', issue?: string, lang?: string}} query
  *  @returns {Promise<Array<{id, headline, source, time, category, tenant, sourceUrl}>>} */
 export const getStories = (query) => impl.getStories(query)
+/** @returns {Promise<{id, headline, description, summary, source, sourceUrl, contentType, date, tenant, category}>} */
+export const getStory = (id, lang) => impl.getStory(id, lang)
 
 /** @param {{storyId, platform, tone, voice, language}} body
  *  @returns {Promise<{id, storyId, headline, text, tags: string[], fullText, sources: {label, url}[], platform,

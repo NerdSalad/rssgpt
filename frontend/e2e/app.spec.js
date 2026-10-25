@@ -220,7 +220,8 @@ test('signup → OTP → role → area → write → generate → refine → pos
   expect(api.state.otpSends).toBe(1)
 
   // Stories from the feed, labelled by source.
-  await expect(page.getByText('राम मंदिर परिसर में नए सेवा केंद्र का उद्घाटन')).toBeVisible()
+  // The picked story opens with its full context above the preview.
+  await expect(page.getByRole('heading', { name: 'राम मंदिर परिसर में नए सेवा केंद्र का उद्घाटन' })).toBeVisible()
   await page.getByRole('button', { name: 'Write the post' }).first().click()
 
   // Generated post: headline, body and saffron hashtags; sources from research + retrieval.
@@ -228,7 +229,7 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await expect(preview.getByText('राम मंदिर में सेवा का नया अध्याय')).toBeVisible()
   await expect(preview.locator('.text-saffron-deep')).toContainText('#जय_श्री_राम')
   await expect(preview.getByRole('link', { name: 'pib.gov.in' })).toBeVisible()
-  expect(api.state.generateBodies[0]).toMatchObject({ news_id: 'n1', platform: 'x', voice: 'modi' })
+  expect(api.state.generateBodies[0]).toMatchObject({ news_id: 'n1', platform: 'x' })
   await page.screenshot({ path: `${SHOTS}/write-generated.png`, fullPage: true })
 
   // The same story now offers to refine, not to write again.
@@ -374,22 +375,31 @@ test('settings → preferences: defaults pre-selected, saved as English options'
   expect(errors).toEqual([])
 })
 
-test('/write fine-tune sends profile_overrides for one post only', async ({ page }) => {
+test('/write: the voice comes from the role, and its answers change for one post only', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const api = fakeBackend()
   await signedIn(page, api)
   await page.goto('/write')
-  await page.getByRole('button', { name: 'Fine-tune this post' }).click()
+  // No leader picker: the role sets the voice.
+  await expect(page.getByText('Your voice', { exact: true })).toBeVisible()
+  await expect(page.getByText('Speak in the style of')).toHaveCount(0)
+  // The five role answers are open, under short labels.
+  await expect(page.getByLabel('Opens with')).toBeVisible()
+  await expect(page.getByLabel('Ends with')).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/write-role-voice.png` })
+  // Party stance sits behind its own toggle.
+  await page.getByRole('button', { name: 'Party stance for this post' }).click()
   const select = page.getByLabel('Question party_bjp_q10')
   await expect(select).toHaveValue('party_bjp_q10 first')
   await select.selectOption('party_bjp_q10 second')
   await expect(page.getByText('this post only', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Fine-tune this post\s*1/ })).toBeVisible()
-  // Five role questions plus three party ones.
-  await expect(page.locator('select')).toHaveCount(9) // + the topic filter
+  await expect(page.getByRole('button', { name: /Party stance for this post\s*1/ })).toBeVisible()
+  await expect(page.locator('select')).toHaveCount(9) // 5 role + 3 party + the topic filter
   await page.getByRole('button', { name: 'Write the post' }).first().click()
   await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
-  expect(api.state.generateBodies.at(-1).profile_overrides).toEqual({ party_bjp_q10: 'party_bjp_q10 second' })
+  const body = api.state.generateBodies.at(-1)
+  expect(body.profile_overrides).toEqual({ party_bjp_q10: 'party_bjp_q10 second' })
+  expect(body.voice).toBeUndefined()
   expect(api.state.answerPuts).toHaveLength(0) // nothing saved
 })
 

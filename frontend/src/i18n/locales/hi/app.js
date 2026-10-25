@@ -72,6 +72,34 @@ export default {
     allPrefs: 'सारी पसंद',
   },
 
+  roleVoice: {
+    yours: 'आपकी आवाज़',
+    setByRole: 'पार्टी में आपकी भूमिका से तय',
+    noRole: 'भूमिका तय नहीं',
+    intro: 'आपकी पोस्ट इन जवाबों के हिसाब से लिखी जाती है। इस पोस्ट के लिए कोई भी बदलें।',
+    parts: {
+      opens: 'शुरुआत',
+      body: 'मुख्य बात',
+      opposition: 'विपक्ष से कैसे निपटें',
+      criticism: 'आलोचना का जवाब',
+      voice: 'आवाज़',
+      ends: 'अंत',
+    },
+    more: 'इस पोस्ट के लिए पार्टी रुख़',
+  },
+
+  storyDetail: {
+    label: 'ख़बर',
+    loading: 'ख़बर लोड हो रही है…',
+    news: 'ख़बर',
+    pressConference: 'प्रेस कॉन्फ्रेंस',
+    minRead: '{{n}} मिनट में पढ़ें',
+    watchSource: 'स्रोत वीडियो देखें',
+    readStory: 'पूरी ख़बर पढ़ें',
+    showLess: 'कम दिखाएँ',
+    noSummary: 'इस ख़बर का सारांश अभी नहीं है।',
+  },
+
   posts: {
     title: 'मेरी पोस्ट',
     weekCount_other: 'इस हफ़्ते {{count}} पोस्ट',
