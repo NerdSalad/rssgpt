@@ -321,6 +321,19 @@ export default function Write() {
             {storyList}
           </section>
 
+          {/* Centre: the story and the draft, with the write button under them. */}
+          <section aria-labelledby="preview-h" className="flex min-w-0 flex-[1.4_1_440px] flex-col gap-4">
+            <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
+              {t('app.write.preview')}
+            </ZoneHeading>
+            {storyContext}
+            {preview}
+            <RollButton size="lg" full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
+              {writeLabel}
+            </RollButton>
+          </section>
+
+          {/* Right: how the post is written. */}
           <section aria-labelledby="voice-h" className="flex min-w-0 flex-[1_1_320px] flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-[26px]">
             <ZoneHeading id="voice-h">{t('app.write.voice')}</ZoneHeading>
             <fieldset className="m-0 border-0 p-0">
@@ -329,17 +342,6 @@ export default function Write() {
             </fieldset>
             {roleVoice}
             {options}
-            <RollButton size="lg" full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
-              {writeLabel}
-            </RollButton>
-          </section>
-
-          <section aria-labelledby="preview-h" className="flex min-w-0 flex-[1.3_1_420px] flex-col gap-4">
-            <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
-              {t('app.write.preview')}
-            </ZoneHeading>
-            {storyContext}
-            {preview}
           </section>
         </main>
       ) : (
