@@ -9,7 +9,7 @@
 #   docker build -f Dockerfile.lambda -t rssgpt-api:latest .
 #
 # Lambda handler: backend.main_lambda.handler
-# Memory 2048 MB, timeout 180 s, reached through a Function URL (no 30 s limit)
+# Memory 3008 MB, timeout 300 s (as ambedkargpt-api), reached through a Function URL (no 30 s limit)
 # ─────────────────────────────────────────────────────────────────
 
 FROM public.ecr.aws/lambda/python:3.11

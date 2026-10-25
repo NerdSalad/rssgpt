@@ -103,7 +103,7 @@ jobs:
             [ -n "$EXEC_ROLE" ] || { echo "::error::Set the LAMBDA_EXEC_ROLE_ARN variable for the first deploy"; exit 1; }
             aws lambda create-function --function-name rssgpt-api --package-type Image \
               --code ImageUri="${IMAGE_URI}:${{ github.sha }}" --role "$EXEC_ROLE" \
-              --memory-size 2048 --timeout 180 --architectures x86_64 \
+              --memory-size 3008 --timeout 300 --architectures x86_64 \
               --environment "Variables={APP_ENV=production}"
             aws lambda wait function-active --function-name rssgpt-api
             # Public URL, no 30 s ceiling. CORS is answered by FastAPI

@@ -53,6 +53,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("env_file", type=Path)
     ap.add_argument("--origin", action="append", required=True, help="Site origin(s) for CORS, e.g. https://rssgpt.in")
+    ap.add_argument("--allow-missing", action="store_true", help="Write it even if a required key is blank (e.g. AI keys to come).")
     args = ap.parse_args()
 
     env = {k: v for k, v in parse(args.env_file).items() if v != "" and k not in DROP}
@@ -74,7 +75,7 @@ def main() -> int:
     if size > 4096:
         print("Too large for Lambda: remove unused variables from the file.", file=sys.stderr)
         return 1
-    return 1 if missing else 0
+    return 1 if missing and not args.allow_missing else 0
 
 
 if __name__ == "__main__":
