@@ -43,8 +43,8 @@ export default function RoleVoice({ user, prefs, overrides, onChange }) {
         <img src="/party-symbols/bjp.png" alt="" width="44" height="44" className="size-11 shrink-0 rounded-full bg-dark-line object-contain p-2" />
         <div className="flex min-w-0 flex-col">
           <span id="role-voice-h" className="font-mono text-[11px] tracking-[.1em] text-dark-muted uppercase">{t('app.roleVoice.yours')}</span>
-          <strong className="hd text-[22px] leading-tight">{title}</strong>
-          <span className="text-[13px] text-dark-muted">{level ? `${level} · ` : ''}{t('app.roleVoice.setByRole')}</span>
+          <strong className="hd text-[26px] leading-tight">{title}</strong>
+          <span className="text-[15px] text-dark-muted">{level ? `${level} · ` : ''}{t('app.roleVoice.setByRole')}</span>
         </div>
       </div>
 
@@ -52,7 +52,7 @@ export default function RoleVoice({ user, prefs, overrides, onChange }) {
 
       {!prefs.loading && prefs.position.length > 0 && (
         <div className="flex flex-col gap-3">
-          <p className="m-0 text-[14px] text-muted">{t('app.roleVoice.intro')}</p>
+          <p className="m-0 text-[16px] text-muted">{t('app.roleVoice.intro')}</p>
           {prefs.position.map((q, i) => (
             <QuestionSelect
               key={q.id}
@@ -73,7 +73,7 @@ export default function RoleVoice({ user, prefs, overrides, onChange }) {
             aria-expanded={moreOpen}
             aria-controls={moreId}
             onClick={() => setMoreOpen((o) => !o)}
-            className="flex min-h-11 items-center justify-between gap-3 text-left text-[14px] font-semibold text-ink-2"
+            className="flex min-h-11 items-center justify-between gap-3 text-left text-[16px] font-semibold text-ink-2"
           >
             <span className="flex items-center gap-2">
               {t('app.roleVoice.more')}

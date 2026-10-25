@@ -25,7 +25,7 @@ function errorMessage(err, t) {
 function ZoneHeading({ id, children, aside }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <h2 id={id} className="hd m-0 text-[26px] leading-none font-semibold">{children}</h2>
+      <h2 id={id} className="hd m-0 text-[32px] leading-none font-semibold">{children}</h2>
       {aside}
     </div>
   )
@@ -44,7 +44,6 @@ export default function Write() {
   const initialIssue = ISSUE_SLUGS.includes(params.get('issue')) ? params.get('issue') : null
   const initialPlatform = PLATFORMS.includes(params.get('platform')) ? params.get('platform') : 'x'
 
-  const [category, setCategory] = useState('all')
   const [issue, setIssue] = useState(initialIssue)
   const [stories, setStories] = useState([])
   const [storiesLoading, setStoriesLoading] = useState(true)
@@ -148,7 +147,7 @@ export default function Write() {
     setStoriesLoading(true)
     setStoriesError('')
     api
-      .getStories({ category, issue: issue || undefined, lang: uiLang })
+      .getStories({ lang: uiLang })
       .then((list) => {
         if (!alive) return
         setStories(list)
@@ -158,7 +157,7 @@ export default function Write() {
     return () => {
       alive = false
     }
-  }, [category, issue, uiLang, t])
+  }, [uiLang, t])
 
   const selected = stories.find((s) => s.id === selectedId) || null
 
@@ -291,16 +290,17 @@ export default function Write() {
       stories={stories}
       loading={storiesLoading}
       error={storiesError}
-      category={category}
-      onCategory={(c) => {
-        setCategory(c)
-        setPage(1)
+      tab={params.get('tab') || 'own'}
+      onTab={(tb) => {
+        setParams((p) => {
+          const next = new URLSearchParams(p)
+          next.set('tab', tb)
+          next.delete('page')
+          return next
+        })
       }}
       issue={issue}
-      onIssue={(i) => {
-        setIssue(i)
-        setPage(1)
-      }}
+      onIssue={setIssue}
       page={page}
       onPage={setPage}
       written={todays}
@@ -338,7 +338,7 @@ export default function Write() {
     <button
       type="button"
       onClick={backToFeed}
-      className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border-[1.5px] border-ink px-4 text-[14px] font-semibold hover:bg-paper-2"
+      className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border-[1.5px] border-ink px-5 text-[17px] font-semibold hover:bg-paper-2"
     >
       ← {t('app.feed.back')}
     </button>

@@ -112,7 +112,10 @@ export async function getStories({ category, issue, lang = 'hi' } = {}) {
   return STORIES
     .filter((s) => !category || category === 'all' || s.category === category)
     .filter((s) => !issue || s.issue === issue)
-    .map((s) => ({ id: s.id, category: s.category, issue: s.issue, time: s.time, ...(s[lang] || s.en) }))
+    .map((s) => ({
+      id: s.id, category: s.category, issue: s.issue, time: s.time, ...(s[lang] || s.en),
+      summary: '', tag: '', contentType: 'news', date: new Date(),
+    }))
 }
 
 export async function getStory(id, lang = 'hi') {

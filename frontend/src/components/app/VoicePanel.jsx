@@ -4,7 +4,7 @@ import { cx, PillGroup, PLATFORMS } from '../sb'
 export const TONES = ['informative', 'inspiring', 'assertive', 'conversational']
 
 function Legend({ children }) {
-  return <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{children}</legend>
+  return <legend className="mb-3 p-0 text-[16px] font-semibold text-ink-2">{children}</legend>
 }
 
 /** Platform pills. Scrolls sideways on phones. */
@@ -26,7 +26,7 @@ export function PlatformPicker({ value, onChange, scroll = false }) {
             aria-checked={on}
             onClick={() => onChange(p)}
             className={cx(
-              'inline-flex min-h-11 shrink-0 items-center rounded-full border-[1.5px] border-ink px-4 text-[14px] transition-colors duration-300',
+              'inline-flex min-h-12 shrink-0 items-center rounded-full border-[1.5px] border-ink px-5 text-[16px] transition-colors duration-300',
               on ? 'bg-ink font-semibold text-paper' : 'bg-transparent font-medium text-ink hover:bg-paper-2',
             )}
           >
@@ -56,7 +56,7 @@ export function VoiceOptions({ tone, onTone, language, onLanguage }) {
                 aria-checked={on}
                 onClick={() => onTone(k)}
                 className={cx(
-                  'min-h-[38px] rounded-full border px-3.5 text-[14px] transition-colors duration-300',
+                  'min-h-11 rounded-full border px-4 text-[16px] transition-colors duration-300',
                   on ? 'border-saffron bg-saffron font-semibold text-ink' : 'border-line bg-transparent font-medium text-ink-2 hover:border-ink',
                 )}
               >
@@ -77,7 +77,7 @@ export function VoiceOptions({ tone, onTone, language, onLanguage }) {
           className="flex w-full [&>button]:flex-1"
           options={[
             { value: 'en', label: <span lang="en">English</span> },
-            { value: 'hi', label: <span lang="hi" className="text-[17px]">हिंदी</span> },
+            { value: 'hi', label: <span lang="hi" className="text-[19px]">हिंदी</span> },
           ]}
         />
       </fieldset>

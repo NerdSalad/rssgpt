@@ -78,7 +78,7 @@ export function QuestionSelect({ question, value, saved, onChange, label }) {
   const changed = value !== saved
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} title={label ? question.text[lang] || question.text.en : undefined} className="flex items-baseline gap-2 text-[14px] font-semibold leading-snug text-ink-2">
+      <label htmlFor={id} title={label ? question.text[lang] || question.text.en : undefined} className="flex items-baseline gap-2 text-[16px] font-semibold leading-snug text-ink-2">
         {label || question.text[lang] || question.text.en}
         {changed && (
           <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-saffron-deep">
@@ -93,7 +93,7 @@ export function QuestionSelect({ question, value, saved, onChange, label }) {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className={cx(
-            'h-12 w-full appearance-none rounded-2xl border-[1.5px] bg-card pr-10 pl-4 text-[15px] text-ink outline-none focus:border-saffron focus:shadow-[0_0_0_4px_var(--color-saffron-tint)]',
+            'h-13 w-full appearance-none rounded-2xl border-[1.5px] bg-card pr-10 pl-4 text-[17px] text-ink outline-none focus:border-saffron focus:shadow-[0_0_0_4px_var(--color-saffron-tint)]',
             changed ? 'border-saffron' : 'border-line',
           )}
         >

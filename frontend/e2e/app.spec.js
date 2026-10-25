@@ -220,7 +220,8 @@ test('signup → OTP → role → area → write → generate → refine → pos
   expect(api.state.otpSends).toBe(1)
 
   // Page one: the feed. Picking a story opens page two, the writer.
-  await expect(page.getByRole('heading', { name: 'Pick a story' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Headlines' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /Party news/ })).toHaveAttribute('aria-selected', 'true')
   await page.getByRole('button', { name: /राम मंदिर परिसर में नए सेवा केंद्र का उद्घाटन/ }).click()
   await expect(page).toHaveURL(/story=n1/)
   // The picked story opens with its full context above the preview.
@@ -282,7 +283,7 @@ test('phone layout: bottom tab bar and sticky write button, no overflow', async 
   await expect(page.getByRole('navigation').last()).toBeVisible()
   // The feed fits the phone, then a story opens the writer.
   await expectNoHorizontalOverflow(page)
-  await page.getByRole('button', { name: /इस पर लिखें/ }).first().click()
+  await page.getByRole('button', { name: /राम मंदिर परिसर/ }).click()
   const sticky = page.locator('.app-sticky-write')
   await expect(sticky).toBeVisible()
   await expect(sticky.getByRole('button', { name: 'पोस्ट लिखें' })).toBeVisible()
@@ -386,7 +387,7 @@ test('/write: the voice comes from the role, and its answers change for one post
   const api = fakeBackend()
   await signedIn(page, api)
   await page.goto('/write')
-  await page.getByRole('button', { name: /Write on this/ }).first().click()
+  await page.getByRole('button', { name: /राम मंदिर परिसर/ }).click()
   // No leader picker: the role sets the voice.
   await expect(page.getByText('Your voice', { exact: true })).toBeVisible()
   await expect(page.getByText('Speak in the style of')).toHaveCount(0)
@@ -428,7 +429,7 @@ test('signup step 4 offers preferences without making them a step', async ({ pag
 })
 
 
-test('/write feed: last 3 days, 12 a page, pagination, back to the same page', async ({ page }) => {
+test('/write feed: tabs, 12 a page, pagination, search, back to the same page', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const api = fakeBackend()
   const now = new Date().toISOString()
@@ -439,16 +440,23 @@ test('/write feed: last 3 days, 12 a page, pagination, back to the same page', a
   }))
   await signedIn(page, api)
   await page.goto('/write')
-  await expect(page.getByText('30 stories from the last 3 days')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Write on this/ })).toHaveCount(12)
+  await expect(page.getByRole('tab', { name: /Party news\s*30/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(12)
   await page.getByRole('button', { name: 'Page 3' }).click()
   await expect(page).toHaveURL(/page=3/)
-  await expect(page.getByRole('button', { name: /Write on this/ })).toHaveCount(6)
+  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(6)
   await expect(page.getByRole('button', { name: /Story number 25/ })).toBeVisible()
   await page.getByRole('button', { name: /Story number 25/ }).click()
   await expect(page).toHaveURL(/story=s25/)
   await page.getByRole('button', { name: 'All stories' }).click()
   await expect(page).toHaveURL(/page=3/)
   await expect(page.getByRole('button', { name: /Story number 25/ })).toBeVisible()
-  await page.screenshot({ path: `${SHOTS}/write-feed.png` })
+  await page.screenshot({ path: `${SHOTS}/write-feed.png`, fullPage: true })
+  // Search narrows the feed and goes back to page one.
+  await page.getByPlaceholder('Search stories').fill('number 7')
+  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(1)
+  // The opposition tab holds the opposition's stories only.
+  await page.getByPlaceholder('Search stories').fill('')
+  await page.getByRole('tab', { name: /Opposition news/ }).click()
+  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(0)
 })

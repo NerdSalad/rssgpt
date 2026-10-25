@@ -82,6 +82,14 @@ const ISSUE_WORDS = {
   seva: ['सेवा', 'राहत', 'शिविर', 'seva', 'relief', 'camp', 'संस्कृति', 'culture'],
 }
 
+/** Topic filter on a mapped story (headline, summary, tag). */
+export function storyMatchesIssue(story, issue) {
+  const words = ISSUE_WORDS[issue]
+  if (!words) return true
+  const hay = `${story.headline} ${story.summary} ${story.tag}`.toLowerCase()
+  return words.some((w) => hay.includes(w.toLowerCase()))
+}
+
 function matchesIssue(n, issue) {
   const words = ISSUE_WORDS[issue]
   if (!words) return true
@@ -102,6 +110,7 @@ function toStory(n, lang) {
     tenant: n.tenant_slug,
     sourceUrl: n.source_url || '',
     summary: n.summary || n.description || '',
+    tag: (n.tags || [])[0] || '',
     contentType: n.content_type || 'news',
     date: when ? new Date(when.endsWith('Z') ? when : when + 'Z') : null,
   }
