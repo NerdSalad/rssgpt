@@ -460,3 +460,16 @@ test('/write feed: tabs, 12 a page, pagination, search, back to the same page', 
   await page.getByRole('tab', { name: /Opposition news/ }).click()
   await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(0)
 })
+
+test('log out from the account menu lands on the landing page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const api = fakeBackend()
+  await signedIn(page, api)
+  await page.goto('/write')
+  await page.getByRole('button', { name: 'Account' }).click()
+  await page.getByRole('menuitem', { name: 'Log out' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page).not.toHaveURL(/login/)
+  await expect(page.locator('h1')).toBeVisible() // the landing hero
+  expect(await page.evaluate(() => localStorage.getItem('rssgpt.token'))).toBeNull()
+})
