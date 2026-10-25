@@ -101,6 +101,9 @@ function toStory(n, lang) {
     category: storyCategory(n.tenant_slug),
     tenant: n.tenant_slug,
     sourceUrl: n.source_url || '',
+    summary: n.summary || n.description || '',
+    contentType: n.content_type || 'news',
+    date: when ? new Date(when.endsWith('Z') ? when : when + 'Z') : null,
   }
 }
 
@@ -256,7 +259,8 @@ const real = {
     return { remaining: q.daily_remaining, limit: q.daily_limit }
   },
   async getStories({ category, issue, lang = 'hi' } = {}) {
-    const rows = await request('/news/', { query: { limit: 60, include_summary: false } })
+    // The backend returns the last three days only (RSSGPT_NEWS_DAYS).
+    const rows = await request('/news/', { query: { limit: 400, include_summary: true } })
     return rows
       .map((n) => ({ n, s: toStory(n, lang) }))
       .filter(({ s }) => !category || category === 'all' || s.category === category)

@@ -6,7 +6,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { ISSUE_SLUGS } from '../data/issues'
 import { roleLabel } from '../data/partyRoles'
 import { cx, PLATFORMS, RollButton } from '../components/sb'
-import StoryList, { StoryCard } from '../components/app/StoryList.jsx'
+import StoryFeed from '../components/app/StoryFeed.jsx'
 import { PlatformPicker, TONES, VoiceOptions } from '../components/app/VoicePanel.jsx'
 import PreviewPanel from '../components/app/PreviewPanel.jsx'
 import RoleVoice from '../components/app/RoleVoice.jsx'
@@ -36,7 +36,7 @@ export default function Write() {
   const uiLang = i18n.language
   const { user } = useAuth()
   const { quota, refreshQuota } = useOutletContext() || {}
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
 
   // Preselection from ?issue=, and ?story=&platform= (My posts → Regenerate).
@@ -49,7 +49,34 @@ export default function Write() {
   const [stories, setStories] = useState([])
   const [storiesLoading, setStoriesLoading] = useState(true)
   const [storiesError, setStoriesError] = useState('')
-  const [selectedId, setSelectedId] = useState(params.get('story'))
+  // Two pages, like AmbedkarGPT: the feed (no ?story=) and the writer for one
+  // story (?story=<id>). Both live in the URL, so Back returns to the feed at
+  // the same page.
+  const selectedId = params.get('story')
+  const page = Number(params.get('page')) || 1
+  const setPage = useCallback((n) => {
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      if (n > 1) next.set('page', String(n))
+      else next.delete('page')
+      return next
+    })
+  }, [setParams])
+  const openStory = useCallback((s) => {
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      next.set('story', s.id)
+      return next
+    })
+    window.scrollTo({ top: 0 })
+  }, [setParams])
+  const backToFeed = useCallback(() => {
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      next.delete('story')
+      return next
+    })
+  }, [setParams])
 
   const [platform, setPlatform] = useState(initialPlatform)
   const [tone, setTone] = useState('inspiring')
@@ -76,7 +103,6 @@ export default function Write() {
   const [overrides, setOverrides] = useState({})
   const profileOverrides = Object.keys(overrides).length ? overrides : undefined
 
-  const [storiesOpen, setStoriesOpen] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
 
   // Load the retrieval stack while the user is still choosing, so the first
@@ -126,7 +152,6 @@ export default function Write() {
       .then((list) => {
         if (!alive) return
         setStories(list)
-        setSelectedId((cur) => (list.some((s) => s.id === cur) ? cur : list[0]?.id ?? cur))
       })
       .catch((err) => alive && setStoriesError(errorMessage(err, t)))
       .finally(() => alive && setStoriesLoading(false))
@@ -261,21 +286,25 @@ export default function Write() {
     />
   )
 
-  const storyList = (
-    <StoryList
-      headingId="stories-h"
+  const feed = (
+    <StoryFeed
       stories={stories}
       loading={storiesLoading}
       error={storiesError}
       category={category}
-      onCategory={setCategory}
-      issue={issue}
-      onIssue={setIssue}
-      selectedId={selectedId}
-      onSelect={(s) => {
-        setSelectedId(s.id)
-        setStoriesOpen(false)
+      onCategory={(c) => {
+        setCategory(c)
+        setPage(1)
       }}
+      issue={issue}
+      onIssue={(i) => {
+        setIssue(i)
+        setPage(1)
+      }}
+      page={page}
+      onPage={setPage}
+      written={todays}
+      onSelect={openStory}
     />
   )
 
@@ -305,24 +334,43 @@ export default function Write() {
   const writeLabel = existing ? t('app.write.refineThis') : t('app.write.write')
   const writeDisabled = !selectedId || refining || (existing && (existing.refined || existing.status === 'posted'))
 
+  const backLink = (
+    <button
+      type="button"
+      onClick={backToFeed}
+      className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border-[1.5px] border-ink px-4 text-[14px] font-semibold hover:bg-paper-2"
+    >
+      ← {t('app.feed.back')}
+    </button>
+  )
+
+  // Page one: every story, full width.
+  if (!selectedId) {
+    return (
+      <>
+        <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-2 px-4 pt-6 pb-2 sm:px-10 sm:pt-8">
+          <h1 className="hd m-0 text-[clamp(44px,7vw,72px)]">
+            {t('app.write.h1a')} <span className="text-saffron">{t('app.write.h1b')}</span> {t('app.write.h1c')}
+          </h1>
+          <span className="font-mono text-[13px] text-muted">{dateline}</span>
+        </div>
+        <main className="flex flex-1 flex-col px-4 pt-4 pb-28 sm:px-10 sm:pt-6 lg:pb-12">{feed}</main>
+      </>
+    )
+  }
+
+  // Page two: one story, its preview and the writer.
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-2 px-4 pt-6 pb-2 sm:px-10 sm:pt-8">
-        <h1 className="hd m-0 text-[clamp(44px,7vw,72px)]">
-          {t('app.write.h1a')} <span className="text-saffron">{t('app.write.h1b')}</span> {t('app.write.h1c')}
-        </h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 pt-6 pb-2 sm:px-10 sm:pt-8">
+        {backLink}
         <span className="font-mono text-[13px] text-muted">{dateline}</span>
       </div>
 
       {isDesktop ? (
-        <main className="flex flex-1 flex-wrap items-start gap-6 px-10 pt-6 pb-12">
-          <section aria-labelledby="stories-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
-            <ZoneHeading id="stories-h">{t('app.write.stories')}</ZoneHeading>
-            {storyList}
-          </section>
-
+        <main className="flex flex-1 flex-wrap items-start gap-6 px-10 pt-4 pb-12">
           {/* Centre: the story and the draft, with the write button under them. */}
-          <section aria-labelledby="preview-h" className="flex min-w-0 flex-[1.4_1_440px] flex-col gap-4">
+          <section aria-labelledby="preview-h" className="flex min-w-0 flex-[1.6_1_560px] flex-col gap-4">
             <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
               {t('app.write.preview')}
             </ZoneHeading>
@@ -334,7 +382,7 @@ export default function Write() {
           </section>
 
           {/* Right: how the post is written. */}
-          <section aria-labelledby="voice-h" className="flex min-w-0 flex-[1_1_320px] flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-[26px]">
+          <section aria-labelledby="voice-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-[26px]">
             <ZoneHeading id="voice-h">{t('app.write.voice')}</ZoneHeading>
             <fieldset className="m-0 border-0 p-0">
               <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.write.platform')}</legend>
@@ -346,33 +394,7 @@ export default function Write() {
         </main>
       ) : (
         <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-28">
-          <section aria-labelledby="stories-h" className="flex flex-col gap-3">
-            <h2 id="stories-h" className="sr-only-sb">{t('app.write.stories')}</h2>
-            {storiesOpen || !selected ? (
-              <>
-                {storyList}
-                {selected && (
-                  <RollButton variant="secondary" size="sm" arrow={false} onClick={() => setStoriesOpen(false)} className="self-start">
-                    {t('app.write.done')}
-                  </RollButton>
-                )}
-              </>
-            ) : (
-              <StoryCard
-                as="div"
-                story={selected}
-                selected
-                action={
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] tracking-[.08em] text-muted uppercase">{t('app.write.story')}</span>
-                    <button type="button" onClick={() => setStoriesOpen(true)} className="min-h-11 px-2 text-[14px] font-semibold text-saffron-deep underline underline-offset-4">
-                      {t('app.write.change')}
-                    </button>
-                  </div>
-                }
-              />
-            )}
-          </section>
+          {storyContext}
 
           <PlatformPicker value={platform} onChange={setPlatform} scroll />
 
@@ -385,7 +407,7 @@ export default function Write() {
               className="flex min-h-11 flex-wrap items-center gap-2 text-left"
             >
               <span className="sr-only-sb">{t('app.write.options')}: </span>
-              {summary.map((s, i) => (
+              {summary.map((x, i) => (
                 <span
                   key={i}
                   className={cx(
@@ -393,7 +415,7 @@ export default function Write() {
                     i === 0 ? 'bg-saffron font-semibold text-ink' : 'bg-paper-2 font-medium text-ink-2',
                   )}
                 >
-                  {s}
+                  {x}
                 </span>
               ))}
               <span aria-hidden="true" className={cx('ml-1 inline-block text-[18px] leading-none transition-transform duration-300', optionsOpen && 'rotate-45')}>+</span>
@@ -410,7 +432,6 @@ export default function Write() {
             <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
               {t('app.write.preview')}
             </ZoneHeading>
-            {storyContext}
             {preview}
           </section>
 

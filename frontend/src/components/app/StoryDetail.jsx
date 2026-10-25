@@ -55,19 +55,19 @@ export default function StoryDetail({ story, loading, compact = false }) {
         <span className="font-mono text-[12px] tracking-[.06em] text-muted uppercase">{t('app.storyDetail.label')}</span>
       </div>
 
-      <h3 className={cx('m-0 font-serif font-bold text-ink', compact ? 'text-[16px] leading-[1.6]' : 'text-[clamp(20px,2.2vw,26px)] leading-[1.5]')}>
+      <h3 className={cx('m-0 font-serif font-bold text-ink', compact ? 'text-[18px] leading-[1.6]' : 'text-[clamp(24px,2.6vw,32px)] leading-[1.45]')}>
         {story.headline}
       </h3>
 
       {showBody && (
         <div id={bodyId} className="flex flex-col gap-4">
-          {summary && <p className="m-0 font-serif text-[16px] leading-[1.9] text-ink-2 sm:text-[17px]">{summary}</p>}
-          {extra && <p className="m-0 border-t border-line pt-4 font-serif text-[15px] leading-[1.9] text-ink-2">{extra}</p>}
+          {summary && <p className="m-0 font-serif text-[18px] leading-[2] text-ink-2 sm:text-[20px]">{summary}</p>}
+          {extra && <p className="m-0 border-t border-line pt-4 font-serif text-[17px] leading-[1.95] text-ink-2 sm:text-[18px]">{extra}</p>}
           {!summary && !extra && <p className="m-0 text-[15px] text-muted">{t('app.storyDetail.noSummary')}</p>}
         </div>
       )}
 
-      <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[12px] text-muted', !compact && 'border-t border-line pt-4')}>
+      <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[13px] text-muted', !compact && 'border-t border-line pt-4')}>
         {date && <span>{date}</span>}
         <span>{kind}</span>
         {showBody && <span>{t('app.storyDetail.minRead', { n: minutes })}</span>}

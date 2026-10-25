@@ -99,10 +99,16 @@ class NewsRepository:
         # Scoped to the party tenants deliberately. General news is still the
         # June import, and a blanket rule would empty that tab entirely. Add
         # "general" here once its pipeline is running fresh.
+        # RSS-GPT: every feed, general news included, shows only the last
+        # RSSGPT_NEWS_DAYS days (default 3). A story with no published_at is
+        # judged by when it was stored.
+        import os as _os
+
+        cutoff = datetime.now(timezone.utc) - timedelta(days=int(_os.getenv("RSSGPT_NEWS_DAYS") or 3))
         clauses.append({
             "$or": [
-                {"tenant_slug": {"$nin": list(FRESH_WINDOW_TENANTS)}},
-                {"published_at": {"$gte": datetime.now(timezone.utc) - FRESH_WINDOW}},
+                {"published_at": {"$gte": cutoff}},
+                {"published_at": None, "created_at": {"$gte": cutoff}},
             ]
         })
 

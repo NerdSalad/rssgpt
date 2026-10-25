@@ -88,6 +88,21 @@ export default {
     more: 'Party stance for this post',
   },
 
+  feed: {
+    title: 'Pick a story',
+    sub_one: '{{count}} story from the last 3 days',
+    sub_other: '{{count}} stories from the last 3 days',
+    today: 'Today',
+    yesterday: 'Yesterday',
+    open: 'Write on this',
+    writtenToday: 'Written today',
+    back: 'All stories',
+    pages: 'Pages',
+    prev: 'Previous',
+    next: 'Next',
+    pageN: 'Page {{n}}',
+  },
+
   storyDetail: {
     label: 'The story',
     loading: 'Loading the story…',

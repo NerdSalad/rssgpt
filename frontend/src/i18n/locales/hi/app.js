@@ -88,6 +88,21 @@ export default {
     more: 'इस पोस्ट के लिए पार्टी रुख़',
   },
 
+  feed: {
+    title: 'ख़बर चुनें',
+    sub_one: 'पिछले 3 दिनों की {{count}} ख़बर',
+    sub_other: 'पिछले 3 दिनों की {{count}} ख़बरें',
+    today: 'आज',
+    yesterday: 'कल',
+    open: 'इस पर लिखें',
+    writtenToday: 'आज लिखी गई',
+    back: 'सभी ख़बरें',
+    pages: 'पेज',
+    prev: 'पिछला',
+    next: 'अगला',
+    pageN: 'पेज {{n}}',
+  },
+
   storyDetail: {
     label: 'ख़बर',
     loading: 'ख़बर लोड हो रही है…',
