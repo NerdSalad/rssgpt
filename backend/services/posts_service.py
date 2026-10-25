@@ -352,10 +352,12 @@ class PostsService:
         # at all: no news item, no transcript, no chunks, no prompt, no post.
         # That is exactly the configuration someone needs to inspect.
         trace_dir = self._ensure_trace_dir(brief, article, retrieved_chunks, transcript)
+        extra_context = self._context_for_article(article, transcript)
+        self._trace_write(trace_dir, "05_rssgpt_context.json", json.dumps(extra_context, ensure_ascii=False, indent=2))
 
         # Chunks are optional now, but writing from nothing is not. A post with
         # no chunks, no transcript and no research would be invention.
-        if not retrieved_chunks and not transcript and not brief_payload:
+        if not retrieved_chunks and not transcript and not brief_payload and not extra_context.get("historical_context"):
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail=(
@@ -374,6 +376,7 @@ class PostsService:
             research_payload=brief_payload,
             transcript=transcript,
             trace_dir=trace_dir,
+            extra_context=extra_context,
         )
         if not post_text or not post_text.strip():
             raise HTTPException(
@@ -391,6 +394,7 @@ class PostsService:
             trace_dir=trace_dir,
             transcript=transcript,
             language=language,
+            extra_context=extra_context,
         )
         self._trace_write(trace_dir, "14_post_final.txt", post_text)
         model_used = self._current_generation_model()
@@ -409,6 +413,7 @@ class PostsService:
         )
         generation_meta["fingerprint"] = fingerprint
         generation_meta["fingerprint_input"] = fingerprint_input
+        generation_meta["context"] = extra_context
         try:
             doc = self.repo.create(
                 {
@@ -572,6 +577,7 @@ class PostsService:
             refinement_note=payload.refinement_note,
             research_payload=self._payload_from_meta(prior_research),
             transcript=self._transcript_for_article(article, chunks),
+            extra_context=meta.get("context") or None,
         )
         if not post_text or not post_text.strip():
             raise HTTPException(
@@ -592,6 +598,7 @@ class PostsService:
             research=prior_research or None,
         )
         generation_meta["regenerated_from_post_id"] = str(source_doc["_id"])
+        generation_meta["context"] = meta.get("context") or {}
 
         # Built from the settings the parent generation recorded, plus the note.
         # So the refinement differs from its parent by exactly the thing the
@@ -815,6 +822,7 @@ class PostsService:
             # to avoid.
             "research": doc.get("research"),
             "source": "backend_news_collection",
+            "news_id": str(doc.get("_id") or ""),
         }
 
     def _query_from_article(self, article: dict[str, str]) -> str:
@@ -1238,6 +1246,7 @@ class PostsService:
         research_payload: dict[str, Any] | None = None,
         transcript: str | None = None,
         trace_dir: "Path | None" = None,
+        extra_context: dict[str, Any] | None = None,
     ) -> str:
         try:
             if not settings.deepseek_api_key:
@@ -1258,6 +1267,7 @@ class PostsService:
                 refinement_note=refinement_note,
                 research_payload=research_payload,
                 transcript=transcript,
+                extra_context=extra_context,
                 # The exact bytes handed to the model. generate_post has always
                 # offered this hook and nothing used it, so the trace recorded
                 # what came back without recording what was asked - which is the
@@ -1347,6 +1357,7 @@ class PostsService:
         trace_dir: "Path | None" = None,
         transcript: str | None = None,
         language: str = DEFAULT_LANGUAGE,
+        extra_context: dict[str, Any] | None = None,
     ) -> tuple[str, "ValidationReport | None"]:
         """
         Check the post's figures and dates against the material, and re-ask once
@@ -1377,6 +1388,10 @@ class PostsService:
             "\n".join(str(article.get(k) or "") for k in ("title", "description", "content")),
             "\n".join(str(c.get("chunk_text") or "") for c in own_chunks),
             json.dumps(brief_payload, ensure_ascii=False) if brief_payload else "",
+            # Historical facts were each verified against a fetched page, so a
+            # year or figure from them is sourced, not invented.
+            json.dumps((extra_context or {}).get("historical_context") or [], ensure_ascii=False),
+            json.dumps((extra_context or {}).get("ambedkar_reference") or [], ensure_ascii=False),
         ]
         other_sources = ["\n".join(str(c.get("chunk_text") or "") for c in other_chunks)]
         import logging as _logging
@@ -1409,6 +1424,7 @@ class PostsService:
                 temperature=temperature,
                 language=language,
                 transcript=transcript,
+                extra_context=extra_context,
                 refinement_note=report.as_correction_note(),
                 research_payload=brief_payload,
             )
@@ -1545,7 +1561,10 @@ class PostsService:
         # backend/scripts/research_recent_news.py - it costs nothing here.
         from backend.pipeline.web_research import ResearchBrief
 
-        stored = ResearchBrief.from_meta(article.get("research"))
+        # RSS-GPT: the brief AmbedkarGPT stored on the story was researched for
+        # the other side, so it is ignored. Ours is cached in our own database.
+        cached = db["research_cache"].find_one({"news_id": article.get("news_id"), "kind": "brief"}) or {}
+        stored = ResearchBrief.from_meta(cached.get("brief"))
         if stored:
             _log.info("[research] using the brief stored with this story (%d claim(s))",
                       len(stored.findings))
@@ -1573,7 +1592,7 @@ class PostsService:
 
         try:
             client = OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
-            return research(
+            brief = research(
                 client,
                 settings.research_model,
                 news_item=news_item,
@@ -1591,10 +1610,62 @@ class PostsService:
                 stance_mode=settings.research_stance_mode,
                 purpose=settings.research_purpose,
             )
+            if brief and article.get("news_id"):
+                db["research_cache"].update_one(
+                    {"news_id": article["news_id"], "kind": "brief"},
+                    {"$set": {"brief": brief.as_meta(), "created_at": datetime.now(timezone.utc)}},
+                    upsert=True,
+                )
+            return brief
         except Exception as exc:
             import logging as _logging
             _logging.getLogger(__name__).warning("Web research skipped: %s", exc, exc_info=True)
             return None
+
+    def _context_for_article(self, article: dict[str, Any], transcript: str) -> dict[str, Any]:
+        """
+        History from the web, the opposition's own record, Ambedkar's writings.
+
+        Cached per story in our database: it is the same for every writer and
+        the web half takes several seconds. Never raises.
+        """
+        import logging as _logging
+
+        from backend.pipeline.context_research import gather_context
+        from backend.rssgpt import OWN_PARTY_SLUG
+        from backend.tenants import is_opposition_slug
+
+        empty = {"historical_context": [], "opposition_record": [], "ambedkar_reference": []}
+        news_id = article.get("news_id")
+        cached = db["research_cache"].find_one({"news_id": news_id, "kind": "context"}) if news_id else None
+        if cached and cached.get("context"):
+            return cached["context"]
+
+        tenant = str(article.get("tenant_slug") or "")
+        side = "own" if tenant == OWN_PARTY_SLUG else "opposition" if is_opposition_slug(tenant) else "general"
+        client = None
+        if settings.web_research_enabled and settings.deepseek_api_key:
+            client = OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
+        try:
+            context = gather_context(
+                client=client,
+                model=settings.research_model,
+                article=article,
+                transcript=transcript or "",
+                story_side=side,
+                prompts_dir=settings.prompts_dir,
+                searxng_url=settings.searxng_url,
+            )
+        except Exception as exc:  # noqa: BLE001 - context is optional
+            _logging.getLogger(__name__).warning("[context] skipped: %s", exc)
+            return empty
+        if news_id and client is not None:
+            db["research_cache"].update_one(
+                {"news_id": news_id, "kind": "context"},
+                {"$set": {"context": context, "created_at": datetime.now(timezone.utc)}},
+                upsert=True,
+            )
+        return context
 
     @staticmethod
     def _current_generation_model() -> str:

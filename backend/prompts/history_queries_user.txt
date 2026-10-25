@@ -1,0 +1,8 @@
+Where this story comes from: {story_side}
+(own = the BJP's own channel; opposition = a Congress or Samajwadi Party channel, so the story is their attack or their claim; general = general news)
+
+STORY
+{story}
+
+WHAT THE SPEAKER SAID (transcript excerpt, may be empty)
+{transcript}

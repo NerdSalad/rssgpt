@@ -1,15 +1,23 @@
 Use the system instructions. Everything you need for this generation is in the JSON object below.
 
 Field guide:
-- user_profile: the author you are writing as. Highest authority on tone, length and format. `party_position` says where they sit in the party and who they are talking to; `voice`, when present, is the leader whose speaking style to write in; `target_platform` is where the post goes.
+- user_profile: the author you are writing as. Highest authority on tone, length and format.
+    - party_position: where they sit in the party and who they are talking to.
+    - regional_context: where they serve. Make a local post local.
+    - voice: when present, the leader whose speaking style to write in.
+    - target_platform: where the post goes.
 - news: the story being responded to.
 - video: the source video for this story. source_url is the link it came from.
-- source_video_chunks: passages from THIS story's own video. These are the speaker's words about this story, and they may be used for facts.
-- ideology_chunks: passages retrieved from the party's own speeches and briefings about OTHER subjects. They are your ideological grounding only. Take arguments, framing and reasoning from them. NEVER take a fact, figure, date, place name or event from them: they describe a different story.
-- research: verified findings from outside sources.
-    - research.use_these: build the post on these. Each carries a verdict, an instruction in how_to_treat, and the facts with their sources.
+- transcript: what the speaker in that video actually said.
+- source_video_chunks: passages from THIS story's own video. They may be used for facts.
+- ideology_chunks: passages from the party's own speeches and briefings on OTHER subjects. Framing, arguments and phrasing only. NEVER a fact, figure, date or place for this story.
+- historical_context: historical facts found by web search, each quoted from the page it came from, with year and source. use_as says whether it is the opposition's record ("their_record"), the BJP's record ("our_record") or background ("context"). These are the only historical facts you may use.
+- opposition_record: what the Congress or the Samajwadi Party themselves said earlier, from their own videos (kind "statement") or their knowledge graph (kind "graph_fact"). Use it to hold them to their own words, and only when it is clearly about the same subject. Possibly unrelated: skip any that are not.
+- ambedkar_reference: verbatim passages from Dr. B. R. Ambedkar's Writings and Speeches, when available. Quote only word for word, and only where they truly bear on the subject.
+- research: claims from the story checked against outside sources.
+    - research.use_these: build on these. Each carries a verdict, an instruction in how_to_treat, and the facts with their sources.
     - research.do_not_contradict: verified findings that do not help the argument. Do not build on them, and never state anything that contradicts them.
-- If research is null, no outside verification was available. Ground the post in the news and the chunks alone, and claim nothing beyond them.
+- If a field is empty or null, that material was not available. Write from the rest and claim nothing beyond it.
 
 INPUT
 {payload_json}

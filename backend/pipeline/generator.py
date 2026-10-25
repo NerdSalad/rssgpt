@@ -475,6 +475,7 @@ def generate_post(
     research_payload: Optional[Dict] = None,
     transcript: Optional[str] = None,
     on_prompt=None,
+    extra_context: Optional[Dict] = None,
 ) -> str:
     """
     Generate a social media post for a news item, profile, and retrieved chunks.
@@ -635,6 +636,9 @@ def generate_post(
         "semrag_grounding": semrag_grounding,
         "video_summaries": _video_summaries_str(full_video_contexts, cache_path),
         "research": research_payload,
+        # RSS-GPT: historical_context, opposition_record, ambedkar_reference
+        # (see pipeline/context_research.py). Empty lists when unavailable.
+        **(extra_context or {}),
     }
 
     user_content = _fill_template(

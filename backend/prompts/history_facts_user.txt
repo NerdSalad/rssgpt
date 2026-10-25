@@ -1,0 +1,7 @@
+Where this story comes from: {story_side}
+
+STORY
+{story}
+
+PAGES
+{documents}

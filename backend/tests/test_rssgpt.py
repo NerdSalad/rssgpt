@@ -165,3 +165,64 @@ def test_a_second_code_inside_the_cooldown_is_refused(auth):
     assert caught.value.status_code == 429
     auth.otp_repo.docs[-1]["created_at"] -= timedelta(seconds=31)
     auth.send_code("phone", "9876543210", "signup_verify")  # allowed after the wait
+
+
+class _FakeLLM:
+    """Answers the history planner, then the fact extractor."""
+
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.chat = self
+        self.completions = self
+
+    def create(self, **_kw):
+        text = self.replies.pop(0)
+
+        class _M:
+            content = text
+
+        class _C:
+            message = _M()
+
+        class _R:
+            choices = [_C()]
+
+        return _R()
+
+
+def test_history_keeps_only_facts_quoted_from_a_fetched_page(monkeypatch, tmp_path):
+    import json
+
+    from backend.core.config import settings
+    from backend.pipeline import context_research as cr
+
+    page = (
+        "--- SOURCE: Archive\nURL: https://example.org/a\nSITE: example.org\n\n"
+        "In 2012 the state government announced the scheme after a long delay of eight years."
+    )
+    monkeypatch.setattr(cr, "search_urls", lambda q, **k: ["r"])
+    monkeypatch.setattr(cr, "fetch_documents", lambda results, **k: page)
+    llm = _FakeLLM([
+        json.dumps({"queries": [{"angle": "their_record", "query": "scheme delay 2012"}]}),
+        json.dumps({"facts": [
+            {"fact": "Announced in 2012 after an eight-year delay", "year": "2012", "use_as": "their_record",
+             "quote": "In 2012 the state government announced the scheme after a long delay of eight years.",
+             "source_url": "https://example.org/a", "outlet": "Archive"},
+            {"fact": "Invented fact", "year": "1999", "use_as": "their_record",
+             "quote": "This sentence is not on any page that was fetched at all.",
+             "source_url": "https://example.org/a", "outlet": "Archive"},
+        ]}),
+    ])
+    facts = cr.history_research(
+        llm, "m", story="story", transcript="", story_side="opposition",
+        prompts_dir=settings.prompts_dir, searxng_url="http://x",
+    )
+    assert [f["year"] for f in facts] == ["2012"]
+
+
+def test_opposition_record_finds_the_party_a_story_names():
+    from backend.pipeline.context_research import parties_in_story
+
+    assert parties_in_story("अखिलेश यादव ने कहा", "general") == ["samajwadi"]
+    assert parties_in_story("story", "congress") == ["congress"]
+    assert parties_in_story("BJP rally in Delhi", "bjp") == []

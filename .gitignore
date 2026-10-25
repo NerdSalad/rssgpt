@@ -19,3 +19,8 @@ backend/data/*_all_transcripts.txt
 backend/data/bjp/
 backend/data/*.parquet
 backend/outputs/
+
+# Opposition corpora and graphs copied from AmbedkarGPT
+backend/data/congress/
+backend/data/samajwadi/
+backend/data/semrag/
