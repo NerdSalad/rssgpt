@@ -46,7 +46,7 @@ export default function OtpStep({ method, value, meta, onMeta, purpose, onVerifi
     setBusy(true)
     setError('')
     try {
-      const res = await api.verifyOtp({ channel: method, value: method === 'email' ? value.trim() : value, code: c })
+      const res = await api.verifyOtp({ channel: method, value: method === 'email' ? value.trim() : value, code: c, purpose })
       setStatus('success')
       setTimeout(() => onVerified(res), 300)
     } catch (err) {

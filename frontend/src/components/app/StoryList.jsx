@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { ISSUES } from '../../data/issues'
 import { cx, Pill, Select } from '../sb'
 
-export const CATEGORIES = ['all', 'national', 'state', 'culture']
+export const CATEGORIES = ['all', 'own', 'opposition', 'general']
 
 /** One story card. Selected: ink border and a saffron notch on the left. */
 export function StoryCard({ story, selected, onSelect, as = 'button', action }) {

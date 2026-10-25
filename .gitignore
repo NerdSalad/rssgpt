@@ -1,0 +1,21 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Large data: transcripts (copied from AmbedkarGPT) and built corpora
+backend/data/*_all_transcripts.txt
+backend/data/bjp/
+backend/data/*.parquet
+backend/outputs/

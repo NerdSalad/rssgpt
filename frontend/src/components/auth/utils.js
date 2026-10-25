@@ -10,6 +10,7 @@ export const formatContact = (method, value) =>
 /** User-facing text for an API error: a connection message, or a generic fallback. */
 export function errorText(t, err) {
   if (err?.code === 'network') return t('common.errors.network')
+  if (err?.code && t(`common.errors.${err.code}`, { defaultValue: '' })) return t(`common.errors.${err.code}`)
   return t('common.errors.generic')
 }
 

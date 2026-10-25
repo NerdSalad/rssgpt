@@ -1,12 +1,12 @@
-// Thin fetch wrapper for the FastAPI backend.
+// Thin fetch wrapper for the FastAPI backend (/api/v1, proxied in dev).
 //
-// Until the backend is wired in, VITE_API_MOCK (default "true") routes every
-// call in src/api/* to src/api/mock.js instead. Set VITE_API_MOCK=false to use
-// the real server (proxied at /api in dev, see vite.config.js).
+// VITE_API_MOCK=true routes every call in src/api/* to the in-browser mock in
+// src/api/mock.js instead, for working on the UI without the backend.
 
-export const USE_MOCK = import.meta.env.VITE_API_MOCK !== 'false'
-const BASE = import.meta.env.VITE_API_BASE || '/api'
+export const USE_MOCK = import.meta.env.VITE_API_MOCK === 'true'
+const BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 const TOKEN_KEY = 'rssgpt.token'
+const REFRESH_KEY = 'rssgpt.refresh'
 
 export class ApiError extends Error {
   constructor(message, { status = 0, code, data } = {}) {
@@ -18,24 +18,85 @@ export class ApiError extends Error {
   }
 }
 
-export function getToken() {
+function read(key) {
   try {
-    return localStorage.getItem(TOKEN_KEY)
+    return localStorage.getItem(key)
   } catch {
     return null
   }
 }
 
-export function setToken(token) {
+function write(key, value) {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token)
-    else localStorage.removeItem(TOKEN_KEY)
+    if (value) localStorage.setItem(key, value)
+    else localStorage.removeItem(key)
   } catch {
     // Storage blocked: the session lasts until the tab closes.
   }
 }
 
-export async function request(path, { method = 'GET', body, query, signal } = {}) {
+export const getToken = () => read(TOKEN_KEY)
+export const getRefreshToken = () => read(REFRESH_KEY)
+
+/** Accepts the backend's `tokens` object, a bare access token, or null to clear. */
+export function setToken(tokens) {
+  if (tokens && typeof tokens === 'object') {
+    write(TOKEN_KEY, tokens.access_token)
+    write(REFRESH_KEY, tokens.refresh_token)
+  } else {
+    write(TOKEN_KEY, tokens || null)
+    if (!tokens) write(REFRESH_KEY, null)
+  }
+}
+
+/** FastAPI errors carry `detail` as a string, or as {code|error, message}. */
+function toApiError(res, data) {
+  const detail = data?.detail
+  let code = data?.code
+  let message = res.statusText
+  if (typeof detail === 'string') message = detail
+  else if (detail && typeof detail === 'object') {
+    code = detail.code || detail.error || code
+    message = detail.message || message
+  }
+  return new ApiError(message || 'error', { status: res.status, code, data })
+}
+
+async function rawFetch(url, init) {
+  try {
+    return await fetch(url, init)
+  } catch (err) {
+    if (err.name === 'AbortError') throw err
+    throw new ApiError('network', { code: 'network' })
+  }
+}
+
+// One refresh in flight at a time, shared by every request that hit a 401.
+let refreshing = null
+
+async function refreshSession() {
+  const refresh_token = getRefreshToken()
+  if (!refresh_token) return false
+  refreshing ??= (async () => {
+    const res = await rawFetch(BASE + '/auth/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ refresh_token }),
+    })
+    if (!res.ok) {
+      setToken(null)
+      return false
+    }
+    const data = await res.json()
+    setToken(data.tokens)
+    return true
+  })().finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
+export async function request(path, { method = 'GET', body, query, signal, auth = true, retry = true } = {}) {
   const url = new URL(BASE + path, window.location.origin)
   if (query) {
     for (const [k, v] of Object.entries(query)) {
@@ -44,30 +105,21 @@ export async function request(path, { method = 'GET', body, query, signal } = {}
   }
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const token = getToken()
+  const token = auth ? getToken() : null
   if (token) headers.Authorization = `Bearer ${token}`
 
-  let res
-  try {
-    res = await fetch(url, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
-    })
-  } catch (err) {
-    if (err.name === 'AbortError') throw err
-    throw new ApiError('network', { code: 'network' })
+  const res = await rawFetch(url, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
+  })
+
+  if (res.status === 401 && token && retry && (await refreshSession())) {
+    return request(path, { method, body, query, signal, auth, retry: false })
   }
 
   const data = res.status === 204 ? null : await res.json().catch(() => null)
-  if (!res.ok) {
-    const message = (data && (data.detail || data.message)) || res.statusText
-    throw new ApiError(typeof message === 'string' ? message : 'error', {
-      status: res.status,
-      code: data?.code,
-      data,
-    })
-  }
+  if (!res.ok) throw toApiError(res, data)
   return data
 }

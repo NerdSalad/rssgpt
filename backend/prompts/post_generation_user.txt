@@ -1,0 +1,15 @@
+Use the system instructions. Everything you need for this generation is in the JSON object below.
+
+Field guide:
+- user_profile: the author you are writing as. Highest authority on tone, length and format. `party_position` says where they sit in the party and who they are talking to; `voice`, when present, is the leader whose speaking style to write in; `target_platform` is where the post goes.
+- news: the story being responded to.
+- video: the source video for this story. source_url is the link it came from.
+- source_video_chunks: passages from THIS story's own video. These are the speaker's words about this story, and they may be used for facts.
+- ideology_chunks: passages retrieved from the party's own speeches and briefings about OTHER subjects. They are your ideological grounding only. Take arguments, framing and reasoning from them. NEVER take a fact, figure, date, place name or event from them: they describe a different story.
+- research: verified findings from outside sources.
+    - research.use_these: build the post on these. Each carries a verdict, an instruction in how_to_treat, and the facts with their sources.
+    - research.do_not_contradict: verified findings that do not help the argument. Do not build on them, and never state anything that contradicts them.
+- If research is null, no outside verification was available. Ground the post in the news and the chunks alone, and claim nothing beyond them.
+
+INPUT
+{payload_json}

@@ -1,0 +1,34 @@
+# Production API — Lambda container + local dev.
+# pip install -r backend/requirements-api.txt
+#
+# MIGRATION NOTE: faiss-cpu removed — vector search now via Pinecone Serverless.
+# mangum added    — ASGI adapter that wraps FastAPI for AWS Lambda.
+
+fastapi==0.115.8
+uvicorn[standard]==0.34.2
+gunicorn==23.0.0
+mangum==0.19.0
+pymongo==4.11.2
+PyJWT==2.13.0
+# Fernet, for the third-party refresh tokens held on users' behalf.
+cryptography>=42.0.0
+google-auth==2.38.0
+email-validator==2.2.0
+python-dotenv==1.2.2
+httpx==0.28.1
+openai==1.61.1
+google-genai==1.29.0
+pinecone==6.0.0
+neo4j>=5.18.0
+numpy==2.2.2
+requests==2.33.0
+beautifulsoup4==4.13.3
+pandas==2.2.3
+tqdm==4.67.1
+python-multipart==0.0.31
+pytest==8.3.5
+mongomock==4.3.0
+newsapi-python==0.2.7
+pyarrow==19.0.1
+trafilatura>=1.12
+ddgs>=9.0

@@ -15,6 +15,7 @@ import './app.css'
 function errorMessage(err, t) {
   if (err?.status === 429 || err?.code === 'quota_exceeded') return t('app.write.quotaExceeded')
   if (err?.code === 'network') return t('common.errors.network')
+  if (err?.code && t(`common.errors.${err.code}`, { defaultValue: '' })) return t(`common.errors.${err.code}`)
   return t('common.errors.generic')
 }
 
@@ -63,6 +64,12 @@ export default function Write() {
 
   const [storiesOpen, setStoriesOpen] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
+
+  // Load the retrieval stack while the user is still choosing, so the first
+  // generate doesn't pay for it (see backend GET /posts/warm).
+  useEffect(() => {
+    api.warm()
+  }, [])
 
   useEffect(() => {
     let alive = true

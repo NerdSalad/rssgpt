@@ -13,7 +13,7 @@ export default {
     h1c: 'पोस्ट लिखें',
     stories: 'आज की ख़बरें',
     filterLabel: 'ख़बरें छाँटें',
-    filters: { all: 'सभी', national: 'राष्ट्रीय', state: 'राज्य', culture: 'संस्कृति' },
+    filters: { all: 'सभी', own: 'भाजपा', opposition: 'विपक्ष', general: 'आम ख़बरें' },
     topic: 'मुद्दा',
     allTopics: 'सभी मुद्दे',
     loadingStories: 'आज की ख़बरें आ रही हैं…',

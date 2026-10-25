@@ -13,7 +13,7 @@ export default {
     h1c: 'post',
     stories: 'Today’s stories',
     filterLabel: 'Filter stories',
-    filters: { all: 'All', national: 'National', state: 'State', culture: 'Culture' },
+    filters: { all: 'All', own: 'BJP', opposition: 'Opposition', general: 'General news' },
     topic: 'Topic',
     allTopics: 'All topics',
     loadingStories: 'Loading today’s stories…',
