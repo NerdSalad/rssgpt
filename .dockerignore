@@ -1,0 +1,27 @@
+# Only backend/ goes into the Lambda image.
+.git
+frontend/
+deploy/
+.github/
+*.md
+!backend/prompts/README.md
+
+# Never in an image: secrets, local environments, caches.
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+
+# Not needed at runtime.
+backend/tests/
+backend/outputs/
+backend/data/*.tgz
+backend/data/semrag/checkpoints/
+backend/data/semrag/*/checkpoints/
+backend/data/semrag/*/*.bak.json

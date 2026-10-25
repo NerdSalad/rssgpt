@@ -24,3 +24,6 @@ backend/outputs/
 backend/data/congress/
 backend/data/samajwadi/
 backend/data/semrag/
+
+# Lambda environment with secrets (deploy/lambda_env.py output)
+*.local.json

@@ -1,164 +1,188 @@
-# Deploying RSS-GPT
+# Deploying RSS-GPT (serverless: AWS Lambda + Vercel)
 
-One Ubuntu server runs everything. nginx serves the built frontend, and `/api` goes to the FastAPI backend under gunicorn. That puts the site and the API on one domain, so CORS doesn't come into it.
-
-This is the same layout as AmbedkarGPT's droplet setup (its `deploy/` folder). A server is used rather than Lambda because, with live web research, one post can take 30–90 s, and API Gateway in front of Lambda cuts requests off at 30 s.
+This is the same stack AmbedkarGPT runs on, in the same AWS account and region (`ap-south-1`):
 
 ```
-browser ──https──▶ nginx (rssgpt.in)
-                    ├─ /            → /var/www/rssgpt          (frontend/dist)
-                    └─ /api/...     → gunicorn 127.0.0.1:8000  (backend)
-                                        ├─ MongoDB Atlas  (rssgpt db + AmbedkarGPT news, read-only)
-                                        ├─ Pinecone       (rssgpt_bjp namespace)
-                                        ├─ DeepSeek / OpenAI / Gemini
-                                        └─ 2Factor SMS, Gmail SMTP, DuckDuckGo search
+browser ──▶ Vercel (rssgpt.in)                  the React app, built by Vercel
+   │
+   └──────▶ Lambda Function URL                 the API (FastAPI + Mangum), image from ECR
+              rssgpt-api  (2048 MB, 180 s)
+                ├─ MongoDB Atlas   rssgpt db (users, posts) + AmbedkarGPT news (read-only)
+                ├─ Pinecone        rssgpt_bjp namespace
+                ├─ S3              AmbedkarGPT's fresh channel transcripts (read-only)
+                ├─ DeepSeek / OpenAI / Gemini, 2Factor SMS, Gmail SMTP
+                └─ DuckDuckGo      web + history research
 ```
 
-## What you need
+**Why a Function URL and not API Gateway.** API Gateway stops every request at 30 s. A post with live web research and history research takes 30–90 s. AmbedkarGPT moved to a Function URL for the same reason (see `backend/main_lambda.py`).
 
-- **A server.** Ubuntu 24.04 with 2 vCPU and **4 GB RAM**, for example a DigitalOcean droplet (~$24/month), AWS Lightsail or EC2 t3.medium. Mumbai/Bangalore region.
-- **A domain**, e.g. `rssgpt.in`. Point an **A record** for `rssgpt.in` and `www` at the server's IP.
-- **A private GitHub repository** for this code.
-- **The three AI keys:** DeepSeek, OpenAI and Gemini.
+| What | Where | Deployed by |
+|---|---|---|
+| API image | ECR `rssgpt-api` | `.github/workflows/deploy-lambda.yml` on push to `main` |
+| API function | Lambda `rssgpt-api` + Function URL | same workflow; created on its first run |
+| Data (transcripts, corpora, graphs) | S3 `s3://<bucket>/rssgpt/data/` | you, with `aws s3 sync`. CI bakes it into the image. |
+| Secrets | the Lambda's environment variables | you, once, with `deploy/lambda_env.py` |
+| Frontend | Vercel project `rssgpt` | `.github/workflows/deploy-frontend.yml` on push to `main` |
 
-## 1. Push the code to GitHub (on your PC)
+Everything below is run from `D:\Comdur\RSS_GPT` in **Git Bash**, with the AWS CLI logged in to AmbedkarGPT's account. Replace `ACCOUNT` with the AWS account id and `BUCKET` with AmbedkarGPT's bucket (`S3_BUCKET` in `backend/.env`).
 
-```powershell
-cd D:\Comdur\RSS_GPT
-git checkout -b main
-git merge redesign/saffron-broadsheet
-git remote add origin https://github.com/<you>/rssgpt.git
-git push -u origin main
-```
+---
 
-`.env` files, transcripts and corpora are git-ignored, so no secrets or large data are pushed. Steps 4 and 5 move them to the server separately.
+## 1. GitHub repository
 
-## 2. Set up the server (once)
-
-SSH in as root and run:
+Create a **private** repo (in the same organisation as AmbedkarGPT), then:
 
 ```bash
-git clone https://github.com/<you>/rssgpt.git /tmp/rssgpt
-bash /tmp/rssgpt/deploy/setup-server.sh https://github.com/<you>/rssgpt.git rssgpt.in
+git checkout -b main && git merge redesign/saffron-broadsheet
+git remote add origin https://github.com/<org>/rssgpt.git
+git push -u origin main      # the first workflow run fails until steps 2-5 are done; that is expected
 ```
 
-For a private repo, use a GitHub deploy key or a personal access token in the URL.
+`.env`, `backend/data` and the venv are git-ignored, so no secrets or data are pushed.
 
-The script does the following:
-- installs Python 3.12, Node 20, nginx and certbot;
-- creates the `rssgpt` user;
-- clones the code to `/srv/rssgpt/app` and creates the venv;
-- installs the backend;
-- installs the systemd service and the nginx site.
-
-## 3. Let the server reach the outside services
-
-- **MongoDB Atlas → Network Access:** add the server's IP. RSS-GPT's database and AmbedkarGPT's news are on the same cluster.
-- **Google Cloud Console → OAuth client → Authorised JavaScript origins:** add `https://rssgpt.in` and `https://www.rssgpt.in`. Without these, Google sign-in fails with "origin not allowed".
-
-## 4. Environment files (on the server)
-
-**Backend:** copy your local `backend\.env` to the server.
-
-```powershell
-scp D:\Comdur\RSS_GPT\backend\.env root@<server-ip>:/srv/rssgpt/app/backend/.env
-```
-
-Then change these lines **on the server**:
-
-```ini
-APP_ENV=production                 # hides source videos and /docs, see backend/rssgpt.py
-CORS_ORIGINS=https://rssgpt.in,https://www.rssgpt.in
-AUTH_DEBUG_RETURN_OTP=false        # never return the OTP in a response
-WEB_RESEARCH_DEBUG_DIR=            # empty: no per-post debug traces on disk
-DEEPSEEK_API_KEY=<new key>
-OPENAI_API_KEY=<new key>
-GEMINI_API_KEY=<new key>
-```
+## 2. AWS: ECR repo, roles (one time)
 
 ```bash
-chown rssgpt:rssgpt /srv/rssgpt/app/backend/.env && chmod 600 /srv/rssgpt/app/backend/.env
+REGION=ap-south-1; ACCOUNT=<id>; BUCKET=<ambedkargpt bucket>
+
+# Image registry
+aws ecr create-repository --repository-name rssgpt-api --region $REGION
+
+# The Lambda's own role: CloudWatch logs + read AmbedkarGPT's channel transcripts
+aws iam create-role --role-name rssgpt-api-role --assume-role-policy-document '{
+  "Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}'
+aws iam attach-role-policy --role-name rssgpt-api-role \
+  --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+sed "s/BUCKET/$BUCKET/g" deploy/lambda-exec-policy.json > /tmp/exec.json
+aws iam put-role-policy --role-name rssgpt-api-role --policy-name rssgpt-read-transcripts --policy-document file:///tmp/exec.json
 ```
 
-**Frontend:** create `/srv/rssgpt/app/frontend/.env.production` as the `rssgpt` user.
+**The GitHub deploy role.** AmbedkarGPT already has an OIDC role for GitHub Actions (its `AWS_ROLE_ARN` secret). Either:
+- **Reuse it:** add the new repo to its trust policy condition (`"token.actions.githubusercontent.com:sub": ["repo:<org>/ambedkargpt:*", "repo:<org>/rssgpt:*"]`), and attach this extra policy:
+  ```bash
+  sed -e "s/ACCOUNT/$ACCOUNT/g" -e "s/BUCKET/$BUCKET/g" deploy/github-deploy-policy.json > /tmp/gh.json
+  aws iam put-role-policy --role-name <ambedkargpt-github-role> --policy-name rssgpt-deploy --policy-document file:///tmp/gh.json
+  ```
+- **Or create a separate role:** the same trust policy, naming only `repo:<org>/rssgpt:*`, with that policy attached.
 
-```ini
-VITE_API_MOCK=false
-VITE_GOOGLE_CLIENT_ID=<same as GOOGLE_CLIENT_ID in backend/.env>
-```
+## 3. Data to S3
 
-## 5. Data (on the server)
-
-The data folder is git-ignored. Copy it once from your PC (about 80 MB):
-
-```powershell
-cd D:\Comdur\RSS_GPT\backend
-tar -czf data.tgz data
-scp data.tgz root@<server-ip>:/srv/rssgpt/app/backend/
-```
+The data is git-ignored, so it goes to S3, and the workflow copies it into every image:
 
 ```bash
-cd /srv/rssgpt/app/backend && tar -xzf data.tgz && rm data.tgz && chown -R rssgpt:rssgpt data
+aws s3 sync backend/data s3://$BUCKET/rssgpt/data --exclude "*.tgz" --exclude "*/checkpoints/*"
 ```
 
-Then **build the BJP corpus once** on the server. It needs the Gemini key, makes about 2,600 embedding calls, and writes to the `rssgpt_bjp` Pinecone namespace.
+Run this again whenever the data changes (for example after step 4).
+
+## 4. BJP corpus (once, when the AI keys arrive)
+
+First put the new keys in your local `backend/.env`. Then run this on your PC. It makes about 2,600 Gemini embedding calls and writes to the `rssgpt_bjp` Pinecone namespace and to `backend/data/bjp/`.
 
 ```bash
-cd /srv/rssgpt/app
-sudo -u rssgpt /srv/rssgpt/venv/bin/python -m backend.scripts.build_tenant_corpus --channel bjp --dry-run
-sudo -u rssgpt /srv/rssgpt/venv/bin/python -m backend.scripts.build_tenant_corpus --channel bjp
+backend/.venv/Scripts/python -m backend.scripts.build_tenant_corpus --channel bjp --dry-run
+backend/.venv/Scripts/python -m backend.scripts.build_tenant_corpus --channel bjp
+aws s3 sync backend/data s3://$BUCKET/rssgpt/data --exclude "*.tgz" --exclude "*/checkpoints/*"
 ```
 
-Alternatively, run the same commands on your PC and copy `backend/data/bjp/` up.
+The preference questions are already in the `rssgpt` database.
 
-The preference questions are already seeded in the `rssgpt` database. If you ever use a new database, run `python -m backend.scripts.seed_party_questions --apply` and `seed_position_questions --apply`.
+## 5. GitHub settings → Secrets and variables → Actions
 
-## 6. Start it, then turn on HTTPS
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `AWS_ROLE_ARN` | the OIDC role from step 2 |
+| Secret | `ECR_REGISTRY` | `ACCOUNT.dkr.ecr.ap-south-1.amazonaws.com` |
+| Secret | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | step 7 |
+| Variable | `RSSGPT_DATA_S3` | `s3://BUCKET/rssgpt/data` |
+| Variable | `LAMBDA_EXEC_ROLE_ARN` | `arn:aws:iam::ACCOUNT:role/rssgpt-api-role` |
+| Variable | `LAMBDA_FUNCTION_URL` | add it after step 6, for the smoke test |
+
+Then **Actions → Deploy Lambda → Run workflow**. The first run:
+1. builds the image;
+2. **creates** the `rssgpt-api` Lambda and its **Function URL**, which is printed in the run summary.
+
+## 6. The Lambda's environment (secrets)
 
 ```bash
-bash /srv/rssgpt/app/deploy/update.sh        # builds the frontend, starts the API
-certbot --nginx -d rssgpt.in -d www.rssgpt.in # free HTTPS, renews itself
+python deploy/lambda_env.py backend/.env --origin https://rssgpt.in > deploy/lambda-env.local.json
+aws lambda update-function-configuration --function-name rssgpt-api --environment file://deploy/lambda-env.local.json
+rm deploy/lambda-env.local.json
 ```
 
-Open `https://rssgpt.in`.
+The script copies your `.env` and forces the production settings:
+- `APP_ENV=production`, which hides source videos and `/docs`;
+- `AUTH_DEBUG_RETURN_OTP=false`;
+- no debug traces;
+- caches in `/tmp`;
+- `CORS_ORIGINS` set to your domain, with and without `www`.
 
-## 7. Check it
+It refuses to run if a required key is missing, and it checks Lambda's 4 KB environment limit (the current file uses about 1.7 KB).
 
+**Do not turn on CORS in the Function URL settings.** FastAPI answers CORS, and two sets of CORS headers break the browser. To match AmbedkarGPT, you can keep the values in SSM under `/rssgpt/prod/` as well.
+
+Check:
 ```bash
-curl -s https://rssgpt.in/api/v1/health/ready      # database_connected: true
-curl -s "https://rssgpt.in/api/v1/news/?limit=1" | head -c 300
-journalctl -u rssgpt-api -f                       # live API logs
+URL=$(aws lambda get-function-url-config --function-name rssgpt-api --query FunctionUrl --output text)
+curl -s ${URL}api/v1/health/ready        # database_connected: true
+curl -s "${URL}api/v1/news/?limit=1" | head -c 300
+curl -s -o /dev/null -w "%{http_code}\n" ${URL}docs     # 404 in production
 ```
 
-In the browser:
-1. Sign up with your own phone. The SMS comes through 2Factor.
-2. Pick a story and write a post.
-3. Confirm "Watch the source video" is **not** shown, and that `https://rssgpt.in/docs` returns 404.
+Now set the `LAMBDA_FUNCTION_URL` variable in GitHub (step 5).
 
-## Updating later
+## 7. Frontend on Vercel
 
-Push from your PC (`git push`), then on the server:
+1. **Create the project.** Vercel → Add New → Project → import the repo. Set **Root Directory** to `frontend`, framework **Vite**, build `npm run build`, output `dist`.
+2. **Set the environment variables** (Settings → Environment Variables, Production and Preview):
 
+   | Name | Value |
+   |---|---|
+   | `VITE_API_BASE` | `<Function URL>api/v1`, e.g. `https://abc123.lambda-url.ap-south-1.on.aws/api/v1` |
+   | `VITE_API_MOCK` | `false` |
+   | `VITE_GOOGLE_CLIENT_ID` | same as `GOOGLE_CLIENT_ID` in `backend/.env` |
+3. **Connect the CLI deploys.** Settings → General gives the **Project ID**, and Account Settings gives the **Vercel ID** (org). Create a token at vercel.com/account/tokens. Put all three in GitHub secrets (step 5).
+
+   Like AmbedkarGPT, deploys go through the CLI from GitHub Actions. That works on the Hobby plan with a private org repo.
+4. **Add the domain.** Settings → Domains → add `rssgpt.in` and `www.rssgpt.in`, then set the DNS records Vercel shows.
+5. **Run the workflow:** Actions → Deploy Frontend → Run workflow.
+
+`frontend/vercel.json` sends every path to `index.html` (single-page app). The browser calls the Function URL directly, and CORS comes from step 6.
+
+**Preview deploys:** pull-request previews get a `*.vercel.app` URL. Add it to `CORS_ORIGINS` (rerun step 6 with an extra `--origin`) if previews should reach the API.
+
+## 8. Outside services
+
+- **Google Cloud Console → OAuth client → Authorised JavaScript origins:** add `https://rssgpt.in` and `https://www.rssgpt.in`.
+- **MongoDB Atlas:** Lambda has no fixed IP. AmbedkarGPT's Lambda already reaches this cluster, so its network access rule covers RSS-GPT too.
+- **2Factor SMS / Gmail SMTP:** these use the same keys as AmbedkarGPT, and nothing needs changing.
+
+## 9. Test it end to end
+
+On `https://rssgpt.in`:
+1. Sign up with your own phone. The code arrives by SMS through 2Factor.
+2. Choose a role and an area.
+3. Pick a story and write a post. The first one after a deploy is slower, because the cold start loads the corpus.
+4. Confirm there is no "Watch the source video" link.
+
+Logs:
 ```bash
-bash /srv/rssgpt/app/deploy/update.sh
+aws logs tail /aws/lambda/rssgpt-api --follow
 ```
+
+Look for the `[generate]`, `[retrieval] tenant=bjp using its own corpus`, `[research]`, `[history]` and `[context]` lines.
+
+## Day to day
+
+- **Code:** `git push` to `main`. The API redeploys if `backend/` changed, and the frontend redeploys if `frontend/` changed.
+- **Data:** `aws s3 sync` (step 3), then re-run Deploy Lambda.
+- **A secret:** edit `backend/.env`, then repeat step 6.
+- **Rollback:** `aws lambda update-function-code --function-name rssgpt-api --image-uri <ECR_REGISTRY>/rssgpt-api:<older sha>`.
 
 ## Notes
 
-- **Workers:** `WEB_CONCURRENCY` sets the number of gunicorn workers (default 3 for 4 GB RAM). Each worker loads the retrieval stack into memory. Use 2 on a 2 GB server.
-- **Web search:**
-  - DuckDuckGo needs no key, but it can rate-limit busy datacenter IPs. If history research comes back empty in the logs, run SearXNG on the server (AmbedkarGPT's `deploy/searxng/docker-compose.yml`, `SEARXNG_URL=http://localhost:8080`).
-  - Or set `GOOGLE_CSE_API_KEY` / `GOOGLE_CSE_CX` with `SEARCH_PROVIDER=auto`.
-- **News freshness:** news comes from AmbedkarGPT's pipeline. If AmbedkarGPT's worker stops, RSS-GPT's feed goes stale. The feed shows the last `RSSGPT_NEWS_DAYS` days (default 3).
-- **Source transcripts:** the transcripts in `backend/data/*_all_transcripts.txt` are a copy taken on 2026-10-25. New stories still generate, from the story text and research. Refresh the copy now and then from AmbedkarGPT, or point `S3_BUCKET` at its artifacts.
-- **Backups:** MongoDB Atlas takes care of the database. The only things on the server worth keeping are `backend/.env` and `backend/data/bjp/`.
-
-## Option B: frontend on Vercel, API on the server
-
-If you'd rather host the frontend on Vercel, as AmbedkarGPT does:
-
-1. **Server:** give the API its own subdomain, `api.rssgpt.in`, in the nginx `server_name`. Drop the static `location /` block, keep the `/api/` ones, and set `CORS_ORIGINS=https://rssgpt.in` in the backend `.env`.
-2. **Vercel:** import the repo with root directory `frontend`, build command `npm run build` and output `dist`. Add `VITE_API_MOCK=false` and `VITE_GOOGLE_CLIENT_ID` in its environment variables.
-3. **`frontend/vercel.json`:** proxies `/api/*` to `https://api.rssgpt.in`, so the browser still calls the same origin. Change the domain there if yours differs.
-
-One catch: Vercel's proxy times out long requests on the free plan, so a slow generation can fail. Option A (everything on one server) doesn't have this limit.
+- **Cold starts:** the first request on a new Lambda instance loads the BJP corpus (a few seconds). The `/write` page calls `GET /api/v1/posts/warm` when it opens, so the post itself doesn't pay for it.
+- **News** comes from AmbedkarGPT's worker (EventBridge → Batch). If that stops, RSS-GPT's feed stops too. The feed shows the last `RSSGPT_NEWS_DAYS` days (default 3).
+- **Source transcripts** come from AmbedkarGPT's S3 state (`state/channels/*/master.txt`). The Lambda refreshes them into `/tmp`, so new stories have their speaker's words.
+- **Web search** uses DuckDuckGo with no key, but it may rate-limit AWS IPs. If the logs show `[history] 0 search(es)` or empty results, set `GOOGLE_CSE_API_KEY` + `GOOGLE_CSE_CX` (step 6), or point `SEARXNG_URL` at a SearXNG instance.
+- **Cost:** Lambda is billed per request (2 GB × ~60 s a post ≈ ₹0.15 a post at list price, with a free tier). Vercel Hobby is free. ECR and S3 add a few rupees a month.
