@@ -463,10 +463,14 @@ def get_settings() -> Settings:
     pinecone_index_name = (os.getenv("PINECONE_INDEX_NAME") or "ambedkargpt").strip()
     pinecone_namespace = (os.getenv("PINECONE_NAMESPACE") or "").strip()
 
-    if not openai_api_key:
-        raise ValueError("OPENAI_API_KEY is not set in the environment.")
-    if not gemini_api_key:
-        raise ValueError("GEMINI_API_KEY is not set in the environment (required for embeddings).")
+    # Missing AI keys disable generation and retrieval, not the whole API:
+    # sign-in, news and settings work without them, and generation answers
+    # with its own clear error. So they are warned about, not fatal.
+    import logging as _logging
+
+    for _name, _value in (("OPENAI_API_KEY", openai_api_key), ("GEMINI_API_KEY", gemini_api_key)):
+        if not _value:
+            _logging.getLogger(__name__).warning("%s is not set: post generation and retrieval will fail.", _name)
     # NOTE:
     # MONGODB_URI and JWT_SECRET are required for backend auth/API runtime,
     # but Streamlit retrieval/testing flows should still load settings without
