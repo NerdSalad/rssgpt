@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import HTTPException, status
 
+from backend.rssgpt import show_sources
 from backend.repositories.news_repo import NewsRepository
 from backend.services.news_migration import normalize_source_url
 from backend.schemas.news import NewsCreateRequest, NewsResponse, NewsUpdateRequest
@@ -115,7 +116,8 @@ class NewsService:
             description=doc["description"],
             summary=(doc.get("summary") or doc["description"]) if include_summary else "",
             source_name=doc.get("source_name"),
-            source_url=doc.get("source_url"),
+            # Internal outside local dev: see backend/rssgpt.py show_sources.
+            source_url=doc.get("source_url") if show_sources() else None,
             published_at=doc.get("published_at"),
             language=doc.get("language"),
             tags=doc.get("tags", []),
@@ -124,7 +126,7 @@ class NewsService:
             tenant_id=int(doc.get("tenant_id") or 0),
             tenant_slug=str(doc.get("tenant_slug") or "general"),
             content_type=str(doc.get("content_type") or "news"),
-            legacy_source=doc.get("legacy_source"),
+            legacy_source=doc.get("legacy_source") if show_sources() else None,
             original_sort_timestamp=doc.get("original_sort_timestamp"),
             created_at=doc["created_at"],
             updated_at=doc["updated_at"],

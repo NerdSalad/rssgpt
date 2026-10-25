@@ -90,6 +90,39 @@ TONES = {
 }
 
 
+# Where stories come from (the YouTube videos, their titles and links) is
+# internal. It is shown only in local development; everywhere else the API
+# leaves it out of every response. RSSGPT_SHOW_SOURCES=true forces it on.
+_LOCAL_ENVS = {"development", "dev", "local", "test", "testing"}
+
+
+def show_sources() -> bool:
+    forced = (os.getenv("RSSGPT_SHOW_SOURCES") or "").strip().lower()
+    if forced in {"1", "true", "yes", "on"}:
+        return True
+    if forced in {"0", "false", "no", "off"}:
+        return False
+    return settings.app_env.strip().lower() in _LOCAL_ENVS
+
+
+def public_generation_meta(meta: dict | None) -> dict | None:
+    """generation_meta as the client may see it: no source videos outside dev."""
+    if not meta or show_sources():
+        return meta
+    out = {k: v for k, v in meta.items() if k not in {"retrieval_snapshot", "news_query_text"}}
+    context = out.get("context")
+    if isinstance(context, dict):
+        out["context"] = {
+            **context,
+            "opposition_record": [
+                {k: v for k, v in row.items() if k not in {"video_title", "video_link"}}
+                for row in context.get("opposition_record") or []
+                if isinstance(row, dict)
+            ],
+        }
+    return out
+
+
 def voice_instruction(slug: str | None) -> str:
     """Profile line for the chosen leader voice, or "" for none."""
     who = VOICES.get((slug or "").strip().lower())

@@ -262,3 +262,25 @@ def test_party_preferences_render_with_their_facets():
     text = render_preferences(docs, defaults_for("bjp"))
     assert text.startswith("- OVERALL STANCE")
     assert "REBUTTAL" in text and "ENERGY" in text
+
+
+def test_source_videos_are_hidden_outside_local_dev(monkeypatch):
+    import backend.rssgpt as r
+
+    meta = {
+        "retrieval_snapshot": {"chunks": [{"video_link": "https://youtube.com/x"}]},
+        "news_query_text": "q",
+        "context": {"opposition_record": [{"party": "INC", "video_link": "l", "video_title": "t", "text": "said"}]},
+        "research": {"claims": []},
+    }
+    monkeypatch.setattr(r.settings, "app_env", "production", raising=False)
+    monkeypatch.delenv("RSSGPT_SHOW_SOURCES", raising=False)
+    assert r.show_sources() is False
+    public = r.public_generation_meta(meta)
+    assert "retrieval_snapshot" not in public and "news_query_text" not in public
+    assert public["context"]["opposition_record"] == [{"party": "INC", "text": "said"}]
+    assert "research" in public
+
+    monkeypatch.setattr(r.settings, "app_env", "development", raising=False)
+    assert r.show_sources() is True
+    assert r.public_generation_meta(meta) is meta

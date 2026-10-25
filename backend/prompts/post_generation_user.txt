@@ -10,7 +10,7 @@ Field guide:
     - position_preferences: the writer's choices for someone at their level in the party: what the post opens with, what the body carries, how it takes on the opposition, its voice, and how it ends. Each line names the part of the post it governs. Follow every one.
     - These preferences rank above the general tone guidance in the system prompt, but never above the grounding rules or the lines that are never crossed. A preference to attack never licenses an invented fact.
 - news: the story being responded to.
-- video: the source video for this story. source_url is the link it came from.
+- video: the source video for this story. source_url is the link it came from. It is internal: never put this link, the video's title or the channel's name in the post.
 - transcript: what the speaker in that video actually said.
 - source_video_chunks: passages from THIS story's own video. They may be used for facts.
 - ideology_chunks: passages from the party's own speeches and briefings on OTHER subjects. Framing, arguments and phrasing only. NEVER a fact, figure, date or place for this story.

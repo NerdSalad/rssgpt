@@ -158,7 +158,11 @@ function sourcesFor(meta, references) {
   for (const claim of meta.research?.claims || []) {
     for (const url of claim.sources || []) add(domainOf(url), url)
   }
-  for (const r of references || meta.retrieval_snapshot?.chunks || []) add(r.video_title, r.video_link)
+  // The source videos are internal: shown only in local development. The
+  // backend leaves them out of production responses as well.
+  if (import.meta.env.DEV) {
+    for (const r of references || meta.retrieval_snapshot?.chunks || []) add(r.video_title, r.video_link)
+  }
   return out
 }
 

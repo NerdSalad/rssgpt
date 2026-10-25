@@ -39,7 +39,9 @@ from backend.pipeline.post_validation import ValidationReport, validate_post
 from backend.pipeline.retriever import retrieve_relevant_chunks
 from backend.pipeline.web_research import ClaimFinding, ResearchBrief, research
 from backend.semrag.runtime import semrag_candidates_for_query
-from backend.rssgpt import DEFAULT_LANGUAGE, PLATFORMS, RAG_TENANT, THEIR_STANCE, TONES, voice_instruction
+from backend.rssgpt import (
+    DEFAULT_LANGUAGE, PLATFORMS, RAG_TENANT, THEIR_STANCE, TONES, public_generation_meta, show_sources, voice_instruction,
+)
 
 
 # Claims repeat heavily: several stories are cut from one video, and several
@@ -403,7 +405,7 @@ class PostsService:
         generation_meta = self._build_generation_meta(
             profile=profile,
             query_text=query_text,
-            references=references,
+            references=references if show_sources() else [],
             snapshot_id=snapshot_id,
             retrieval_reused=False,
             parent_post_id=None,
@@ -434,7 +436,7 @@ class PostsService:
             raise self._duplicate_day_error(created_day)
         return PostGenerateResponse(
             post=self._to_response(doc),
-            references=references,
+            references=references if show_sources() else [],
             retrieval_snapshot_id=snapshot_id,
             retrieval_reused=False,
         )
@@ -590,7 +592,7 @@ class PostsService:
         generation_meta = self._build_generation_meta(
             profile=profile,
             query_text=query_text,
-            references=references,
+            references=references if show_sources() else [],
             snapshot_id=snapshot_id,
             retrieval_reused=True,
             parent_post_id=str(source_doc["_id"]),
@@ -631,7 +633,7 @@ class PostsService:
             raise self._already_refined_error()
         return PostGenerateResponse(
             post=self._to_response(doc),
-            references=references,
+            references=references if show_sources() else [],
             retrieval_snapshot_id=snapshot_id,
             retrieval_reused=True,
         )
@@ -1684,7 +1686,7 @@ class PostsService:
             content=doc["content"],
             hashtags=doc.get("hashtags", []),
             status=doc.get("status", "draft"),
-            generation_meta=doc.get("generation_meta"),
+            generation_meta=public_generation_meta(doc.get("generation_meta")),
             translations=doc.get("translations") or {},
             published_at=doc.get("published_at"),
             created_at=doc["created_at"],

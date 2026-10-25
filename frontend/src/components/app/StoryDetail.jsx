@@ -71,7 +71,8 @@ export default function StoryDetail({ story, loading, compact = false }) {
         {date && <span>{date}</span>}
         <span>{kind}</span>
         {showBody && <span>{t('app.storyDetail.minRead', { n: minutes })}</span>}
-        {story.sourceUrl && showBody && (
+        {/* Where a story comes from is internal: local development only. */}
+        {import.meta.env.DEV && story.sourceUrl && showBody && (
           <a
             href={story.sourceUrl}
             target="_blank"
