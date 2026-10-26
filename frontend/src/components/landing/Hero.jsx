@@ -20,7 +20,7 @@ function FlagPanel() {
           <span lang="hi" className="font-serif text-[26px] leading-[1.4] font-extrabold sm:text-[34px]">भारत माता की जय</span>
           <span className="font-mono text-[12px] tracking-[.08em] text-[#E8DFD2]">{t('common.valuesCaps')}</span>
         </div>
-        <Wordmark size={26} />
+        <Wordmark size={26} tone="ink" />
       </div>
     </div>
   )

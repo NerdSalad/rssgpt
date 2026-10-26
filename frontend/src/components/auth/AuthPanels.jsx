@@ -78,7 +78,10 @@ export function SignupPanel({ step, method }) {
       className="flex flex-col overflow-hidden bg-ink text-dark-text min-[900px]:min-h-screen min-[900px]:flex-[40_1_0%]"
     >
       <div className="flex flex-1 flex-col gap-4 px-5 pt-5 pb-5 min-[900px]:gap-10 min-[900px]:px-14 min-[900px]:pt-14 min-[900px]:pb-0">
-        <Wordmark to="/" size={30} className="text-dark-text" />
+        <div className="flex flex-col gap-2">
+          <Wordmark to="/" size={30} tone="ink" className="text-dark-text" />
+          <span className="hidden font-serif text-[15px] leading-[1.6] text-dark-muted min-[900px]:block">{t('brand.tagline')}</span>
+        </div>
         <LineReveal
           key={`${step}-${lines.join('|')}`}
           as="p"

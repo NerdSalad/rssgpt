@@ -52,7 +52,7 @@ export default function Closing() {
         </div>
 
         <div aria-hidden="true" className="lp-px -mb-[.12em]">
-          <Wordmark size="clamp(120px, 26vw, 420px)" style={{ lineHeight: 0.78, letterSpacing: '-.02em' }} />
+          <Wordmark size="clamp(120px, 26vw, 420px)" mark={false} style={{ lineHeight: 0.78, letterSpacing: '-.02em' }} />
         </div>
 
         <div className="flex flex-wrap justify-between gap-4 font-mono text-[13px] text-dark-muted">

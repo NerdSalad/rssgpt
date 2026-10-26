@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import RssMark from '../brand/RssMark'
 import { charCount, cx, PLATFORM_LIMITS, prefersReducedMotion } from './util'
 
 function useCountUp(target, run) {
@@ -117,6 +118,8 @@ export default function PostCard({
           <span className={cx('ml-auto font-mono text-[12px]', over ? 'text-critical' : 'text-muted')} aria-live="polite">
             {limit ? `${count} / ${limit}` : t('common.noLimit')}
           </span>
+          {/* Brand watermark: the outline "sutra" mark (logo kit). */}
+          <RssMark size={20} variant="sutra" color="#B8470C" decorative className="shrink-0 opacity-80" />
         </footer>
       )}
 

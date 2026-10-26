@@ -1,0 +1,14 @@
+{
+  "name": "RSS-GPT",
+  "short_name": "RSS-GPT",
+  "lang": "hi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#15120E",
+  "theme_color": "#E2611C",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

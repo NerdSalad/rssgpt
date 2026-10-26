@@ -1,0 +1,32 @@
+/* Suryoday logo animation — see SuryodayLoader.jsx */
+.suryoday { display: inline-flex; flex-direction: column; align-items: center; gap: 20px; }
+.suryoday svg { animation: sy-all 4.2s ease-in-out infinite; }
+.suryoday .sy-sun, .suryoday .sy-rays, .suryoday .sy-pole, .suryoday .sy-flag, .suryoday .sy-wave { transform-box: fill-box; }
+.suryoday .sy-sun  { animation: sy-sun 4.2s cubic-bezier(.2,.8,.2,1) infinite; }
+.suryoday .sy-pole { transform-origin: 50% 100%; animation: sy-pole 4.2s cubic-bezier(.2,.8,.2,1) infinite; }
+.suryoday .sy-flag { animation: sy-flag 4.2s cubic-bezier(.2,.8,.2,1) infinite; }
+.suryoday .sy-rays { transform-origin: 50% 100%; animation: sy-rays 4.2s cubic-bezier(.3,1.4,.5,1) infinite; }
+.suryoday .sy-wave { transform-origin: 0% 50%; animation: sy-wave 2.1s ease-in-out infinite; }
+
+/* play once and hold the finished logo (page transitions) */
+.suryoday--once svg { animation: none; }
+.suryoday--once .sy-sun, .suryoday--once .sy-pole, .suryoday--once .sy-flag, .suryoday--once .sy-rays {
+  animation-iteration-count: 1; animation-fill-mode: forwards; animation-duration: 2.6s;
+}
+
+.sy-label { font-family: 'Martel', serif; font-weight: 700; font-size: 20px; line-height: 1.5; }
+.sy-dots span { display: inline-block; animation: sy-dot 1.2s ease-in-out infinite; }
+.sy-dots span:nth-child(2) { animation-delay: .15s; }
+.sy-dots span:nth-child(3) { animation-delay: .3s; }
+
+@keyframes sy-all  { 0% { opacity: 0 } 5%, 90% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes sy-sun  { 0%, 4% { transform: translateY(28px) } 28%, 100% { transform: translateY(0) } }
+@keyframes sy-pole { 0%, 18% { transform: scaleY(0) } 38%, 100% { transform: scaleY(1) } }
+@keyframes sy-flag { 0%, 34% { transform: translateY(40px) } 62%, 100% { transform: translateY(0) } }
+@keyframes sy-rays { 0%, 58% { transform: scale(.6); opacity: 0 } 70%, 100% { transform: scale(1); opacity: 1 } }
+@keyframes sy-wave { 0%, 100% { transform: skewY(0) scaleX(1) } 50% { transform: skewY(2.5deg) scaleX(.96) } }
+@keyframes sy-dot  { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+
+@media (prefers-reduced-motion: reduce) {
+  .suryoday svg, .suryoday svg *, .sy-dots span { animation: none !important; }
+}

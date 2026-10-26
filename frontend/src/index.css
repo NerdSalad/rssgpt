@@ -297,15 +297,6 @@
 .sb-ld-pop { animation: sb-ld-pop .5s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: var(--d, 0s); }
 @keyframes sb-ld-pop { from { opacity: 0; transform: scale(.6); } }
 
-.sb-ld-flame { transform-box: fill-box; transform-origin: 50% 92%; animation: sb-ld-flicker 1.1s ease-in-out infinite; }
-@keyframes sb-ld-flicker {
-  0%, 100% { transform: scale(1, 1); }
-  33% { transform: scale(.94, 1.08) rotate(-3deg); }
-  66% { transform: scale(1.04, .95) rotate(2deg); }
-}
-.sb-ld-glow { transform-box: fill-box; transform-origin: center; animation: sb-ld-glow 1.6s ease-in-out infinite; }
-@keyframes sb-ld-glow { 50% { opacity: .65; transform: scale(1.1); } }
-
 .sb-ld-line { display: block; overflow: hidden; }
 [lang="hi"] .sb-ld-line { padding-top: .12em; }
 [lang="hi"] .sb-ld-headline { line-height: 1.15; }

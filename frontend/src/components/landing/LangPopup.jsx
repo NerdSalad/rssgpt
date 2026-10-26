@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { getToken } from '../../api'
 import { track } from '../../analytics'
 import { HAD_STORED_LANG, rememberLang } from '../../i18n'
-import { cx, Icons } from '../sb'
+import { cx, Icons, Wordmark } from '../sb'
 import { useLandingScroll } from './scroll'
 
 const OPEN_DELAY_MS = 600
@@ -125,9 +125,7 @@ export default function LangPopup() {
         <div className="flex items-center justify-between gap-4 bg-saffron px-7 py-5">
           <div className="flex flex-col gap-1">
             <span lang="hi" className="font-serif text-[26px] leading-[1.4] font-extrabold">जय श्री राम</span>
-            <span className="font-display text-[24px] leading-none font-bold">
-              RSS<span className="text-paper">·</span>GPT
-            </span>
+            <Wordmark size={24} tone="saffron" />
           </div>
           <button
             type="button"

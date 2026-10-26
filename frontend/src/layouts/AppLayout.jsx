@@ -148,7 +148,7 @@ export default function AppLayout() {
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-paper px-4 py-3 sm:px-10 sm:py-4">
         <div className="flex flex-1 basis-0 items-center">
-          <Wordmark to="/write" size="clamp(24px, 7vw, 28px)" />
+          <Wordmark to="/write" size="clamp(24px, 7vw, 28px)" compact />
         </div>
         <TopNav />
         <div className="flex flex-1 basis-0 items-center justify-end gap-2 sm:gap-3">
