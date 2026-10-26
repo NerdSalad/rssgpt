@@ -50,6 +50,18 @@ def test_voice_instruction_never_asks_for_quotes():
     assert voice_instruction("nobody") == ""
 
 
+def test_studied_voices_carry_their_style_guide():
+    from backend.rssgpt import voice_instruction
+
+    for slug in ("trivedi", "patra"):
+        text = voice_instruction(slug)
+        assert "Do not quote" in text
+        assert "SPEAKING STYLE" in text
+        assert "Never quote him" in text
+    # A voice without a guide stays one line.
+    assert "\n" not in voice_instruction("modi")
+
+
 def test_phone_numbers_are_stored_one_way():
     from backend.services.auth_service import normalize_phone
 

@@ -23,6 +23,17 @@ All three prompts share the same guardrails:
 - no invented quotes;
 - no unreported accusations against named people.
 
+## Leader voices (`voices/`)
+
+A post written in a leader's voice (`voice` in the USER PROFILE, from `rssgpt.VOICES`) gets one line asking for that speaking style. A voice with a file here, `voices/<slug>.txt`, also gets that file: a short style guide built from the leader's own speeches.
+
+- `trivedi.txt`: Dr. Sudhanshu Trivedi, "the scholar-debater" (Rajya Sabha speeches, press conferences).
+- `patra.txt`: Dr. Sambit Patra, "the press-conference prosecutor" (Lok Sabha speeches, BJP press conferences, debates).
+
+Each guide takes the technique only (structure, devices, register) and lists what is never imitated: slurs, traitor labels, communal or personal attacks, unsourced claims. Keep a guide short, because every line of prompt costs the generator reasoning tokens. The full research behind them, with transcript evidence, is in `design/voice-research/`.
+
+The opposition prompt's CRAFT section is the same research boiled down for every opposition post: the scholar's way for an "informative" tone, the prosecutor's way for "assertive".
+
 ## The payload the writer sees
 
 | Field | Where it comes from |

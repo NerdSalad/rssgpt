@@ -11,6 +11,8 @@ from here, so the switch is in one file.
 from __future__ import annotations
 
 import os
+from functools import lru_cache
+from pathlib import Path
 
 from backend.core.config import settings
 
@@ -123,12 +125,26 @@ def public_generation_meta(meta: dict | None) -> dict | None:
     return out
 
 
+# A voice with a studied style guide (prompts/voices/<slug>.txt, built from
+# the leader's own speeches) gets it in full; the others get the one line.
+_VOICE_GUIDES = Path(__file__).resolve().parent / "prompts" / "voices"
+
+
+@lru_cache(maxsize=None)
+def _voice_guide(slug: str) -> str:
+    path = _VOICE_GUIDES / f"{slug}.txt"
+    return path.read_text(encoding="utf-8").strip() if path.is_file() else ""
+
+
 def voice_instruction(slug: str | None) -> str:
     """Profile line for the chosen leader voice, or "" for none."""
-    who = VOICES.get((slug or "").strip().lower())
+    slug = (slug or "").strip().lower()
+    who = VOICES.get(slug)
     if not who:
         return ""
-    return (
+    line = (
         f"Write in the speaking style of {who}: their rhythm, vocabulary and way of "
         "framing an issue. Do not quote them or attribute any statement to them."
     )
+    guide = _voice_guide(slug)
+    return f"{line}\n\n{guide}" if guide else line

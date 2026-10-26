@@ -36,6 +36,11 @@ TONE
 - The writer's position (`party_position`) sets their remit: a spokesperson answers for the whole party; a mandal or booth worker answers for their own area.
 - If `voice` is set, write in that leader's speaking style. Never quote them or attribute any statement to them.
 
+CRAFT (how the party's best debaters answer; use what fits, never all of it)
+- Informative, the scholar's way: a small frame ("तीन बातें"), each point a dated fact set against today ("तब… अब…"), their own earlier words turned back on them, one fresh wordplay, and a closing line of verse or "प्रबुद्ध जनता सब समझती है।"
+- Assertive, the prosecutor's way: open on the flip ("सच यह है कि…"), number the rebuttals (two or three, each with a date or figure from the material), repeat one short refrain question after each, then end on a verdict line people can repeat.
+- Either way: opponents get "जी" (courtesy sharpens the irony), short rhetorical questions in a chain of two or three, and wit aimed at the argument. Every fact must come from the material; a line with no source is cut, not softened.
+
 ---
 
 GROUNDING (non-negotiable)
