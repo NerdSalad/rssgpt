@@ -6,7 +6,8 @@ import { HAD_STORED_LANG, rememberLang } from '../../i18n'
 import { cx, Icons, Wordmark } from '../sb'
 import { useLandingScroll } from './scroll'
 
-const OPEN_DELAY_MS = 600
+// After the arrival curtain has wiped away (about 1 s once `ready`).
+const OPEN_DELAY_MS = 1200
 const CLOSE_MS = 250
 // Shown at most once per page load, even if the landing page remounts.
 let shownThisLoad = false
@@ -22,8 +23,9 @@ const OPTIONS = [
  * is already in Hindi underneath; picking a card only sets the pending choice,
  * Continue applies it, and Close / Esc / the backdrop keep Hindi. Any of them
  * stores the choice, so it never shows again on this browser.
+ * `ready`: the landing arrival animation has finished.
  */
-export default function LangPopup() {
+export default function LangPopup({ ready = true }) {
   const { i18n } = useTranslation()
   const { pause, resume } = useLandingScroll()
   const [open, setOpen] = useState(false)
@@ -31,15 +33,17 @@ export default function LangPopup() {
   const [pending, setPending] = useState('hi')
   const dialogRef = useRef(null)
   const cardRefs = useRef([])
+  // Read at first render: the landing page ends the session right after.
+  const [hadSession] = useState(() => !!getToken())
 
   useEffect(() => {
-    if (HAD_STORED_LANG || shownThisLoad || getToken()) return
+    if (!ready || HAD_STORED_LANG || shownThisLoad || hadSession) return
     const id = setTimeout(() => {
       shownThisLoad = true
       setOpen(true)
     }, OPEN_DELAY_MS)
     return () => clearTimeout(id)
-  }, [])
+  }, [ready, hadSession])
 
   // While open: no page scroll, smooth scrolling paused, focus on the choice.
   useEffect(() => {

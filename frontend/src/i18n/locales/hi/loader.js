@@ -4,6 +4,7 @@ export default {
   signup: 'स्वागत है!',
   google: 'फिर से स्वागत!',
   page: 'एक पल…',
+  landing: 'नया सवेरा',
   s: {
     created: 'खाता बन गया',
     role: 'भूमिका सेव हुई: {{role}}',

@@ -198,3 +198,38 @@ test.describe('first-visit language pop-up', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 })
+
+test.describe('landing arrival', () => {
+  test('the sunrise curtain covers the first paint, then lifts', async ({ page }) => {
+    await setLang(page, 'hi')
+    await page.goto('/')
+    const curtain = page.locator('.sb-ld.is-intro')
+    await expect(curtain).toBeVisible()
+    await expect(curtain).toContainText('नया सवेरा')
+    await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 8000 })
+    await expect(page.locator('h1').first()).toBeVisible()
+    await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
+  })
+
+  test('a signed-in visitor is signed out and has to log in again', async ({ page }) => {
+    await setLang(page, 'hi')
+    let revoked = null
+    await page.route('**/api/v1/**', (route) => {
+      const url = route.request().url()
+      if (url.includes('/auth/logout')) revoked = route.request().postDataJSON()
+      const me = { id: 'u1', username: 'k', profile_complete: true, created_at: new Date().toISOString() }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(url.includes('/auth/me') ? me : {}) })
+    })
+    await page.goto('/login')
+    await page.evaluate(() => {
+      localStorage.setItem('rssgpt.token', 'a1')
+      localStorage.setItem('rssgpt.refresh', 'r1')
+    })
+    await page.goto('/')
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('rssgpt.token'))).toBeNull()
+    expect(await page.evaluate(() => localStorage.getItem('rssgpt.refresh'))).toBeNull()
+    await expect.poll(() => revoked).toEqual({ refresh_token: 'r1' })
+    await page.goto('/write')
+    await expect(page).toHaveURL(/\/login/)
+  })
+})

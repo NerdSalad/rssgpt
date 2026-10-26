@@ -288,6 +288,8 @@
   animation: sb-ld-in .55s cubic-bezier(.7, 0, .2, 1) both;
 }
 @keyframes sb-ld-in { from { clip-path: inset(100% 0 0 0); } }
+/* Arrival on the landing page: already closed at first paint, so the page never flashes. */
+.sb-ld.is-intro { animation: none; }
 .sb-ld.is-out { animation: sb-ld-out .75s cubic-bezier(.7, 0, .2, 1) .3s both; }
 @keyframes sb-ld-out { to { clip-path: inset(0 0 100% 0); } }
 .sb-ld.is-out .sb-ld-content,

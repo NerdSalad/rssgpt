@@ -20,6 +20,7 @@ export function AuthProvider({ children }) {
     }
     api.me()
       .then((u) => {
+        if (!api.getToken()) return // signed out meanwhile (landing arrival)
         // The language saved on the account wins over this browser's.
         if (u?.uiLang && u.uiLang !== i18n.language) i18n.changeLanguage(u.uiLang)
         setUser(u)
@@ -41,9 +42,10 @@ export function AuthProvider({ children }) {
     setLoggedOut(false)
     setUser(user)
   }, [])
-  const signOut = useCallback(() => {
+  /** `silent`: ended by arriving on the landing page, not by the logout button. */
+  const signOut = useCallback(({ silent = false } = {}) => {
     api.logout()
-    setLoggedOut(true)
+    if (!silent) setLoggedOut(true)
     setUser(null)
   }, [])
   const refresh = useCallback(async () => {

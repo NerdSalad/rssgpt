@@ -1,3 +1,7 @@
+import { useLayoutEffect, useState } from 'react'
+import * as api from '../api'
+import { useAuth } from '../auth/AuthContext.jsx'
+import { useLoader } from '../components/sb'
 import LandingLayout from '../layouts/LandingLayout.jsx'
 import Header from '../components/landing/Header.jsx'
 import Hero from '../components/landing/Hero.jsx'
@@ -13,8 +17,37 @@ import Closing from '../components/landing/Closing.jsx'
 import LangPopup from '../components/landing/LangPopup.jsx'
 import './landing.css'
 
-/** Landing page (§4.1). Sections in the plan's order; voices come second. */
+// One arrival animation per mount, even under StrictMode's double effects.
+let introRunning = false
+
+/**
+ * Landing page (§4.1). Sections in the plan's order; voices come second.
+ * Arriving here ends any session (the visitor logs in again from here), and
+ * the saffron curtain plays the sunrise before the page shows.
+ */
 export default function Landing() {
+  const { user, signOut } = useAuth()
+  const loader = useLoader()
+  const [introDone, setIntroDone] = useState(false)
+
+  // Layout effect: the curtain is up before the first paint.
+  useLayoutEffect(() => {
+    // The page is lazy-loaded, so /auth/me may already be in flight or done:
+    // a late answer is ignored once the token is gone (AuthContext).
+    if (api.getToken() || user) signOut({ silent: true })
+    if (introRunning) return
+    introRunning = true
+    loader
+      .run({ variant: 'landing' }, () => {})
+      .catch(() => {})
+      .finally(() => {
+        introRunning = false
+        setIntroDone(true)
+      })
+    // Once per arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
     <LandingLayout>
       {/* overflow-x: clip (not hidden) so the rotated bands can't widen the page
@@ -34,7 +67,7 @@ export default function Landing() {
         </main>
         <Closing />
       </div>
-      <LangPopup />
+      <LangPopup ready={introDone} />
     </LandingLayout>
   )
 }

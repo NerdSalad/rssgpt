@@ -14,7 +14,8 @@ import { cx, prefersReducedMotion } from './util'
  *   await loader.run({ variant: 'signup', role }, async () => { ...real work })
  *   navigate('/write')        // run() has resolved: the curtain lifts next
  *
- * Variants: 'signup' and 'google' (headline + three steps), 'page' (short).
+ * Variants: 'signup' and 'google' (headline + three steps), 'page' (short),
+ * 'landing' (arrival on the landing page: starts closed and plays the full sunrise).
  * `hold()` is the router's version: the curtain only appears if the next page
  * takes longer than 300 ms, and the returned function releases it.
  */
@@ -32,8 +33,8 @@ export class LoaderTimeout extends Error {
   }
 }
 
-const MIN_MS = { signup: 900, google: 900, page: 450 }
-const BAR_MS = { signup: 2000, google: 2000, page: 600 }
+const MIN_MS = { signup: 900, google: 900, page: 450, landing: 2400 }
+const BAR_MS = { signup: 2000, google: 2000, page: 600, landing: 2300 }
 const TIMEOUT_MS = 12000
 const STEP_AT_MS = [600, 1000, 1400]
 const CONTENT_OUT_MS = 300
@@ -163,19 +164,21 @@ function Curtain({ variant, role, runId, done, out }) {
   const ref = useRef(null)
   const reduced = prefersReducedMotion()
   const isPage = variant === 'page'
-  const steps = isPage
-    ? []
-    : variant === 'signup'
+  const steps =
+    variant === 'signup'
       ? [t('loader.s.created'), t('loader.s.role', { role }), t('loader.s.stories')]
-      : [t('loader.s.google'), t('loader.s.profile'), t('loader.s.stories')]
+      : variant === 'google'
+        ? [t('loader.s.google'), t('loader.s.profile'), t('loader.s.stories')]
+        : []
+  const noSteps = steps.length === 0
 
   // Steps arrive one by one; under reduced motion they are all there at once.
-  const [visible, setVisible] = useState(reduced || isPage ? steps.length : 0)
+  const [visible, setVisible] = useState(reduced || noSteps ? steps.length : 0)
   useEffect(() => {
-    if (reduced || isPage) return
+    if (reduced || noSteps) return
     const timers = STEP_AT_MS.map((ms, i) => setTimeout(() => setVisible(i + 1), ms))
     return () => timers.forEach(clearTimeout)
-  }, [runId, reduced, isPage])
+  }, [runId, reduced, noSteps])
 
   // Pause the flame and the band when the tab is hidden.
   const [hidden, setHidden] = useState(document.hidden)
@@ -205,7 +208,7 @@ function Curtain({ variant, role, runId, done, out }) {
     <div
       ref={ref}
       tabIndex={-1}
-      className={cx('sb-ld', out && 'is-out', hidden && 'is-paused')}
+      className={cx('sb-ld', variant === 'landing' && 'is-intro', out && 'is-out', hidden && 'is-paused')}
       style={{ '--bar': `${BAR_MS[variant]}ms` }}
     >
       <p role="status" aria-live="polite" className="sr-only-sb">
