@@ -22,7 +22,7 @@ browser ──▶ Vercel (rssgpt.in)                  the React app, built by Ve
 | API function | Lambda `rssgpt-api` + Function URL | same workflow; created on its first run |
 | Data (transcripts, corpora, graphs) | S3 `s3://<bucket>/rssgpt/data/` | you, with `aws s3 sync`. CI bakes it into the image. |
 | Secrets | the Lambda's environment variables | you, once, with `deploy/lambda_env.py` |
-| Frontend | Vercel project `rssgpt` | `.github/workflows/deploy-frontend.yml` on push to `main` |
+| Frontend | Vercel project `rssgpt` (rssgpt.vercel.app) | Vercel's GitHub integration, on every push to `main` |
 
 Everything below is run from `D:\Comdur\RSS_GPT` in **Git Bash**, with the AWS CLI logged in to AmbedkarGPT's account. Replace `ACCOUNT` with the AWS account id and `BUCKET` with AmbedkarGPT's bucket (`S3_BUCKET` in `backend/.env`).
 
@@ -132,6 +132,8 @@ curl -s -o /dev/null -w "%{http_code}\n" ${URL}docs     # 404 in production
 Now set the `LAMBDA_FUNCTION_URL` variable in GitHub (step 5).
 
 ## 7. Frontend on Vercel
+
+> **Live setup:** the project was imported from GitHub (`NerdSalad/rssgpt`, root `frontend`), so every push deploys. The API address and Google client id are in `frontend/.env.production` (public values, committed). A variable set in the Vercel dashboard overrides the file.
 
 1. **Create the project.** Vercel → Add New → Project → import the repo. Set **Root Directory** to `frontend`, framework **Vite**, build `npm run build`, output `dist`.
 2. **Set the environment variables** (Settings → Environment Variables, Production and Preview):

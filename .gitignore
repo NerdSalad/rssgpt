@@ -27,3 +27,6 @@ backend/data/semrag/
 
 # Lambda environment with secrets (deploy/lambda_env.py output)
 *.local.json
+
+# Production frontend config is public and committed.
+!frontend/.env.production
