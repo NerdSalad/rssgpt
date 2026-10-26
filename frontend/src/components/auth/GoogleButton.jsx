@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../api'
 import { Icons, cx } from '../sb'
+import { useLoader } from '../sb/TransitionLoader.jsx'
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 const GSI_SRC = 'https://accounts.google.com/gsi/client'
@@ -34,11 +35,21 @@ export default function GoogleButton({ mode = 'login', onSuccess, onError }) {
   const box = useRef(null)
   const [busy, setBusy] = useState(false)
   const [gsiFailed, setGsiFailed] = useState(false)
+  const loader = useLoader()
 
+  // The 'google' curtain goes up the moment Google hands back the credential,
+  // before any API call, so there is never a blank page.
   const finish = async (credential) => {
     setBusy(true)
     try {
-      onSuccess(await api.googleLogin({ credential }))
+      const res = await loader.run({ variant: 'google' }, async () => {
+        const r = await api.googleLogin({ credential })
+        // An existing account goes on to /write: warm its feed. A new one goes
+        // to sign-up step 3 (the caller routes it) behind the same curtain.
+        if (r?.user?.profileComplete) await api.getStories({ lang: i18n.language }).catch(() => null)
+        return r
+      })
+      onSuccess(res)
     } catch (err) {
       onError?.(err)
     } finally {

@@ -11,7 +11,7 @@ export function nativeScrollTo(target) {
   window.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }
 
-export const LandingScrollContext = createContext({ scrollTo: nativeScrollTo })
+export const LandingScrollContext = createContext({ scrollTo: nativeScrollTo, pause: () => {}, resume: () => {} })
 
 /** `scrollTo('#id')` that goes through Lenis when it's running. */
 export function useLandingScroll() {

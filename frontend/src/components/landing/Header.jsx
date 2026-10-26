@@ -77,7 +77,7 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <LangToggle />
+          <LangToggle id="site-lang-toggle" />
           {/* Wrapped: RollButton's own inline-flex would override `hidden`. */}
           <span className="hidden sm:contents">
             <RollButton to="/signup" size="sm">

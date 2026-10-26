@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense, useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { useLoader } from './components/sb/TransitionLoader.jsx'
 import { RequireAuth } from './auth/AuthContext.jsx'
 
 const Landing = lazy(() => import('./pages/Landing.jsx'))
@@ -16,9 +17,28 @@ const SbKit = import.meta.env.DEV ? lazy(() => import('./pages/SbKit.jsx')) : nu
 // Old RSS-GPT services that were removed. Inbound links land on the home page.
 const REMOVED = ['/radio', '/radio/*', '/chatbot', '/chatbot/*', '/chatboot', '/music', '/music/*', '/podcast', '/podcast/*', '/services', '/coming-soon']
 
+// The app's own pages, where a slow load shows the 'page' curtain. Landing,
+// log in and sign up keep their own entrance animations instead.
+const CURTAIN_ROUTES = ['/write', '/posts', '/settings']
+
+/** Suspense fallback: holds the curtain while an app page's code loads. */
+function RouteLoading() {
+  const loader = useLoader()
+  const { pathname } = useLocation()
+  const covered = CURTAIN_ROUTES.some((p) => pathname.startsWith(p))
+  useEffect(() => {
+    if (!covered || !loader) return
+    const release = loader.hold()
+    return () => {
+      release()
+    }
+  }, [covered, loader])
+  return null
+}
+
 export default function App() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<RouteLoading />}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />

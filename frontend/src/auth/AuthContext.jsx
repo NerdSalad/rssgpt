@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import * as api from '../api'
+import i18n from '../i18n'
 import { SIGNED_OUT_EVENT } from '../api/client'
 
 const AuthContext = createContext(null)
@@ -18,7 +19,11 @@ export function AuthProvider({ children }) {
       return
     }
     api.me()
-      .then(setUser)
+      .then((u) => {
+        // The language saved on the account wins over this browser's.
+        if (u?.uiLang && u.uiLang !== i18n.language) i18n.changeLanguage(u.uiLang)
+        setUser(u)
+      })
       .catch(() => api.logout())
       .finally(() => setReady(true))
   }, [])
@@ -32,6 +37,7 @@ export function AuthProvider({ children }) {
 
   /** Call with the result of verifyOtp / googleLogin. */
   const signIn = useCallback(({ user }) => {
+    if (user?.uiLang && user.uiLang !== i18n.language) i18n.changeLanguage(user.uiLang)
     setLoggedOut(false)
     setUser(user)
   }, [])

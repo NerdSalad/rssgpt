@@ -212,6 +212,16 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await page.getByLabel('City or district').selectOption('Ayodhya')
   await page.getByRole('button', { name: 'Create account' }).click()
 
+  // The 'signup' curtain names the role just picked, then lifts onto /write.
+  const curtain = page.locator('.sb-ld')
+  await expect(curtain).toBeVisible()
+  // The visible text (screen readers get the single status line instead).
+  await expect(curtain.locator('.sb-ld-headline')).toContainText('Welcome!')
+  await expect(curtain.locator('.sb-ld-content').getByText(/Role saved: Mandal/)).toBeVisible()
+  await expect(curtain.getByRole('status')).toContainText('Welcome!')
+  await page.screenshot({ path: `${SHOTS}/loader-signup.png` })
+  await expect(curtain).toHaveCount(0, { timeout: 10_000 })
+
   // /write keeps ?voice= and the profile was saved with the right fields.
   await expect(page).toHaveURL(/\/write\?voice=modi/)
   const patch = api.state.patches.at(-1)
@@ -482,4 +492,52 @@ test('log out from the account menu lands on the landing page', async ({ page })
   await expect(page).not.toHaveURL(/login/)
   await expect(page.locator('h1')).toBeVisible() // the landing hero
   expect(await page.evaluate(() => localStorage.getItem('rssgpt.token'))).toBeNull()
+})
+
+
+test('loader: an API failure lifts the curtain and shows the error', async ({ page }) => {
+  const api = fakeBackend()
+  api.state.user = {}
+  await setLang(page, 'en')
+  await page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1'))
+  await page.route('**/api/v1/**', async (route) => {
+    if (route.request().method() === 'PATCH' && route.request().url().includes('/auth/me')) {
+      return route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"boom"}' })
+    }
+    return api.handle(route)
+  })
+  await page.goto('/signup?step=3')
+  await page.getByRole('radio', { name: /Mandal/ }).first().click()
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByLabel('State').selectOption('Uttar Pradesh')
+  await page.getByLabel('City or district').selectOption('Ayodhya')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 10_000 })
+  await expect(page.getByRole('alert').first()).toBeVisible()
+  await expect(page).toHaveURL(/\/signup/)
+})
+
+test('loader: a hung request lifts after 12 s with a toast', async ({ page }) => {
+  test.setTimeout(40_000)
+  const api = fakeBackend()
+  api.state.user = {}
+  await setLang(page, 'en')
+  await page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1'))
+  await page.route('**/api/v1/**', async (route) => {
+    if (route.request().method() === 'PATCH' && route.request().url().includes('/auth/me')) return // never answers
+    return api.handle(route)
+  })
+  await page.goto('/signup?step=3')
+  await page.getByRole('radio', { name: /Mandal/ }).first().click()
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByLabel('State').selectOption('Uttar Pradesh')
+  await page.getByLabel('City or district').selectOption('Ayodhya')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.locator('.sb-ld')).toBeVisible()
+  await page.waitForTimeout(1800) // steps in, last one still working
+  await page.screenshot({ path: `${SHOTS}/loader-signup-working.png` })
+  await expect(page.getByText('This is taking longer than usual. Please try again.')).toBeVisible({ timeout: 16_000 })
+  await expect(page.locator('.sb-ld')).toHaveCount(0)
 })

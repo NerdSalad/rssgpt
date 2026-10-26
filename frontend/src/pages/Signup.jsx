@@ -10,7 +10,8 @@ import Step1Account from '../components/auth/Step1Account.jsx'
 import Step3Role from '../components/auth/Step3Role.jsx'
 import Step4Area from '../components/auth/Step4Area.jsx'
 import { LangToggle, ProgressSegments, prefersReducedMotion } from '../components/sb'
-import { LEVELS, PARTY } from '../data/partyRoles'
+import { useLoader } from '../components/sb/TransitionLoader.jsx'
+import { LEVELS, PARTY, roleLabel } from '../data/partyRoles'
 import './auth.css'
 
 const STORE_KEY = 'rssgpt.signup'
@@ -69,6 +70,7 @@ function writeDest(params) {
 export default function Signup() {
   const { t, i18n } = useTranslation()
   const { user, ready, signIn, setUser } = useAuth()
+  const loader = useLoader()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
 
@@ -156,16 +158,23 @@ export default function Signup() {
     setCreating(true)
     setCreateError('')
     try {
-      const u = await api.updateProfile({
-        party: PARTY.id,
-        level: form.level,
-        role: form.role,
-        morchaPost: form.level === 'morcha' ? form.morchaPost : undefined,
-        state: form.state,
-        city: form.city,
-        area: form.area.trim() || undefined,
-        dob: dob || undefined,
-        uiLang: i18n.language,
+      const morchaPost = form.level === 'morcha' ? form.morchaPost : undefined
+      const role = roleLabel(form.role, i18n.language, morchaPost)
+      // The 'signup' curtain covers creating the account and warming /write.
+      const u = await loader.run({ variant: 'signup', role }, async () => {
+        const saved = await api.updateProfile({
+          party: PARTY.id,
+          level: form.level,
+          role: form.role,
+          morchaPost,
+          state: form.state,
+          city: form.city,
+          area: form.area.trim() || undefined,
+          dob: dob || undefined,
+          uiLang: i18n.language,
+        })
+        await api.getStories({ lang: i18n.language }).catch(() => null)
+        return saved
       })
       done.current = true
       clearForm()

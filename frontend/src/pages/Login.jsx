@@ -8,14 +8,27 @@ import ContactForm from '../components/auth/ContactForm.jsx'
 import { authError, isValidEmail, isValidPhone } from '../components/auth/utils.js'
 import AuthError from '../components/auth/AuthError.jsx'
 import GoogleButton from '../components/auth/GoogleButton.jsx'
+import { useLoader } from '../components/sb/TransitionLoader.jsx'
 import OtpStep from '../components/auth/OtpStep.jsx'
 import { LangToggle, OrDivider, RollButton, Wordmark } from '../components/sb'
 import './auth.css'
 
 export default function Login() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user, ready, signIn } = useAuth()
+  const loader = useLoader()
   const navigate = useNavigate()
+
+  // A phone/email login goes into the app behind the short 'page' curtain.
+  const signInViaCurtain = async (res) => {
+    try {
+      await loader.run({ variant: 'page' }, async () => {
+        if (res?.user?.profileComplete) await api.getStories({ lang: i18n.language }).catch(() => null)
+      })
+    } finally {
+      signIn(res)
+    }
+  }
   const location = useLocation()
 
   const [view, setView] = useState('contact') // 'contact' | 'otp'
@@ -141,7 +154,7 @@ export default function Login() {
                 onMeta={setMeta}
                 purpose={purpose}
                 headingRef={headingRef}
-                onVerified={signIn}
+                onVerified={signInViaCurtain}
                 onChange={() => setView('contact')}
                 onBack={() => setView('contact')}
               />

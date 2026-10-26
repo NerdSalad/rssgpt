@@ -29,7 +29,10 @@ export default function LandingLayout({ children }) {
     else nativeScrollTo(target)
   }, [])
 
-  const value = useMemo(() => ({ scrollTo }), [scrollTo])
+  const pause = useCallback(() => lenisRef.current?.stop(), [])
+  const resume = useCallback(() => lenisRef.current?.start(), [])
+
+  const value = useMemo(() => ({ scrollTo, pause, resume }), [scrollTo, pause, resume])
 
   return <LandingScrollContext.Provider value={value}>{children}</LandingScrollContext.Provider>
 }

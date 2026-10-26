@@ -136,3 +136,65 @@ test('donate and join pages render', async ({ page }) => {
     expect(errors).toEqual([])
   }
 })
+
+
+test.describe('first-visit language pop-up', () => {
+  test('a new visitor gets it with Hindi preselected; English sticks after reload', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const dialog = page.getByRole('dialog', { name: /अपनी भाषा चुनें/ })
+    await expect(dialog).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
+    await expect(dialog.getByRole('radio', { name: /हिंदी/ })).toHaveAttribute('aria-checked', 'true')
+    await expect(dialog.getByRole('radio', { name: /हिंदी/ })).toBeFocused()
+    await page.screenshot({ path: `${SHOTS}/lang-popup-1440.png` })
+    // Picking a card doesn't switch the page yet; Continue does.
+    await page.keyboard.press('ArrowRight')
+    await expect(dialog.getByRole('radio', { name: /English/ })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
+    await dialog.getByRole('button', { name: 'Continue' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.locator('#site-lang-toggle button[aria-pressed="true"]')).toBeFocused()
+    await page.reload()
+    await page.waitForTimeout(1200)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  })
+
+  test('Esc keeps Hindi and never shows it again', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
+    expect(await page.evaluate(() => localStorage.getItem('rssgpt.lang'))).toBe('hi')
+    await page.reload()
+    await page.waitForTimeout(1200)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('phone width: full width, stacked cards, scrolls inside', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto('/')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    const box = await dialog.boundingBox()
+    expect(Math.round(box.width)).toBe(360 - 32)
+    const hi = await dialog.getByRole('radio', { name: /हिंदी/ }).boundingBox()
+    const en = await dialog.getByRole('radio', { name: /English/ }).boundingBox()
+    expect(en.y).toBeGreaterThan(hi.y + hi.height - 1) // stacked
+    await page.screenshot({ path: `${SHOTS}/lang-popup-360.png` })
+  })
+
+  test('a signed-in visitor never gets it', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1'))
+    const me = { id: 'u1', username: 'k', political_party: 'Bharatiya Janata Party', party_position: 'mandal_adhyaksh', state: 'UP', city: 'Ayodhya',
+      is_email_verified: false, is_phone_verified: true, auth_providers: ['phone'], created_at: new Date().toISOString(), profile_complete: true }
+    await page.route('**/api/v1/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(route.request().url().includes('/auth/me') ? me : []) }))
+    await page.goto('/')
+    await page.waitForTimeout(1200)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+})

@@ -25,8 +25,8 @@ function storedLang() {
   }
 }
 
-function applyLang(lng) {
-  document.documentElement.lang = lng
+/** Store the language choice (it is only stored once someone makes one). */
+export function rememberLang(lng) {
   try {
     localStorage.setItem(LANG_KEY, lng)
   } catch {
@@ -34,15 +34,32 @@ function applyLang(lng) {
   }
 }
 
+// Read before anything is written: a browser with no stored language is a
+// first visit, which is when the landing page asks (components/landing/LangPopup).
+const initialLang = storedLang()
+export const HAD_STORED_LANG = initialLang !== null
+
+function applyLang(lng) {
+  document.documentElement.lang = lng
+}
+
 i18n.use(initReactI18next).init({
   resources,
-  lng: storedLang() || 'hi', // Hindi is the default.
+  lng: initialLang || 'hi', // Hindi is the default.
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
   returnObjects: true,
 })
 
 applyLang(i18n.language)
-i18n.on('languageChanged', applyLang)
+// A change is a choice: remember it. i18next also announces the starting
+// language while it initialises; that one is not a choice, so it is skipped.
+let startup = true
+i18n.on('languageChanged', (lng) => {
+  applyLang(lng)
+  const isStartup = startup && lng === (initialLang || 'hi')
+  startup = false
+  if (!isStartup) rememberLang(lng)
+})
 
 export default i18n

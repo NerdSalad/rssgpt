@@ -239,6 +239,8 @@ export const todayKey = () => new Date().toISOString().slice(0, 10)
 
 // ─── Real backend ───────────────────────────────────────────────────────
 
+const storiesCache = new Map()
+
 const real = {
   getStory: async (id, lang = 'hi') => toStoryDetail(await request(`/news/${id}`), lang),
   async sendOtp({ channel, value, purpose }) {
@@ -267,7 +269,19 @@ const real = {
     const q = await request('/posts/daily-quota')
     return { remaining: q.daily_remaining, limit: q.daily_limit }
   },
-  async getStories({ category, issue, lang = 'hi' } = {}) {
+  getStories(query = {}) {
+    // The loader prefetches the feed before /write opens; /write then reuses it.
+    const key = query.lang || 'hi'
+    const hit = storiesCache.get(key)
+    if (hit && Date.now() - hit.at < 60_000 && !query.category && !query.issue) return hit.promise
+    const promise = real._getStories(query)
+    if (!query.category && !query.issue) {
+      storiesCache.set(key, { at: Date.now(), promise })
+      promise.catch(() => storiesCache.delete(key))
+    }
+    return promise
+  },
+  async _getStories({ category, issue, lang = 'hi' } = {}) {
     // The backend returns the last three days only (RSSGPT_NEWS_DAYS).
     const rows = await request('/news/', { query: { limit: 400, include_summary: true } })
     return rows

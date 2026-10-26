@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { cx } from './util'
 
 /** EN / हिं pill pair. Switches the UI language (remembered by i18n). */
-export default function LangToggle({ tone = 'light', className }) {
+export default function LangToggle({ tone = 'light', className, id }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const dark = tone === 'dark'
@@ -26,6 +26,7 @@ export default function LangToggle({ tone = 'light', className }) {
   }
   return (
     <div
+      id={id}
       role="group"
       aria-label={t('common.langLabel')}
       className={cx('inline-flex shrink-0 items-center gap-0.5 rounded-full border-[1.5px]', dark ? 'border-dark-text' : 'border-ink', className)}

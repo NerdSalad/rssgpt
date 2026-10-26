@@ -5,13 +5,16 @@ import './i18n'
 import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './auth/AuthContext.jsx'
+import { LoaderProvider } from './components/sb/TransitionLoader.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      <LoaderProvider>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </LoaderProvider>
     </BrowserRouter>
   </StrictMode>,
 )
