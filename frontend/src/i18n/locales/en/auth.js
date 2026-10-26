@@ -113,7 +113,6 @@ export default {
       required: 'Choose your state and city to continue.',
       profile: 'YOUR PROFILE',
       create: 'Create account',
-      fineTune: 'Fine-tune how your posts sound (optional)',
     },
   },
 }

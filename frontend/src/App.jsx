@@ -10,6 +10,7 @@ const AppLayout = lazy(() => import('./layouts/AppLayout.jsx'))
 const Write = lazy(() => import('./pages/Write.jsx'))
 const Posts = lazy(() => import('./pages/Posts.jsx'))
 const Settings = lazy(() => import('./pages/Settings.jsx'))
+const Welcome = lazy(() => import('./pages/Welcome.jsx'))
 const Donate = lazy(() => import('./pages/Donate.jsx'))
 const Join = lazy(() => import('./pages/Join.jsx'))
 const SbKit = import.meta.env.DEV ? lazy(() => import('./pages/SbKit.jsx')) : null
@@ -19,7 +20,7 @@ const REMOVED = ['/radio', '/radio/*', '/chatbot', '/chatbot/*', '/chatboot', '/
 
 // The app's own pages, where a slow load shows the 'page' curtain. Landing,
 // log in and sign up keep their own entrance animations instead.
-const CURTAIN_ROUTES = ['/write', '/posts', '/settings']
+const CURTAIN_ROUTES = ['/write', '/posts', '/settings', '/welcome']
 
 /** Suspense fallback: holds the curtain while an app page's code loads. */
 function RouteLoading() {
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/write" element={<Write />} />
           <Route path="/posts" element={<Posts />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/welcome" element={<Welcome />} />
         </Route>
         {SbKit && <Route path="/sb-kit" element={<SbKit />} />}
         {REMOVED.map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}

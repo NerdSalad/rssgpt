@@ -18,14 +18,13 @@ export default function Step4Area({ form, update, onBack, onCreate, busy, error,
   const cities = form.state ? STATES[form.state] || [] : []
   const months = t('auth.signup.s4.months')
 
-  // `then` is where to go once the account exists: /write, or Preferences.
-  const submit = (e, then = 'write') => {
+  const submit = (e) => {
     e.preventDefault()
     const dob = buildDob(form.dobD, form.dobM, form.dobY)
     setDobError(dob === null ? t('auth.signup.s4.dobInvalid') : '')
     setReqError(!form.state || !form.city ? t('auth.signup.s4.required') : '')
     if (dob === null || !form.state || !form.city) return
-    onCreate({ dob, then })
+    onCreate({ dob })
   }
 
   const place = [form.city, form.state].filter(Boolean).join(', ')
@@ -159,15 +158,6 @@ export default function Step4Area({ form, update, onBack, onCreate, busy, error,
         </RollButton>
       </div>
 
-      {/* Optional, never a step: creates the account, then opens Preferences. */}
-      <button
-        type="button"
-        disabled={busy}
-        onClick={(e) => submit(e, 'prefs')}
-        className="min-h-11 self-center text-[15px] font-semibold text-saffron-deep underline underline-offset-4 hover:text-ink disabled:opacity-50"
-      >
-        {t('auth.signup.s4.fineTune')}
-      </button>
     </form>
   )
 }

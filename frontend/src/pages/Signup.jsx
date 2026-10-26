@@ -154,7 +154,7 @@ export default function Signup() {
 
   const contactValue = form.method === 'phone' ? form.phone : form.email.trim()
 
-  const create = async ({ dob, then }) => {
+  const create = async ({ dob }) => {
     setCreating(true)
     setCreateError('')
     try {
@@ -179,7 +179,8 @@ export default function Signup() {
       done.current = true
       clearForm()
       setUser(u)
-      navigate(then === 'prefs' ? '/settings?tab=preferences' : writeDest(params), { replace: true })
+      // The preference questions come next, then /write.
+      navigate(`/welcome?next=${encodeURIComponent(writeDest(params))}`, { replace: true })
     } catch (err) {
       setCreateError(errorText(t, err))
       setCreating(false)

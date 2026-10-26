@@ -222,7 +222,12 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await page.screenshot({ path: `${SHOTS}/loader-signup.png` })
   await expect(curtain).toHaveCount(0, { timeout: 10_000 })
 
-  // /write keeps ?voice= and the profile was saved with the right fields.
+  // The preference questions come next, defaults chosen; saving goes on to
+  // /write, which keeps ?voice=.
+  await expect(page).toHaveURL(/\/welcome/)
+  await expect(page.getByRole('heading', { name: 'How should your posts sound?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Save and start writing' }).click()
+  expect(api.state.answerPuts.length).toBe(1)
   await expect(page).toHaveURL(/\/write\?voice=modi/)
   const patch = api.state.patches.at(-1)
   expect(patch).toMatchObject({ political_party: 'bjp', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya' })
@@ -431,7 +436,7 @@ test('/write: the voice comes from the role, and its answers change for one post
   expect(api.state.answerPuts).toHaveLength(0) // nothing saved
 })
 
-test('signup step 4 offers preferences without making them a step', async ({ page }) => {
+test('after creating the account the questionnaire comes next; no fine-tune link on sign-up', async ({ page }) => {
   const api = fakeBackend()
   api.state.user = {}
   await setLang(page, 'en')
@@ -443,9 +448,14 @@ test('signup step 4 offers preferences without making them a step', async ({ pag
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByLabel('State').selectOption('Uttar Pradesh')
   await page.getByLabel('City or district').selectOption('Ayodhya')
-  await page.getByRole('button', { name: 'Fine-tune how your posts sound (optional)' }).click()
-  await expect(page).toHaveURL(/\/settings\?tab=preferences/)
+  await expect(page.getByRole('button', { name: /Fine-tune/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page).toHaveURL(/\/welcome/, { timeout: 10_000 })
   await expect(page.getByRole('heading', { name: 'How you speak for the party' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Your role/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Save and start writing' }).click()
+  await expect(page).toHaveURL(/\/write$/)
+  expect(api.state.answerPuts.length).toBe(1)
 })
 
 

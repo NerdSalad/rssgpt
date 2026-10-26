@@ -54,6 +54,12 @@ export default {
     publishLimit: 'You have published all {{limit}} posts for today. You can still copy this draft.',
   },
 
+  welcome: {
+    eyebrow: 'ONE LAST THING',
+    title: 'How should your posts sound?',
+    sub: 'Your answers shape every post. The marked defaults are already chosen; change what you like, then save. You can change them any time in Settings.',
+    save: 'Save and start writing',
+  },
   prefs: {
     intro: 'These answers shape how every post sounds. Unanswered questions use the marked default.',
     partyTitle: 'How you speak for the party',
