@@ -299,22 +299,32 @@ test('phone layout: bottom tab bar and sticky write button, no overflow', async 
   expect(errors).toEqual([])
 })
 
-test('login: no account steers to sign-up with the number carried over', async ({ page }) => {
+test('login with a new number signs up and goes to the role step', async ({ page }) => {
   await setLang(page, 'en')
-  await page.route('**/api/v1/**', (route) =>
-    route.fulfill({
-      status: 404,
-      contentType: 'application/json',
-      body: JSON.stringify({ detail: { code: 'no_account', message: 'No account found.' } }),
-    }),
-  )
+  const api = fakeBackend()
+  api.state.user = null
+  const purposes = []
+  await page.route('**/api/v1/**', async (route) => {
+    const url = new URL(route.request().url())
+    const body = route.request().postDataJSON?.() ?? null
+    if (url.pathname.endsWith('/auth/otp/send')) {
+      purposes.push(body.purpose)
+      if (body.purpose === 'login_verify') {
+        return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ detail: { code: 'no_account', message: 'No account.' } }) })
+      }
+    }
+    if (url.pathname.endsWith('/auth/otp/verify')) purposes.push(`verify:${body.purpose}`)
+    return api.handle(route)
+  })
   await page.goto('/login')
   await page.getByLabel('Mobile number').fill('9876543210')
   await page.getByRole('button', { name: 'Send code' }).click()
-  await expect(page.getByText('No account with this number or email yet.')).toBeVisible()
-  await page.getByRole('link', { name: 'Create an account' }).first().click()
-  await expect(page).toHaveURL(/\/signup/)
-  await expect(page.getByLabel('Mobile number')).toHaveValue('9876543210')
+  // No dead end: the code is sent as a sign-up code instead.
+  await expect(page.getByLabel('Digit 1')).toBeVisible()
+  await page.getByLabel('Digit 1').fill('123456')
+  // A new account has no role yet, so it lands on the role step.
+  await expect(page).toHaveURL(/\/signup\?step=3/)
+  expect(purposes).toEqual(['login_verify', 'signup_verify', 'verify:signup_verify'])
 })
 
 test('signup: existing account steers to log in', async ({ page }) => {

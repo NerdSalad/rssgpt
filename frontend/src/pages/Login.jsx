@@ -25,6 +25,9 @@ export default function Login() {
   const [phone, setPhone] = useState(carried?.method === 'phone' ? carried.value : '')
   const [email, setEmail] = useState(carried?.method === 'email' ? carried.value : '')
   const [meta, setMeta] = useState(null)
+  // 'login', or 'signup' when the number/email has no account yet: logging in
+  // with a new one creates the account, and the role step follows.
+  const [purpose, setPurpose] = useState('login')
   const [busy, setBusy] = useState(false)
   const [fieldError, setFieldError] = useState('')
   const [error, setError] = useState(null)
@@ -56,7 +59,18 @@ export default function Login() {
     if (!valid) return
     setBusy(true)
     try {
-      const res = await api.sendOtp({ channel: method, value, purpose: 'login' })
+      let res
+      let used = 'login'
+      try {
+        res = await api.sendOtp({ channel: method, value, purpose: 'login' })
+      } catch (err) {
+        if (err?.code !== 'no_account') throw err
+        // No account yet: sign them up with the same code flow instead of
+        // sending them to start again on the sign-up page.
+        used = 'signup'
+        res = await api.sendOtp({ channel: method, value, purpose: 'signup' })
+      }
+      setPurpose(used)
       setMeta({ sentAt: Date.now(), resendAfter: res?.resendAfter ?? 30, delivery: res?.delivery })
       setView('otp')
     } catch (err) {
@@ -125,7 +139,7 @@ export default function Login() {
                 value={value}
                 meta={meta}
                 onMeta={setMeta}
-                purpose="login"
+                purpose={purpose}
                 headingRef={headingRef}
                 onVerified={signIn}
                 onChange={() => setView('contact')}
