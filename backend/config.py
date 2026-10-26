@@ -456,6 +456,7 @@ def get_settings() -> Settings:
     otp_expiry_minutes = int(os.getenv("OTP_EXPIRY_MINUTES", "10"))
     otp_max_attempts = int(os.getenv("OTP_MAX_ATTEMPTS", "5"))
     google_client_id = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    google_client_secret = (os.getenv("GOOGLE_CLIENT_SECRET") or "").strip()
     auth_debug_return_otp = (os.getenv("AUTH_DEBUG_RETURN_OTP", "false").lower() in {"1", "true", "yes", "on"})
     app_env = (os.getenv("APP_ENV") or "development").strip().lower() or "development"
     twofactor_api_key = (os.getenv("TWOFACTOR_API_KEY") or "").strip()
