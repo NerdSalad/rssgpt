@@ -147,6 +147,8 @@ Now set the `LAMBDA_FUNCTION_URL` variable in GitHub (step 5).
 
    Like AmbedkarGPT, deploys go through the CLI from GitHub Actions. That works on the Hobby plan with a private org repo.
 4. **Add the domain.** Settings → Domains → add `rssgpt.in` and `www.rssgpt.in`, then set the DNS records Vercel shows.
+
+   Then switch the share card to the domain: in `frontend/index.html`, change **both** `og:image` and `twitter:image` from `https://rssgpt.vercel.app/brand/og-image.png` to `https://rssgpt.in/brand/og-image.png`. After that deploy, open the [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/), enter `https://rssgpt.in` and press **Scrape Again**, otherwise WhatsApp and Facebook keep showing the old cached card.
 5. **Run the workflow:** Actions → Deploy Frontend → Run workflow.
 
 `frontend/vercel.json` sends every path to `index.html` (single-page app). The browser calls the Function URL directly, and CORS comes from step 6.

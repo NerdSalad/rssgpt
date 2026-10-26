@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { RollButton, Wordmark } from '../sb'
+import { Disclaimer, RollButton, Wordmark } from '../sb'
 import AnchorLink from './AnchorLink'
 
 /** Closing CTA and the footer, together on one ink section. */
@@ -36,7 +36,7 @@ export default function Closing() {
 
       <footer className="flex flex-col gap-8 border-t border-dark-line pt-8">
         <div className="flex flex-wrap justify-between gap-8">
-          <p className="bd m-0 max-w-[420px] text-[15px] text-dark-muted">{t('common.disclaimer')}</p>
+          <Disclaimer dark className="max-w-[460px]" />
           <nav aria-label={t('landing.nav.footer')} className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
             <AnchorLink id="how" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.how')}</AnchorLink>
             <AnchorLink id="try" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.try')}</AnchorLink>

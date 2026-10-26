@@ -118,7 +118,9 @@ export default function PostCard({
           <span className={cx('ml-auto font-mono text-[12px]', over ? 'text-critical' : 'text-muted')} aria-live="polite">
             {limit ? `${count} / ${limit}` : t('common.noLimit')}
           </span>
-          {/* Brand watermark: the outline "sutra" mark (logo kit). */}
+          {/* Brand watermark: the outline "sutra" mark (logo kit).
+              TODO(export): when post download/export is built, draw this mark into
+              the exported image itself (canvas), not as an overlay on top of it. */}
           <RssMark size={20} variant="sutra" color="#B8470C" decorative className="shrink-0 opacity-80" />
         </footer>
       )}

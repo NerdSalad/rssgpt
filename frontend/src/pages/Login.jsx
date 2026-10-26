@@ -10,7 +10,7 @@ import AuthError from '../components/auth/AuthError.jsx'
 import GoogleButton from '../components/auth/GoogleButton.jsx'
 import { useLoader } from '../components/sb/TransitionLoader.jsx'
 import OtpStep from '../components/auth/OtpStep.jsx'
-import { LangToggle, OrDivider, RollButton, Wordmark } from '../components/sb'
+import { Disclaimer, LangToggle, OrDivider, RollButton, Wordmark } from '../components/sb'
 import './auth.css'
 
 export default function Login() {
@@ -161,7 +161,7 @@ export default function Login() {
             )}
           </div>
 
-          <p className="m-0 text-[13px] leading-normal text-muted">{t('common.disclaimer')}</p>
+          <Disclaimer className="rounded-[14px] border border-line bg-paper-2 px-4 py-3" />
         </div>
       </main>
     </div>

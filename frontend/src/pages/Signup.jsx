@@ -9,7 +9,7 @@ import OtpStep from '../components/auth/OtpStep.jsx'
 import Step1Account from '../components/auth/Step1Account.jsx'
 import Step3Role from '../components/auth/Step3Role.jsx'
 import Step4Area from '../components/auth/Step4Area.jsx'
-import { LangToggle, ProgressSegments, prefersReducedMotion } from '../components/sb'
+import { Disclaimer, LangToggle, ProgressSegments, prefersReducedMotion } from '../components/sb'
 import { useLoader } from '../components/sb/TransitionLoader.jsx'
 import { LEVELS, PARTY, roleLabel } from '../data/partyRoles'
 import './auth.css'
@@ -254,7 +254,7 @@ export default function Signup() {
             {content}
           </div>
 
-          <p className="m-0 text-[13px] leading-normal text-muted">{t('common.disclaimer')}</p>
+          <Disclaimer className="rounded-[14px] border border-line bg-paper-2 px-4 py-3" />
         </div>
       </main>
     </div>

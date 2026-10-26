@@ -67,7 +67,7 @@
   position: absolute;
   left: 50%;
   top: 40px;
-  height: 600px;
+  height: calc(100% - 64px);
   width: auto;
   max-width: none;
   /* Centring uses `translate` so it doesn't fight the animated `transform`. */
@@ -83,8 +83,8 @@
 }
 
 @media (max-width: 767px) {
-  .lp-flag-panel { height: 420px; border-radius: 24px; }
-  .lp-flag { height: 340px; top: 20px; }
+  .lp-flag-panel { height: 460px; border-radius: 24px; }
+  .lp-flag { height: calc(100% - 36px); top: 20px; }
 }
 
 /* ───── Story rows (How it works, card 1) ───── */
@@ -171,11 +171,14 @@
 /* ───── Footer giant wordmark parallax (M13) ───── */
 
 @supports (animation-timeline: view()) {
+  /* Rises while entering and rests at 0 once fully in view: it sits at the page
+     bottom, so a later end point is never reached and it would cover the row below. */
   .lp-px {
     animation: lp-px linear both;
     animation-timeline: view();
+    animation-range: entry 0% entry 100%;
   }
-  @keyframes lp-px { from { transform: translateY(80px); } to { transform: translateY(-80px); } }
+  @keyframes lp-px { from { transform: translateY(80px); } to { transform: none; } }
 }
 
 /* ───── Reduced motion: static, final state ───── */

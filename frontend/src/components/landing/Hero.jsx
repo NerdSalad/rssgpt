@@ -4,17 +4,19 @@ import { useLandingScroll } from './scroll'
 
 function FlagPanel() {
   const { t } = useTranslation()
-  // Nothing is drawn over the flag itself (§1.7); the caption sits in a band below it.
+  // Nothing is drawn over the flag or its pole (§1.7): the caption is a solid strip below the flag area.
   return (
-    <div className="lp-flag-panel relative min-w-0 flex-[1_1_460px] overflow-hidden rounded-[36px] border border-[#E5D8C6]">
-      <img
-        src="/img/indian-flag.webp"
-        alt={t('landing.hero.flagAlt')}
-        className="lp-flag"
-        fetchPriority="high"
-        decoding="async"
-      />
-      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 bg-[linear-gradient(180deg,rgba(21,18,14,0)_0%,rgba(21,18,14,.78)_100%)] px-5 pt-10 pb-5 text-dark-text sm:px-7 sm:pb-[22px]">
+    <div className="lp-flag-panel flex min-w-0 flex-[1_1_460px] flex-col overflow-hidden rounded-[36px] border border-[#E5D8C6]">
+      <div className="relative min-h-0 flex-1">
+        <img
+          src="/img/indian-flag.webp"
+          alt={t('landing.hero.flagAlt')}
+          className="lp-flag"
+          fetchPriority="high"
+          decoding="async"
+        />
+      </div>
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-ink px-5 pt-4 pb-5 text-dark-text sm:px-7 sm:pt-5 sm:pb-[22px]">
         <div className="flex flex-col gap-0.5">
           {/* Brand greeting: Devanagari in both languages (§7). */}
           <span lang="hi" className="font-serif text-[26px] leading-[1.4] font-extrabold sm:text-[34px]">भारत माता की जय</span>

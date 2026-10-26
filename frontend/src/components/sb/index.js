@@ -1,4 +1,5 @@
 export { default as Wordmark } from './Wordmark'
+export { default as Disclaimer } from './Disclaimer'
 export { default as RollButton } from './RollButton'
 export { default as PillGroup, Pill } from './PillGroup'
 export { default as LangToggle } from './LangToggle'
