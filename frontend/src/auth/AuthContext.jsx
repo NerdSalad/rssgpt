@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import * as api from '../api'
 import i18n from '../i18n'
@@ -12,21 +12,27 @@ export function AuthProvider({ children }) {
   // True after the user logs out on purpose: guarded pages then send them to
   // the landing page, not to log in (an expired session still goes to log in).
   const [loggedOut, setLoggedOut] = useState(false)
+  // Bumped by every sign-in and sign-out. The startup /auth/me check belongs to
+  // the session it started with: once that is replaced (the landing page signs
+  // out, then the visitor logs in), its late answer must not touch the new one.
+  // On a cold backend it can take seconds, and log in waits for `ready`.
+  const session = useRef(0)
 
   useEffect(() => {
     if (!api.getToken()) {
       setReady(true)
       return
     }
+    const mine = session.current
     api.me()
       .then((u) => {
-        if (!api.getToken()) return // signed out meanwhile (landing arrival)
+        if (session.current !== mine) return
         // The language saved on the account wins over this browser's.
         if (u?.uiLang && u.uiLang !== i18n.language) i18n.changeLanguage(u.uiLang)
         setUser(u)
       })
-      .catch(() => api.logout())
-      .finally(() => setReady(true))
+      .catch(() => session.current === mine && api.logout())
+      .finally(() => session.current === mine && setReady(true))
   }, [])
 
   // A refresh that failed mid-session (see api/client.js) ends it here too.
@@ -38,15 +44,19 @@ export function AuthProvider({ children }) {
 
   /** Call with the result of verifyOtp / googleLogin. */
   const signIn = useCallback(({ user }) => {
+    session.current++
     if (user?.uiLang && user.uiLang !== i18n.language) i18n.changeLanguage(user.uiLang)
     setLoggedOut(false)
     setUser(user)
+    setReady(true)
   }, [])
   /** `silent`: ended by arriving on the landing page, not by the logout button. */
   const signOut = useCallback(({ silent = false } = {}) => {
+    session.current++
     api.logout()
     if (!silent) setLoggedOut(true)
     setUser(null)
+    setReady(true)
   }, [])
   const refresh = useCallback(async () => {
     const u = await api.me()

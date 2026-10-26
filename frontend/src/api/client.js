@@ -84,6 +84,8 @@ async function refreshSession() {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ refresh_token }),
     })
+    // Signed out or in again meanwhile: this answer is for a session that is gone.
+    if (getRefreshToken() !== refresh_token) return false
     if (!res.ok) {
       setToken(null)
       // The session is over: tell the app so it can return to log in.
@@ -118,8 +120,15 @@ export async function request(path, { method = 'GET', body, query, signal, auth 
     signal,
   })
 
-  if (res.status === 401 && token && retry && (await refreshSession())) {
-    return request(path, { method, body, query, signal, auth, retry: false })
+  if (res.status === 401 && token && retry) {
+    // A sign-in or sign-out replaced this token while the request was out:
+    // never refresh (or end) the new session over it; try once as it is now.
+    const current = getToken()
+    if (current !== token) {
+      if (current) return request(path, { method, body, query, signal, auth, retry: false })
+    } else if (await refreshSession()) {
+      return request(path, { method, body, query, signal, auth, retry: false })
+    }
   }
 
   const data = res.status === 204 ? null : await res.json().catch(() => null)

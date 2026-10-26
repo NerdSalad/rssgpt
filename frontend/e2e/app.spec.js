@@ -1,7 +1,7 @@
 // Signed-in flows against a fake backend (page.route), shaped like the real
 // FastAPI responses in backend/schemas. No request reaches the real API.
 import { expect, test } from '@playwright/test'
-import { expectHitTargets, expectNoHorizontalOverflow, SHOTS, setLang, watchConsole } from './helpers'
+import { expectHitTargets, expectNoHorizontalOverflow, SHOTS, setLang, watchConsole, closeLangPopup } from './helpers'
 
 const NOW = () => new Date().toISOString().replace('Z', '')
 
@@ -540,4 +540,44 @@ test('loader: a hung request lifts after 12 s with a toast', async ({ page }) =>
   await page.screenshot({ path: `${SHOTS}/loader-signup-working.png` })
   await expect(page.getByText('This is taking longer than usual. Please try again.')).toBeVisible({ timeout: 16_000 })
   await expect(page.locator('.sb-ld')).toHaveCount(0)
+})
+
+test('log in right after the landing page ends an old session: not held up by its late /auth/me', async ({ page }) => {
+  test.setTimeout(90000)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const api = fakeBackend()
+  api.state.user = { party_position: 'mandal_adhyaksh', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya' }
+  await setLang(page, 'en')
+  // The old session's check answers late (cold backend) and its token is expired.
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    if (req.url().includes('/auth/me') && req.headers().authorization === 'Bearer oldA') {
+      await new Promise((r) => setTimeout(r, 20000))
+      return route.fulfill({ status: 401, contentType: 'application/json', body: '{"detail":"expired"}' })
+    }
+    if (req.url().includes('/auth/refresh')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{"detail":"revoked"}' })
+    return api.handle(route)
+  })
+  await page.goto('/signup')
+  await page.evaluate(() => {
+    localStorage.setItem('rssgpt.token', 'oldA')
+    localStorage.setItem('rssgpt.refresh', 'oldR')
+  })
+  await page.goto('/')
+  await closeLangPopup(page)
+  // In-app navigation (no reload), straight on while the old check is still out.
+  await page.evaluate(() => {
+    history.pushState({}, '', '/login')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible()
+  await page.waitForTimeout(800)
+  await page.getByLabel('Mobile number').fill('9876543210')
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await page.getByLabel('Digit 1').fill('123456')
+  // Before the old check answers, and the new session survives its 401.
+  await expect(page).toHaveURL(/\/write/, { timeout: 6000 })
+  await page.waitForTimeout(16000)
+  await expect(page).toHaveURL(/\/write/)
+  expect(await page.evaluate(() => localStorage.getItem('rssgpt.token'))).toBe('a1')
 })
