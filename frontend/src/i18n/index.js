@@ -34,10 +34,7 @@ export function rememberLang(lng) {
   }
 }
 
-// Read before anything is written: a browser with no stored language is a
-// first visit, which is when the landing page asks (components/landing/LangPopup).
 const initialLang = storedLang()
-export const HAD_STORED_LANG = initialLang !== null
 
 function applyLang(lng) {
   document.documentElement.lang = lng

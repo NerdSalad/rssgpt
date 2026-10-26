@@ -1,6 +1,6 @@
 // Read-only pages against the real backend. No OTP is ever sent.
 import { expect, test } from '@playwright/test'
-import { blockRealOtp, expectHitTargets, expectNoHorizontalOverflow, SHOTS, setLang, watchConsole } from './helpers'
+import { blockRealOtp, closeLangPopup, expectHitTargets, expectNoHorizontalOverflow, SHOTS, setLang, watchConsole } from './helpers'
 
 const SIZES = [
   { name: 'phone', width: 390, height: 844 },
@@ -43,6 +43,7 @@ for (const lang of ['hi', 'en']) {
 test('landing language toggle switches every string', async ({ page }) => {
   await setLang(page, 'hi')
   await page.goto('/')
+  await closeLangPopup(page)
   await page.getByRole('button', { name: 'English' }).first().click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.locator('h1').first()).toContainText("The nation's cause")
@@ -51,6 +52,7 @@ test('landing language toggle switches every string', async ({ page }) => {
 test('FAQ accordion opens one item at a time', async ({ page }) => {
   await setLang(page, 'en')
   await page.goto('/')
+  await closeLangPopup(page)
   const faq = page.locator('#faq')
   const buttons = faq.locator('button[aria-expanded]')
   await buttons.nth(1).click()
@@ -138,8 +140,8 @@ test('donate and join pages render', async ({ page }) => {
 })
 
 
-test.describe('first-visit language pop-up', () => {
-  test('a new visitor gets it with Hindi preselected; English sticks after reload', async ({ page }) => {
+test.describe('language pop-up', () => {
+  test('a new visitor gets it with Hindi preselected; English sticks and is preselected next time', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     const dialog = page.getByRole('dialog', { name: /अपनी भाषा चुनें/ })
@@ -156,13 +158,15 @@ test.describe('first-visit language pop-up', () => {
     await expect(dialog).toHaveCount(0)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.locator('#site-lang-toggle button[aria-pressed="true"]')).toBeFocused()
+    // Every visit asks again, with the last choice preselected.
     await page.reload()
-    await page.waitForTimeout(1200)
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    const again = page.getByRole('dialog', { name: /अपनी भाषा चुनें/ })
+    await expect(again).toBeVisible({ timeout: 8000 })
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(again.getByRole('radio', { name: /English/ })).toHaveAttribute('aria-checked', 'true')
   })
 
-  test('Esc keeps Hindi and never shows it again', async ({ page }) => {
+  test('Esc keeps the current language; it opens again on the next visit', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
@@ -170,8 +174,7 @@ test.describe('first-visit language pop-up', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
     expect(await page.evaluate(() => localStorage.getItem('rssgpt.lang'))).toBe('hi')
     await page.reload()
-    await page.waitForTimeout(1200)
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 8000 })
   })
 
   test('phone width: full width, stacked cards, scrolls inside', async ({ page }) => {
@@ -187,15 +190,14 @@ test.describe('first-visit language pop-up', () => {
     await page.screenshot({ path: `${SHOTS}/lang-popup-360.png` })
   })
 
-  test('a signed-in visitor never gets it', async ({ page }) => {
+  test('a signed-in visitor gets it too (and is signed out)', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1'))
     const me = { id: 'u1', username: 'k', political_party: 'Bharatiya Janata Party', party_position: 'mandal_adhyaksh', state: 'UP', city: 'Ayodhya',
       is_email_verified: false, is_phone_verified: true, auth_providers: ['phone'], created_at: new Date().toISOString(), profile_complete: true }
     await page.route('**/api/v1/**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(route.request().url().includes('/auth/me') ? me : []) }))
     await page.goto('/')
-    await page.waitForTimeout(1200)
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 8000 })
   })
 })
 

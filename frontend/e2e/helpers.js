@@ -17,6 +17,14 @@ export async function setLang(page, lang) {
  * Collect console errors. Third-party noise that a test machine can't avoid
  * (Google's sign-in script, font CDN) is ignored; everything else fails.
  */
+/** The landing page asks for the language on every visit; close it (keeps the current one). */
+export async function closeLangPopup(page) {
+  const dialog = page.getByRole('dialog')
+  await dialog.waitFor({ timeout: 8000 })
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'detached' })
+}
+
 export function watchConsole(page) {
   const errors = []
   // "Failed to load resource" is the browser logging an HTTP status; tests

@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getToken } from '../../api'
 import { track } from '../../analytics'
-import { HAD_STORED_LANG, rememberLang } from '../../i18n'
+import { rememberLang } from '../../i18n'
 import { cx, Icons, Wordmark } from '../sb'
 import { useLandingScroll } from './scroll'
 
 // After the arrival curtain has wiped away (about 1 s once `ready`).
 const OPEN_DELAY_MS = 1200
 const CLOSE_MS = 250
-// Shown at most once per page load, even if the landing page remounts.
-let shownThisLoad = false
 
 const OPTIONS = [
   { code: 'hi', name: 'हिंदी', sample: 'राष्ट्र की बात, आपकी आवाज़ में।', recommended: true },
@@ -18,11 +15,11 @@ const OPTIONS = [
 ]
 
 /**
- * First-visit language pop-up (Addendum 2, part B). Only on the landing page,
- * only for a browser that never chose a language and isn't signed in. The page
- * is already in Hindi underneath; picking a card only sets the pending choice,
- * Continue applies it, and Close / Esc / the backdrop keep Hindi. Any of them
- * stores the choice, so it never shows again on this browser.
+ * Language pop-up (Addendum 2, part B), opened on every arrival on the landing
+ * page once the arrival curtain has lifted. The current language is
+ * preselected (Hindi for a new visitor); picking a card only sets the pending
+ * choice, Continue applies it, and Close / Esc / the backdrop keep the current
+ * language. The choice is stored, so the rest of the site uses it.
  * `ready`: the landing arrival animation has finished.
  */
 export default function LangPopup({ ready = true }) {
@@ -30,20 +27,14 @@ export default function LangPopup({ ready = true }) {
   const { pause, resume } = useLandingScroll()
   const [open, setOpen] = useState(false)
   const [closing, setClosing] = useState(false)
-  const [pending, setPending] = useState('hi')
+  const [pending, setPending] = useState(() => (i18n.language === 'en' ? 'en' : 'hi'))
   const dialogRef = useRef(null)
   const cardRefs = useRef([])
-  // Read at first render: the landing page ends the session right after.
-  const [hadSession] = useState(() => !!getToken())
-
   useEffect(() => {
-    if (!ready || HAD_STORED_LANG || shownThisLoad || hadSession) return
-    const id = setTimeout(() => {
-      shownThisLoad = true
-      setOpen(true)
-    }, OPEN_DELAY_MS)
+    if (!ready) return
+    const id = setTimeout(() => setOpen(true), OPEN_DELAY_MS)
     return () => clearTimeout(id)
-  }, [ready, hadSession])
+  }, [ready])
 
   // While open: no page scroll, smooth scrolling paused, focus on the choice.
   useEffect(() => {
