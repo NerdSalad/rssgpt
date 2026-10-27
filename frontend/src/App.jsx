@@ -13,6 +13,7 @@ const Settings = lazy(() => import('./pages/Settings.jsx'))
 const Welcome = lazy(() => import('./pages/Welcome.jsx'))
 const Donate = lazy(() => import('./pages/Donate.jsx'))
 const Join = lazy(() => import('./pages/Join.jsx'))
+const Contact = lazy(() => import('./pages/Contact.jsx'))
 const SbKit = import.meta.env.DEV ? lazy(() => import('./pages/SbKit.jsx')) : null
 
 // Old RSS-GPT services that were removed. Inbound links land on the home page.
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/donate" element={<Donate />} />
         <Route path="/join" element={<Join />} />
+        <Route path="/contact" element={<Contact />} />
         <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
           <Route path="/write" element={<Write />} />
           <Route path="/posts" element={<Posts />} />

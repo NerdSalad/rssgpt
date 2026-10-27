@@ -1,6 +1,6 @@
-from typing import Optional
+from typing import Literal, Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 
 class ContactMessageRequest(BaseModel):
@@ -18,6 +18,39 @@ class ContactMessageRequest(BaseModel):
 
 class ContactMessageResponse(BaseModel):
     message: str
+
+
+# ── RSS-GPT forms ───────────────────────────────────────────────────────────
+# One request shape for every public form: Contact, Join, Donate, and the
+# role-change request in Settings. `kind` names the form; the extra fields are
+# only filled by the forms that ask for them.
+
+ContactKind = Literal["contact", "join", "donate", "role_change"]
+
+
+class RssContactRequest(BaseModel):
+    kind: ContactKind = "contact"
+    name: str = Field(min_length=2, max_length=120)
+    # Many karyakartas reach us by phone first, so either one will do.
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = Field(default=None, pattern=r"^[6-9]\d{9}$")
+    state: Optional[str] = Field(default=None, max_length=80)
+    city: Optional[str] = Field(default=None, max_length=80)
+    # Join: how they want to help. Donate: an amount they have in mind.
+    help: Optional[str] = Field(default=None, max_length=120)
+    amount: Optional[str] = Field(default=None, max_length=40)
+    message: str = Field(default="", max_length=3000)
+    # Honeypot, as on ContactMessageRequest.
+    website: Optional[str] = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _reachable(self) -> "RssContactRequest":
+        if not self.email and not self.phone:
+            raise ValueError("Give an email address or a phone number.")
+        # The contact form is only a message; the others can be details alone.
+        if self.kind in ("contact", "role_change") and len(self.message.strip()) < 10:
+            raise ValueError("Write a message of at least 10 characters.")
+        return self
 
 
 # ── Corpus contributions ────────────────────────────────────────────────────

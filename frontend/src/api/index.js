@@ -328,6 +328,8 @@ const real = {
     const rows = await request('/profile/answers', { query: { user_id: userId, limit: 500 } })
     return Object.fromEntries(rows.map((r) => [r.question_id, r.answer]))
   },
+  // Contact, Join, Donate and the role-change request: emailed to the team.
+  sendContact: (body) => request('/contact', { method: 'POST', body }),
   saveAnswers: (userId, answers) =>
     request('/profile/answers', { method: 'PUT', body: { user_id: userId, answers, source: 'profile_update' } }),
   // Loads the retrieval stack ahead of a generate (see backend posts.warm).
@@ -359,6 +361,7 @@ const mockImpl = {
     throw new Error('not supported in mock')
   },
   warm: async () => null,
+  sendContact: async () => ({ message: 'ok' }),
   logout: async () => {},
 }
 
@@ -427,3 +430,7 @@ export const getPositionQuestions = (group) => impl.getPositionQuestions(group)
 export const getMyAnswers = (userId) => impl.getMyAnswers(userId)
 /** Saves a batch of answers {question_id: englishOption}. */
 export const saveAnswers = (userId, answers) => impl.saveAnswers(userId, answers)
+
+/** @param {{kind: 'contact'|'join'|'donate'|'role_change', name: string, email?: string, phone?: string,
+ *  state?: string, city?: string, help?: string, amount?: string, message?: string, website?: string}} body */
+export const sendContact = (body) => impl.sendContact(body)

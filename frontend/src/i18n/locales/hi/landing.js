@@ -143,9 +143,10 @@ export default {
     startFree: 'मुफ़्त में लिखना शुरू करें',
     questions: 'कोई सवाल?',
     // TODO(placeholder): contact email.
-    contactEmail: '[संपर्क ईमेल]',
+    contactEmail: 'हमें लिखें',
   },
   footer: {
+    contact: 'संपर्क',
     privacy: 'गोपनीयता',
     terms: 'नियम',
   },

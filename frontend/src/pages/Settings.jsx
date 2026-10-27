@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { STATES, STATE_NAMES } from '../data/indianStatesCities'
@@ -9,8 +9,8 @@ import PreferencesForm from '../components/app/PreferencesForm.jsx'
 import { cx, Field, Icons, PillGroup, RollButton, Select, TextInput } from '../components/sb'
 import './app.css'
 
-// TODO(owner): the support address for role changes. Don't invent one.
-const CONTACT_HREF = 'mailto:'
+// Role changes go through the team: the contact form, as a role-change request.
+const CONTACT_HREF = '/contact?kind=role_change'
 
 function splitDob(dob) {
   const [y = '', m = '', d = ''] = (dob || '').split('-')
@@ -43,7 +43,7 @@ function LockedRole({ user }) {
       </div>
       <p className="m-0 text-[14px] text-muted">
         {t('app.settings.lockedBody')}{' '}
-        <a href={CONTACT_HREF} className="font-semibold text-saffron-deep underline underline-offset-4">{t('app.settings.contact')}</a>
+        <Link to={CONTACT_HREF} className="font-semibold text-saffron-deep underline underline-offset-4">{t('app.settings.contact')}</Link>
       </p>
     </div>
   )

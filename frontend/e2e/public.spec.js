@@ -128,9 +128,9 @@ test('reduced motion: carousels become scrollable, copies hidden', async ({ page
   await expect(page.locator('.sb-lc-track').first()).toHaveCSS('animation-name', 'none')
 })
 
-test('donate and join pages render', async ({ page }) => {
+test('donate, join and contact pages render', async ({ page }) => {
   await setLang(page, 'en')
-  for (const path of ['/donate', '/join']) {
+  for (const path of ['/donate', '/join', '/contact']) {
     const errors = watchConsole(page)
     await page.goto(path)
     await expect(page.locator('h1')).toBeVisible()
@@ -233,5 +233,63 @@ test.describe('landing arrival', () => {
     await expect.poll(() => revoked).toEqual({ refresh_token: 'r1' })
     await page.goto('/write')
     await expect(page).toHaveURL(/\/login/)
+  })
+})
+
+test.describe('contact forms', () => {
+  test('join: the details go to the team in one request', async ({ page }) => {
+    await setLang(page, 'en')
+    let body = null
+    await page.route('**/api/v1/contact', (route) => {
+      body = route.request().postDataJSON()
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"ok"}' })
+    })
+    await page.goto('/join')
+    await page.getByLabel('Your name').fill('Ramesh Kumar')
+    await page.getByLabel('Mobile number').fill('9876543210')
+    await page.getByLabel('State').selectOption('Uttar Pradesh')
+    await page.getByLabel('City or district').selectOption('Ayodhya')
+    await page.getByLabel('How would you like to help?').selectOption({ label: 'Writing' })
+    await page.getByLabel(/A little about you/).fill('I write in Hindi.')
+    await page.getByRole('button', { name: 'Send my details' }).click()
+    await expect(page.getByRole('status').getByText('Thank you!')).toBeVisible()
+    expect(body).toMatchObject({ kind: 'join', name: 'Ramesh Kumar', phone: '9876543210', state: 'Uttar Pradesh', city: 'Ayodhya', help: 'Writing', message: 'I write in Hindi.' })
+    expect(body.website).toBeUndefined()
+  })
+
+  test('contact: needs a way to reply and a message; nothing is sent until then', async ({ page }) => {
+    await setLang(page, 'en')
+    let calls = 0
+    await page.route('**/api/v1/contact', (route) => {
+      calls++
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"ok"}' })
+    })
+    await page.goto('/contact')
+    await page.getByLabel('Your name').fill('Ramesh')
+    await page.getByRole('button', { name: 'Send message' }).click()
+    await expect(page.getByText('Give a mobile number or an email, so we can reply.')).toBeVisible()
+    await expect(page.getByText('Write a message of at least 10 characters.')).toBeVisible()
+    expect(calls).toBe(0)
+    await page.getByLabel('Email').fill('ramesh@example.com')
+    await page.getByLabel('Your message').fill('A question about my posts.')
+    await page.getByRole('button', { name: 'Send message' }).click()
+    await expect(page.getByText('Your message has reached the team. We will reply soon.')).toBeVisible()
+    expect(calls).toBe(1)
+  })
+
+  test('the landing footer and too many messages', async ({ page }) => {
+    await setLang(page, 'en')
+    await page.route('**/api/v1/contact', (route) => route.fulfill({ status: 429, contentType: 'application/json', body: '{"detail":"Too many messages."}' }))
+    await page.goto('/')
+    await closeLangPopup(page)
+    // Keyboard, not a pointer click: the smooth scroller can move the page under the pointer.
+    await page.locator('footer a[href="/contact"]').first().focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/contact$/)
+    await page.getByLabel('Your name').fill('Ramesh')
+    await page.getByLabel('Mobile number').fill('9876543210')
+    await page.getByLabel('Your message').fill('A question about my posts.')
+    await page.getByRole('button', { name: 'Send message' }).click()
+    await expect(page.getByText('Too many messages from here. Please try again in a few minutes.')).toBeVisible()
   })
 })

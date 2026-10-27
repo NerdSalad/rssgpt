@@ -22,7 +22,7 @@ from email.message import EmailMessage
 from fastapi import HTTPException, status
 
 from backend.core.config import settings
-from backend.schemas.contact import ContactMessageRequest
+from backend.schemas.contact import ContactMessageRequest, RssContactRequest
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +74,45 @@ def send_contact_message(payload: ContactMessageRequest) -> None:
         settings.contact_recipient_email,
         settings.smtp_host,
     )
+
+
+_RSS_SUBJECTS = {
+    "contact": "RSS-GPT contact",
+    "join": "RSS-GPT join request",
+    "donate": "RSS-GPT donation interest",
+    "role_change": "RSS-GPT role change request",
+}
+
+
+def _rss_body(payload: RssContactRequest, user_id: str | None) -> str:
+    rows = [
+        ("Form", payload.kind),
+        ("Name", payload.name),
+        ("Email", payload.email),
+        ("Phone", f"+91 {payload.phone}" if payload.phone else None),
+        ("State", payload.state),
+        ("City", payload.city),
+        ("Help with", payload.help),
+        ("Amount", payload.amount),
+        ("User id", user_id),
+    ]
+    lines = [f"{label + ':':<11}{value}" for label, value in rows if value]
+    if payload.message.strip():
+        lines += ["", payload.message.strip()]
+    lines += ["", "-- ", "Sent from the RSS-GPT website."]
+    return "\n".join(lines)
+
+
+def send_rss_contact(payload: RssContactRequest, user_id: str | None = None) -> None:
+    """Email one RSS-GPT form submission (contact, join, donate, role change)."""
+    if payload.website:
+        logger.info("[contact] honeypot filled, dropping %s submission", payload.kind)
+        return
+    who = payload.name if not payload.city else f"{payload.name}, {payload.city}"
+    # Reply-To is the visitor when they gave an email; otherwise replying would
+    # only reach our own sender account, so it stays the default.
+    deliver(f"{_RSS_SUBJECTS[payload.kind]}: {who}", _rss_body(payload, user_id), str(payload.email or settings.contact_from_email))
+    logger.info("[contact] %s submission delivered to %s", payload.kind, settings.contact_recipient_email)
 
 
 def deliver(subject: str, body: str, reply_to: str) -> None:

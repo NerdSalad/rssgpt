@@ -28,8 +28,7 @@ export default function Closing() {
           </RollButton>
           <span className="text-[15px] text-dark-muted">
             {k('questions')}{' '}
-            {/* TODO(placeholder): contact email — confirm which address to show. */}
-            <a href="mailto:" className="sb-ul inline-flex min-h-11 items-center text-dark-text">{k('contactEmail')}</a>
+            <Link to="/contact" className="sb-ul inline-flex min-h-11 items-center text-dark-text">{k('contactEmail')}</Link>
           </span>
         </div>
       </div>
@@ -41,6 +40,7 @@ export default function Closing() {
             <AnchorLink id="how" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.how')}</AnchorLink>
             <AnchorLink id="try" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.try')}</AnchorLink>
             <AnchorLink id="faq" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.faq')}</AnchorLink>
+            <Link to="/contact" className="sb-ul py-2.5 text-dark-text">{t('landing.footer.contact')}</Link>
             {/* TODO(placeholder): Privacy and Terms URLs. */}
             <a href="#" className="sb-ul py-2.5 text-dark-text">{t('landing.footer.privacy')}</a>
             <a href="#" className="sb-ul py-2.5 text-dark-text">{t('landing.footer.terms')}</a>

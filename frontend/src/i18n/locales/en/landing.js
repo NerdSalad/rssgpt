@@ -143,10 +143,10 @@ export default {
     freeNote: 'Free to start with [N] posts a day. No card needed. [Confirm the free plan]',
     startFree: 'Start writing, free',
     questions: 'Questions?',
-    // TODO(placeholder): contact email.
-    contactEmail: '[contact email]',
+    contactEmail: 'Write to us',
   },
   footer: {
+    contact: 'Contact',
     privacy: 'Privacy',
     terms: 'Terms',
   },

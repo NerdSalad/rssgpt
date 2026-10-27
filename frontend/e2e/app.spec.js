@@ -591,3 +591,23 @@ test('log in right after the landing page ends an old session: not held up by it
   await expect(page).toHaveURL(/\/write/)
   expect(await page.evaluate(() => localStorage.getItem('rssgpt.token'))).toBe('a1')
 })
+
+test('settings: "contact us to change" the role opens the role-change form, filled in', async ({ page }) => {
+  const api = fakeBackend()
+  await signedIn(page, api)
+  api.state.user.full_name = 'Ramesh Kumar'
+  let body = null
+  await page.route('**/api/v1/contact', (route) => {
+    body = route.request().postDataJSON()
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"ok"}' })
+  })
+  await page.goto('/settings')
+  await page.getByRole('link', { name: 'Contact us to change' }).click()
+  await expect(page).toHaveURL(/\/contact\?kind=role_change/)
+  await expect(page.getByLabel('Your name')).toHaveValue('Ramesh Kumar')
+  await expect(page.getByLabel('Mobile number')).toHaveValue('9876543210')
+  await page.getByLabel(/Your new role/).fill('Now Mandal Mahamantri, Ayodhya.')
+  await page.getByRole('button', { name: 'Send request' }).click()
+  await expect(page.getByText(/We will update your role/)).toBeVisible()
+  expect(body).toMatchObject({ kind: 'role_change', name: 'Ramesh Kumar', phone: '9876543210' })
+})
