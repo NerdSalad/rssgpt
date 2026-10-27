@@ -15,7 +15,8 @@ import { cx, prefersReducedMotion } from './util'
  *   navigate('/write')        // run() has resolved: the curtain lifts next
  *
  * Variants: 'signup' and 'google' (headline + three steps), 'page' (short),
- * 'landing' (arrival on the landing page: starts closed and plays the full sunrise).
+ * 'landing' (arrival on the landing page: starts closed, plays the full
+ * sunrise, and stays up behind the language pop-up until a language is chosen).
  * `hold()` is the router's version: the curtain only appears if the next page
  * takes longer than 300 ms, and the returned function releases it.
  */
@@ -83,8 +84,10 @@ export function LoaderProvider({ children }) {
       const variant = opts?.variant || 'page'
       begin({ ...opts, variant })
       let timer
+      // `timeout: false` when the task waits on the visitor (the landing
+      // page's language choice), not on the network.
       const timeout = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new LoaderTimeout()), TIMEOUT_MS)
+        if (opts?.timeout !== false) timer = setTimeout(() => reject(new LoaderTimeout()), TIMEOUT_MS)
       })
       try {
         const result = await Promise.race([Promise.resolve().then(task), timeout])

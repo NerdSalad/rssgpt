@@ -1,7 +1,7 @@
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { useLoader } from '../components/sb'
+import { prefersReducedMotion, useLoader } from '../components/sb'
 import LandingLayout from '../layouts/LandingLayout.jsx'
 import Header from '../components/landing/Header.jsx'
 import Hero from '../components/landing/Hero.jsx'
@@ -19,16 +19,29 @@ import './landing.css'
 
 // One arrival animation per mount, even under StrictMode's double effects.
 let introRunning = false
+// The sunrise plays in full before the language is asked (SuryodayLoader rise).
+const SUNRISE_MS = 2600
 
 /**
  * Landing page (§4.1). Sections in the plan's order; voices come second.
- * Arriving here ends any session (the visitor logs in again from here), and
- * the saffron curtain plays the sunrise before the page shows.
+ * Arriving here ends any session (the visitor logs in again from here). Then:
+ * the saffron curtain plays the sunrise, the language pop-up opens over it,
+ * and the curtain lifts onto the page only once a language is chosen.
  */
 export default function Landing() {
   const { user, signOut } = useAuth()
   const loader = useLoader()
-  const [introDone, setIntroDone] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const answered = useRef(null)
+  // Leaving mid-intro (the back button) must not leave the curtain up.
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+      answered.current?.()
+    }
+  }, [])
 
   // Layout effect: the curtain is up before the first paint.
   useLayoutEffect(() => {
@@ -38,11 +51,18 @@ export default function Landing() {
     if (introRunning) return
     introRunning = true
     loader
-      .run({ variant: 'landing' }, () => {})
+      .run({ variant: 'landing', timeout: false }, async () => {
+        await new Promise((r) => setTimeout(r, prefersReducedMotion() ? 600 : SUNRISE_MS))
+        if (!alive.current) return
+        await new Promise((resolve) => {
+          answered.current = resolve
+          setAsking(true)
+        })
+      })
       .catch(() => {})
       .finally(() => {
         introRunning = false
-        setIntroDone(true)
+        answered.current = null
       })
     // Once per arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,7 +87,13 @@ export default function Landing() {
         </main>
         <Closing />
       </div>
-      <LangPopup ready={introDone} />
+      <LangPopup
+        open={asking}
+        onDone={() => {
+          setAsking(false)
+          answered.current?.()
+        }}
+      />
     </LandingLayout>
   )
 }

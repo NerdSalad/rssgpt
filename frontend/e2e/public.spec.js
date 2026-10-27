@@ -157,7 +157,9 @@ test.describe('language pop-up', () => {
     await dialog.getByRole('button', { name: 'Continue' }).click()
     await expect(dialog).toHaveCount(0)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page.locator('#site-lang-toggle button[aria-pressed="true"]')).toBeFocused()
+    // The curtain lifts onto the page, already in English, and focus goes to its heading.
+    await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 5000 })
+    await expect(page.locator('h1').first()).toContainText("The nation's cause")
     // Every visit asks again, with the last choice preselected.
     await page.reload()
     const again = page.getByRole('dialog', { name: /अपनी भाषा चुनें/ })
@@ -202,13 +204,26 @@ test.describe('language pop-up', () => {
 })
 
 test.describe('landing arrival', () => {
-  test('the sunrise curtain covers the first paint, then lifts', async ({ page }) => {
+  test('curtain, then the language pop-up over it, then the page', async ({ page }) => {
     await setLang(page, 'hi')
     await page.goto('/')
     const curtain = page.locator('.sb-ld.is-intro')
     await expect(curtain).toBeVisible()
     await expect(curtain).toContainText('नया सवेरा')
-    await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 8000 })
+    // No pop-up while the sunrise plays.
+    await page.waitForTimeout(1500)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    // Then the pop-up opens with the curtain still up, and the page stays hidden.
+    const dialog = page.getByRole('dialog', { name: /अपनी भाषा चुनें/ })
+    await expect(dialog).toBeVisible({ timeout: 4000 })
+    await expect(curtain).toBeVisible()
+    await expect(page.locator('#root')).toHaveAttribute('inert', '')
+    // However long the choice takes, the curtain waits for it (no 12 s timeout).
+    await page.waitForTimeout(13000)
+    await expect(curtain).toBeVisible()
+    await expect(page.getByText('This is taking longer than usual.')).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'आगे बढ़ें' }).click()
+    await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 5000 })
     await expect(page.locator('h1').first()).toBeVisible()
     await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
   })

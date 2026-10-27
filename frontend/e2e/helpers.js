@@ -17,12 +17,14 @@ export async function setLang(page, lang) {
  * Collect console errors. Third-party noise that a test machine can't avoid
  * (Google's sign-in script, font CDN) is ignored; everything else fails.
  */
-/** The landing page asks for the language on every visit; close it (keeps the current one). */
+/** The landing page asks for the language on every visit, over the arrival
+ *  curtain; close it (keeps the current language) and wait for the page. */
 export async function closeLangPopup(page) {
   const dialog = page.getByRole('dialog')
   await dialog.waitFor({ timeout: 8000 })
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'detached' })
+  await page.locator('.sb-ld').waitFor({ state: 'detached', timeout: 5000 })
 }
 
 export function watchConsole(page) {

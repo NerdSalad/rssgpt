@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { track } from '../../analytics'
 import { rememberLang } from '../../i18n'
 import { cx, Icons, Wordmark } from '../sb'
 import { useLandingScroll } from './scroll'
 
-// After the arrival curtain has wiped away (about 1 s once `ready`).
-const OPEN_DELAY_MS = 1200
 const CLOSE_MS = 250
 
 const OPTIONS = [
@@ -15,26 +14,24 @@ const OPTIONS = [
 ]
 
 /**
- * Language pop-up (Addendum 2, part B), opened on every arrival on the landing
- * page once the arrival curtain has lifted. The current language is
- * preselected (Hindi for a new visitor); picking a card only sets the pending
- * choice, Continue applies it, and Close / Esc / the backdrop keep the current
- * language. The choice is stored, so the rest of the site uses it.
- * `ready`: the landing arrival animation has finished.
+ * Language pop-up (Addendum 2, part B), asked on every arrival on the landing
+ * page: it opens over the arrival curtain once the sunrise has played, and the
+ * page is shown only after it closes, already in the chosen language. The
+ * current language is preselected (Hindi for a new visitor); picking a card
+ * only sets the pending choice, Continue applies it, and Close / Esc / the
+ * backdrop keep the current language. The choice is stored, so the rest of
+ * the site uses it.
+ *
+ * Controlled by the landing page: `open`, and `onDone` once it has closed.
+ * Rendered into <body>, because the page under the curtain is inert.
  */
-export default function LangPopup({ ready = true }) {
+export default function LangPopup({ open, onDone }) {
   const { i18n } = useTranslation()
   const { pause, resume } = useLandingScroll()
-  const [open, setOpen] = useState(false)
   const [closing, setClosing] = useState(false)
   const [pending, setPending] = useState(() => (i18n.language === 'en' ? 'en' : 'hi'))
   const dialogRef = useRef(null)
   const cardRefs = useRef([])
-  useEffect(() => {
-    if (!ready) return
-    const id = setTimeout(() => setOpen(true), OPEN_DELAY_MS)
-    return () => clearTimeout(id)
-  }, [ready])
 
   // While open: no page scroll, smooth scrolling paused, focus on the choice.
   useEffect(() => {
@@ -58,15 +55,13 @@ export default function LangPopup({ ready = true }) {
       track('language_select', { language, source: 'first_visit_popup', method })
       if (language !== i18n.language) i18n.changeLanguage(language)
       setClosing(true)
+      // The curtain lifts next and puts focus on the page heading.
       setTimeout(() => {
-        setOpen(false)
         setClosing(false)
-        // Return focus to where the language lives, so it is learnt.
-        const toggle = document.getElementById('site-lang-toggle')
-        ;(toggle?.querySelector('[aria-pressed="true"]') || toggle?.querySelector('button'))?.focus()
+        onDone?.(language)
       }, CLOSE_MS)
     },
-    [closing, i18n],
+    [closing, i18n, onDone],
   )
 
   const dismiss = useCallback(() => close(i18n.language, 'dismiss'), [close, i18n.language])
@@ -104,9 +99,9 @@ export default function LangPopup({ ready = true }) {
 
   if (!open) return null
 
-  return (
+  return createPortal(
     <div
-      className={cx('sb-lp-backdrop fixed inset-0 z-[900] flex items-start justify-center overflow-y-auto bg-[rgba(21,18,14,.62)] px-4 pt-[clamp(48px,10vh,140px)] pb-4', closing && 'is-closing')}
+      className={cx('sb-lp-backdrop fixed inset-0 z-[1100] flex items-start justify-center overflow-y-auto bg-[rgba(21,18,14,.3)] px-4 pt-[clamp(48px,10vh,140px)] pb-4', closing && 'is-closing')}
       onMouseDown={(e) => e.target === e.currentTarget && dismiss()}
     >
       <div
@@ -193,6 +188,7 @@ export default function LangPopup({ ready = true }) {
           </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
