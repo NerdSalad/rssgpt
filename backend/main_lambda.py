@@ -23,10 +23,17 @@ Cold-start behaviour:
   hit the in-memory _RAG_CACHE with no overhead.
 """
 
+import faulthandler
 import logging
 import os
 
 from mangum import Mangum  # type: ignore[import-untyped]
+
+# A crash in native code (lxml, numpy) kills the process with no Python
+# traceback: Lambda only reports Runtime.ExitError. This prints every
+# thread's stack to stderr, which reaches CloudWatch, so the next one names
+# its cause.
+faulthandler.enable()
 
 # Re-export the FastAPI app from the shared main module
 from backend.main import app  # noqa: F401  (lifespan hooks included)

@@ -26,6 +26,7 @@ import logging
 import os
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -937,6 +938,13 @@ def search_urls(
 # the repeated warning buried the one line that mattered.
 _TRAFILATURA_WARNED = False
 
+# trafilatura parses every page with one module-level lxml parser
+# (trafilatura.utils.HTML_PARSER), and an lxml parser is not safe to use from
+# several threads at once. Research reads up to 4 claims x 5 pages in
+# parallel, and on Lambda the process died mid-read with Runtime.ExitError and
+# no Python traceback. Downloads stay parallel; only the parse takes turns.
+_EXTRACT_LOCK = threading.Lock()
+
 
 
 # Formats trafilatura cannot read. It is an HTML extractor, so a PDF is a
@@ -1002,12 +1010,13 @@ def _extract_one(result: SearchResult, timeout: float) -> Optional[str]:
         downloaded = trafilatura.fetch_url(result.url, config=_download_config(timeout))
         if not downloaded:
             return None
-        text = trafilatura.extract(
-            downloaded,
-            include_comments=False,
-            include_tables=True,
-            favor_precision=True,
-        )
+        with _EXTRACT_LOCK:
+            text = trafilatura.extract(
+                downloaded,
+                include_comments=False,
+                include_tables=True,
+                favor_precision=True,
+            )
     except Exception as exc:
         logger.debug("Extraction failed for %s: %s", result.url, exc)
         return None
