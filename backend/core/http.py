@@ -120,6 +120,12 @@ def register_http_layer(app: FastAPI) -> None:
         else:
             logger.warning("CORS_ORIGINS not set — defaulting to wildcard '*' (dev only)")
             origins = ["*"]
+    # The last middleware added runs outermost. CORS goes on last so it wraps
+    # the error catcher: the 500 it returns for a crash then carries the CORS
+    # headers, and the browser shows a server error instead of reporting that
+    # the server could not be reached.
+    app.middleware("http")(catch_http_exceptions)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
@@ -127,8 +133,6 @@ def register_http_layer(app: FastAPI) -> None:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-    app.middleware("http")(catch_http_exceptions)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_exc_handler(request: Request, exc: StarletteHTTPException):
