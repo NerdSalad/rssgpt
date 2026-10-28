@@ -1,20 +1,16 @@
 import { useTranslation } from 'react-i18next'
 import { Icons, LineReveal, RollButton, Wordmark } from '../sb'
+import DhwajScene from './DhwajScene'
 import { useLandingScroll } from './scroll'
 
 function FlagPanel() {
   const { t } = useTranslation()
-  // Nothing is drawn over the flag or its pole (§1.7): the caption is a solid strip below the flag area.
+  // The Bhagwa Dhwaj over the Ram Mandir at sunrise. Nothing is drawn over the
+  // flag (§1.7): the caption is a solid strip below the art.
   return (
     <div className="lp-flag-panel flex min-w-0 flex-[1_1_460px] flex-col overflow-hidden rounded-[36px] border border-[#E5D8C6]">
       <div className="relative min-h-0 flex-1">
-        <img
-          src="/img/indian-flag.webp"
-          alt={t('landing.hero.flagAlt')}
-          className="lp-flag"
-          fetchPriority="high"
-          decoding="async"
-        />
+        <DhwajScene label={t('landing.hero.flagAlt')} className="lp-flag" />
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4 bg-ink px-5 pt-4 pb-5 text-dark-text sm:px-7 sm:pt-5 sm:pb-[22px]">
         <div className="flex flex-col gap-0.5">

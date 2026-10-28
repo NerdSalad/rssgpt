@@ -22,7 +22,7 @@ export default {
     check1: 'Hindi and English',
     check2: '4 platforms',
     check3: 'Sources with every post',
-    flagAlt: 'The Indian national flag flying',
+    flagAlt: 'The saffron Bhagwa Dhwaj flying over the Ram Mandir at sunrise',
   },
   bands: {
     label: 'Values',
