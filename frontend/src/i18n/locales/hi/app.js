@@ -26,7 +26,7 @@ export default {
     voice: 'आवाज़',
     platform: 'प्लेटफ़ॉर्म',
     tone: 'अंदाज़',
-    tones: { informative: 'जानकारी भरा', inspiring: 'प्रेरक', assertive: 'दमदार', conversational: 'बातचीत वाला' },
+    tones: { informative: 'जानकारी भरा', inspiring: 'प्रेरक', assertive: 'आत्मविश्वासी', conversational: 'बातचीत वाला' },
     styleOf: 'किसकी शैली में लिखें',
     noVoice: 'मेरी अपनी आवाज़',
     options: 'अंदाज़, आवाज़ और भाषा',
