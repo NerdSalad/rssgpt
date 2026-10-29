@@ -69,7 +69,7 @@ export async function me() {
 export async function updateProfile(patch) {
   await wait(500)
   const user = { ...load(USER_KEY, {}), ...patch }
-  if (user.role && user.state) user.profileComplete = true
+  user.profileComplete = Boolean(user.role && user.state && user.name?.trim() && user.phone && user.email)
   save(USER_KEY, user)
   return user
 }

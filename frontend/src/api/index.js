@@ -39,6 +39,8 @@ function toUser(u) {
 function toProfilePatch(p) {
   const out = {
     full_name: p.name,
+    email: p.email,
+    phone: p.phone,
     political_party: p.party,
     party_level: p.level,
     party_position: p.role,
@@ -339,6 +341,8 @@ const real = {
     request('/profile/answers', { method: 'PUT', body: { user_id: userId, answers, source: 'profile_update' } }),
   // Loads the retrieval stack ahead of a generate (see backend posts.warm).
   warm: () => request('/posts/warm').catch(() => null),
+  // Starts a cold Lambda while the visitor is still typing (no auth needed).
+  wake: () => request('/health/live').catch(() => null),
   async logout() {
     const refresh_token = getRefreshToken()
     if (refresh_token) await request('/auth/logout', { method: 'POST', auth: false, body: { refresh_token } }).catch(() => {})
@@ -370,6 +374,7 @@ const mockImpl = {
     return { headline: '', text, tags: [], fullText: text, language }
   },
   warm: async () => null,
+  wake: async () => null,
   sendContact: async () => ({ message: 'ok' }),
   logout: async () => {},
 }
@@ -432,6 +437,7 @@ export const listPosts = (query) => impl.listPosts(query)
 export const updatePost = (id, patch) => impl.updatePost(id, patch)
 export const deletePost = (id) => impl.deletePost(id)
 export const warm = () => impl.warm()
+export const wake = () => impl.wake()
 
 /** The ten questions on how the user speaks for the party. @returns {Promise<Question[]>} */
 export const getPartyQuestions = () => impl.getPartyQuestions()

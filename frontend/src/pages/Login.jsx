@@ -16,6 +16,9 @@ import './auth.css'
 export default function Login() {
   const { t, i18n } = useTranslation()
   const { user, ready, signIn } = useAuth()
+  useEffect(() => {
+    api.wake()
+  }, [])
   const loader = useLoader()
   const navigate = useNavigate()
 

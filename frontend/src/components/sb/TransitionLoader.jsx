@@ -36,7 +36,9 @@ export class LoaderTimeout extends Error {
 
 const MIN_MS = { signup: 900, google: 900, page: 450, landing: 2400 }
 const BAR_MS = { signup: 2000, google: 2000, page: 600, landing: 2300 }
-const TIMEOUT_MS = 12000
+// Signing in can meet a cold server (Lambda start-up, then the auth call), so
+// those curtains wait longer before giving up.
+const TIMEOUT_MS = { signup: 30000, google: 30000, page: 12000, landing: 12000 }
 const STEP_AT_MS = [600, 1000, 1400]
 const CONTENT_OUT_MS = 300
 const WIPE_MS = 750
@@ -87,7 +89,7 @@ export function LoaderProvider({ children }) {
       // `timeout: false` when the task waits on the visitor (the landing
       // page's language choice), not on the network.
       const timeout = new Promise((_, reject) => {
-        if (opts?.timeout !== false) timer = setTimeout(() => reject(new LoaderTimeout()), TIMEOUT_MS)
+        if (opts?.timeout !== false) timer = setTimeout(() => reject(new LoaderTimeout()), TIMEOUT_MS[variant] || 12000)
       })
       try {
         const result = await Promise.race([Promise.resolve().then(task), timeout])

@@ -7,6 +7,7 @@ import { SignupPanel } from '../components/auth/AuthPanels.jsx'
 import { errorText } from '../components/auth/utils.js'
 import OtpStep from '../components/auth/OtpStep.jsx'
 import Step1Account from '../components/auth/Step1Account.jsx'
+import StepDetails from '../components/auth/StepDetails.jsx'
 import Step3Role from '../components/auth/Step3Role.jsx'
 import Step4Area from '../components/auth/Step4Area.jsx'
 import { Disclaimer, LangToggle, ProgressSegments, prefersReducedMotion } from '../components/sb'
@@ -67,9 +68,14 @@ function writeDest(params) {
   return s ? `/write?${s}` : '/write'
 }
 
+const hasDetails = (u) => Boolean(u?.name?.trim() && u?.phone && u?.email)
+
 export default function Signup() {
   const { t, i18n } = useTranslation()
   const { user, ready, signIn, setUser } = useAuth()
+  useEffect(() => {
+    api.wake()
+  }, [])
   const loader = useLoader()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -91,10 +97,14 @@ export default function Signup() {
 
   // Which step may be shown: steps 3–4 need a verified user, step 2 a sent code,
   // and a signed-in user with an unfinished profile always resumes at step 3.
-  const requested = Math.min(4, Math.max(1, Number(params.get('step')) || 1))
+  const requested = Math.min(5, Math.max(1, Number(params.get('step')) || 1))
   let step = requested
   if (ready) {
     if (user && step < 3) step = 3
+    // Step 3 asks for name, phone and email; an account that has all three skips it.
+    if (user && step === 3 && hasDetails(user)) step = 4
+    // And none goes past it without them.
+    if (user && step > 3 && !hasDetails(user)) step = 3
     else if (!user && step >= 3) step = 1
     else if (!user && step === 2 && !form.otpMeta) step = 1
   }
@@ -218,14 +228,16 @@ export default function Signup() {
         />
       )
     } else if (shown === 3) {
-      content = <Step3Role form={form} update={update} headingRef={headingRef} onContinue={() => goTo(4)} />
+      content = <StepDetails user={user} headingRef={headingRef} onSaved={(u) => setUser(u)} />
+    } else if (shown === 4) {
+      content = <Step3Role form={form} update={update} headingRef={headingRef} onContinue={() => goTo(5)} />
     } else {
       content = (
         <Step4Area
           form={form}
           update={update}
           headingRef={headingRef}
-          onBack={() => goTo(3)}
+          onBack={() => goTo(4)}
           onCreate={create}
           busy={creating}
           error={createError}
@@ -243,7 +255,7 @@ export default function Signup() {
           <div className="flex items-center justify-between gap-4">
             <div className="flex max-w-[240px] flex-1 flex-col gap-2">
               <span className="font-mono text-[13px] text-muted">{t('auth.signup.stepN', { n: step })}</span>
-              <ProgressSegments current={step} className="max-[900px]:hidden" label={t('auth.signup.stepN', { n: step })} />
+              <ProgressSegments count={5} current={step} className="max-[900px]:hidden" label={t('auth.signup.stepN', { n: step })} />
             </div>
             <LangToggle />
           </div>

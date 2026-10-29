@@ -38,8 +38,8 @@ function fakeBackend() {
     id: 'u1',
     username: 'user_76543210',
     full_name: state.user.full_name ?? null,
-    email: null,
-    phone: '+919876543210',
+    email: state.user.email ?? null,
+    phone: 'phone' in state.user ? state.user.phone : '+919876543210',
     political_party: 'Bharatiya Janata Party',
     party_position: state.user.party_position ?? '',
     state: state.user.state ?? null,
@@ -49,7 +49,11 @@ function fakeBackend() {
     morcha_post: state.user.morcha_post ?? null,
     area: state.user.area ?? null,
     ui_lang: state.user.ui_lang ?? null,
-    profile_complete: Boolean(state.user.party_position && state.user.state && state.user.city),
+    // As the backend: a role, a place, and a name, email and phone.
+    profile_complete: Boolean(
+      state.user.party_position && state.user.state && state.user.city &&
+      state.user.full_name?.trim() && state.user.email && ('phone' in state.user ? state.user.phone : true),
+    ),
     is_email_verified: false,
     is_phone_verified: true,
     auth_providers: ['phone'],
@@ -107,7 +111,7 @@ function fakeBackend() {
     if (path === '/auth/me' && method === 'GET') return state.user ? json(userPublic()) : json({ detail: 'no' }, 401)
     if (path === '/auth/me' && method === 'PATCH') {
       state.patches.push(body)
-      Object.assign(state.user, body)
+      Object.assign(state.user, body, body.phone ? { phone: `+91${body.phone}` } : {})
       return json(userPublic())
     }
     if (path === '/auth/logout') return json({ message: 'ok' })
@@ -203,14 +207,25 @@ test('signup → OTP → role → area → write → generate → refine → pos
   for (let i = 0; i < 6; i++) await page.keyboard.press('Backspace')
   await page.getByLabel('Digit 1').pressSequentially('123456')
 
-  // Step 3
-  await expect(page.getByRole('heading', { name: 'Party & role' })).toBeVisible()
+  // Step 3: a phone sign-up must give its name and email; nothing is skipped.
+  await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible()
   await expect(page).toHaveURL(/step=3/)
+  await expect(page.getByLabel('Mobile number')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByText('Enter your full name.')).toBeVisible()
+  await page.getByLabel('Full name').fill('Ramesh Kumar')
+  await page.getByLabel('Email').fill('ramesh@example.com')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  expect(api.state.patches.at(-1)).toMatchObject({ full_name: 'Ramesh Kumar', email: 'ramesh@example.com' })
+
+  // Step 4
+  await expect(page.getByRole('heading', { name: 'Party & role' })).toBeVisible()
+  await expect(page).toHaveURL(/step=4/)
   await page.getByRole('radio', { name: /Mandal/ }).first().click()
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Continue' }).click()
 
-  // Step 4
+  // Step 5
   await expect(page.getByRole('heading', { name: 'Where you serve' })).toBeVisible()
   await page.getByLabel('State').selectOption('Uttar Pradesh')
   await page.getByLabel('City or district').selectOption('Ayodhya')
@@ -299,7 +314,7 @@ test('phone layout: bottom tab bar and sticky write button, no overflow', async 
   await page.setViewportSize({ width: 390, height: 844 })
   await setLang(page, 'hi')
   const api = fakeBackend()
-  api.state.user = { party_position: 'karyakarta', party_level: 'booth', state: 'Uttar Pradesh', city: 'Ayodhya' }
+  api.state.user = { party_position: 'karyakarta', party_level: 'booth', state: 'Uttar Pradesh', city: 'Ayodhya', full_name: 'Ramesh Kumar', email: 'r@example.com' }
   await page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1'))
   await page.route('**/api/v1/**', api.handle)
   const errors = watchConsole(page)
@@ -372,7 +387,7 @@ test('signup: existing account steers to log in', async ({ page }) => {
 })
 
 function signedIn(page, api, lang = 'en') {
-  api.state.user = { party_position: 'mandal_adhyaksh', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya' }
+  api.state.user = { party_position: 'mandal_adhyaksh', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya', full_name: 'Ramesh Kumar', email: 'r@example.com' }
   return Promise.all([
     setLang(page, lang),
     page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1')),
@@ -448,11 +463,19 @@ test('/write: the voice comes from the role, and its answers change for one post
 
 test('after creating the account the questionnaire comes next; no fine-tune link on sign-up', async ({ page }) => {
   const api = fakeBackend()
-  api.state.user = {}
+  // Signed up with Google: an email and a name, no phone.
+  api.state.user = { email: 'g@example.com', full_name: 'Google Name', phone: null }
   await setLang(page, 'en')
   await page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1'))
   await page.route('**/api/v1/**', api.handle)
   await page.goto('/signup?step=3')
+  await expect(page.getByLabel('Full name')).toHaveValue('Google Name')
+  await expect(page.getByLabel('Email')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByText('Enter a 10-digit mobile number.')).toBeVisible()
+  await page.getByLabel('Mobile number').fill('9876500000')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  expect(api.state.patches.at(-1)).toMatchObject({ full_name: 'Google Name', phone: '9876500000' })
   await page.getByRole('radio', { name: /Mandal/ }).first().click()
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -517,7 +540,7 @@ test('log out from the account menu lands on the landing page', async ({ page })
 
 test('loader: an API failure lifts the curtain and shows the error', async ({ page }) => {
   const api = fakeBackend()
-  api.state.user = {}
+  api.state.user = { full_name: 'Ramesh Kumar', email: 'r@example.com' }
   await setLang(page, 'en')
   await page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1'))
   await page.route('**/api/v1/**', async (route) => {
@@ -538,10 +561,10 @@ test('loader: an API failure lifts the curtain and shows the error', async ({ pa
   await expect(page).toHaveURL(/\/signup/)
 })
 
-test('loader: a hung request lifts after 12 s with a toast', async ({ page }) => {
-  test.setTimeout(40_000)
+test('loader: a hung request lifts after 30 s with a toast', async ({ page }) => {
+  test.setTimeout(60_000)
   const api = fakeBackend()
-  api.state.user = {}
+  api.state.user = { full_name: 'Ramesh Kumar', email: 'r@example.com' }
   await setLang(page, 'en')
   await page.addInitScript(() => localStorage.setItem('rssgpt.token', 'a1'))
   await page.route('**/api/v1/**', async (route) => {
@@ -558,7 +581,7 @@ test('loader: a hung request lifts after 12 s with a toast', async ({ page }) =>
   await expect(page.locator('.sb-ld')).toBeVisible()
   await page.waitForTimeout(1800) // steps in, last one still working
   await page.screenshot({ path: `${SHOTS}/loader-signup-working.png` })
-  await expect(page.getByText('This is taking longer than usual. Please try again.')).toBeVisible({ timeout: 16_000 })
+  await expect(page.getByText('This is taking longer than usual. Please try again.')).toBeVisible({ timeout: 34_000 })
   await expect(page.locator('.sb-ld')).toHaveCount(0)
 })
 
@@ -566,7 +589,7 @@ test('log in right after the landing page ends an old session: not held up by it
   test.setTimeout(90000)
   await page.setViewportSize({ width: 1440, height: 1000 })
   const api = fakeBackend()
-  api.state.user = { party_position: 'mandal_adhyaksh', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya' }
+  api.state.user = { party_position: 'mandal_adhyaksh', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya', full_name: 'Ramesh Kumar', email: 'r@example.com' }
   await setLang(page, 'en')
   // The old session's check answers late (cold backend) and its token is expired.
   await page.route('**/api/v1/**', async (route) => {

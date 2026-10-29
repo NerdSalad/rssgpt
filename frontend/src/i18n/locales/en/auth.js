@@ -58,11 +58,12 @@ export default {
 
   signup: {
     stepsLabel: 'Sign-up steps',
-    stepN: 'Step {{n}} of 4',
-    steps: ['Account', 'Verify', 'Party & role', 'Where you serve'],
+    stepN: 'Step {{n}} of 5',
+    steps: ['Account', 'Verify', 'Your details', 'Party & role', 'Where you serve'],
     panels: [
       ['Join the', 'movement.'],
       ['Check', 'your phone.'],
+      ['Tell us', 'about you.'],
       ['Your role', 'in the party.'],
       ['Where', 'you serve.'],
     ],
@@ -77,6 +78,17 @@ export default {
       termsRequired: 'Please agree to the Terms and Privacy Policy to continue.',
       haveAcc: 'Already have an account?',
       logIn: 'Log in',
+    },
+
+    details: {
+      title: 'Your details',
+      sub: 'Your name, mobile and email, so the team can reach you. All three are needed.',
+      name: 'Full name',
+      namePh: 'e.g. Ramesh Kumar',
+      nameRequired: 'Enter your full name.',
+      phoneTaken: 'This number is already linked to another account. Log in with it instead, or use another number.',
+      emailTaken: 'This email is already linked to another account. Log in with it instead, or use another email.',
+      continue: 'Continue',
     },
 
     s3: {

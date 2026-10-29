@@ -89,7 +89,7 @@ export function SignupPanel({ step, method }) {
           lines={lines}
           className="m-0 text-[40px] min-[900px]:text-[clamp(64px,6.6vw,104px)]"
         />
-        {step === 3 && (
+        {step === 4 && (
           <p className="bd m-0 hidden max-w-[420px] text-[17px] text-dark-muted min-[900px]:block">{t('auth.signup.panelSub3')}</p>
         )}
         <StepRail
@@ -97,7 +97,7 @@ export function SignupPanel({ step, method }) {
           steps={t('auth.signup.steps')}
           current={step}
         />
-        <ProgressSegments current={step} tone="dark" className="min-[900px]:hidden" label={t('auth.signup.stepN', { n: step })} />
+        <ProgressSegments count={5} current={step} tone="dark" className="min-[900px]:hidden" label={t('auth.signup.stepN', { n: step })} />
       </div>
       <div className="mt-10 hidden min-[900px]:block">
         <Strip small />

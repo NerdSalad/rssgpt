@@ -1,3 +1,4 @@
+import re
 import jwt
 from fastapi import HTTPException, status
 
@@ -444,6 +445,12 @@ class AuthService:
             fields["email"] = email or None
         if phone is not None:
             phone = phone.strip()
+            if phone:
+                # Stored the way OTP sign-up stores it, so the duplicate check
+                # and a later phone log-in both find it.
+                if not re.fullmatch(r"(\+?91)?[6-9]\d{9}", re.sub(r"[\s-]", "", phone)):
+                    raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Enter a 10-digit Indian mobile number.")
+                phone = normalize_phone(phone)
             if phone and (existing := self.users_repo.find_by_phone(phone)) and str(existing["_id"]) != str(user["_id"]):
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Phone already exists.")
             fields["phone"] = phone or None
@@ -482,8 +489,11 @@ class AuthService:
             morcha_post=user.get("morcha_post"),
             area=user.get("area"),
             ui_lang=user.get("ui_lang"),
+            # Every account carries a name, an email and a phone, whichever one
+            # it signed up with: sign-up asks for the other two before the role.
             profile_complete=bool(
                 user.get("political_party") and user.get("party_position") and user.get("state") and user.get("city")
+                and str(user.get("full_name") or "").strip() and user.get("email") and user.get("phone")
             ),
             is_email_verified=bool(user.get("is_email_verified")),
             is_phone_verified=bool(user.get("is_phone_verified")),
