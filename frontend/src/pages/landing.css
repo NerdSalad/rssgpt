@@ -77,18 +77,20 @@
   .lp-flag { inset: 12px 8px 0; width: calc(100% - 16px); height: calc(100% - 12px); }
 }
 
-/* ───── Story rows (How it works, card 1) ───── */
+/* ───── Rows in the Why RSS-GPT cards ───── */
 
 .lp-story { transition: transform .45s cubic-bezier(.16, 1, .3, 1); }
 .lp-story:hover { transform: translateX(8px) !important; }
 
-/* ───── How it works: sticky stack (M9) ───── */
+/* ───── Why RSS-GPT: sticky stack (M9) ───── */
 
 @media (min-width: 768px) {
   .lp-stack-card { position: sticky; }
   .lp-stack-card:nth-child(1) { top: 100px; }
   .lp-stack-card:nth-child(2) { top: 124px; }
   .lp-stack-card:nth-child(3) { top: 148px; }
+  .lp-stack-card:nth-child(4) { top: 172px; }
+  .lp-stack-card:nth-child(5) { top: 196px; }
   @supports (animation-timeline: view()) {
     .lp-stack-card {
       animation: lp-stack linear both;

@@ -31,7 +31,6 @@ export const LEADER_GROUPS = [
     reverse: true,
     leaders: [
       { slug: 'modi', name: 'Narendra Modi', hi: 'नरेन्द्र मोदी', role: 'Prime Minister', roleHi: 'प्रधानमंत्री', years: '2014–', initials: 'NM', skin: 'cream' },
-      { slug: 'vajpayee', name: 'Atal Bihari Vajpayee', hi: 'अटल बिहारी वाजपेयी', role: 'Prime Minister', roleHi: 'प्रधानमंत्री', years: '1996, 1998–2004', initials: 'ABV', skin: 'ink' },
       { slug: 'shah', name: 'Amit Shah', hi: 'अमित शाह', role: 'Home Minister', roleHi: 'गृह मंत्री', years: '2019–', initials: 'AS', skin: 'saffron' },
       { slug: 'rajnath', name: 'Rajnath Singh', hi: 'राजनाथ सिंह', role: 'Defence Minister', roleHi: 'रक्षा मंत्री', years: '2019–', initials: 'RS', skin: 'cream' },
       { slug: 'gadkari', name: 'Nitin Gadkari', hi: 'नितिन गडकरी', role: 'Road Transport & Highways Minister', roleHi: 'सड़क परिवहन एवं राजमार्ग मंत्री', years: '2014–', initials: 'NG', skin: 'ink' },
