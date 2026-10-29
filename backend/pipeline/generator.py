@@ -460,6 +460,66 @@ def _platform_char_limit(profile: Dict[str, str]) -> Optional[int]:
     return limit if limit <= 5000 else None
 
 
+_SENTENCE_END = re.compile(r"[।.!?](?=\s|$)")
+
+
+def _trim_to_limit(text: str, limit: int) -> str:
+    """
+    Cut a post to `limit` characters without leaving half a sentence.
+
+    Hashtags go first, last tag first, since the post still reads without
+    them. Then the body is cut at the last sentence end that fits. Only a post
+    with no sentence end at all is cut at a word.
+    """
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    lines = text.split("\n")
+    while lines and len("\n".join(lines).strip()) > limit:
+        last = lines[-1].strip()
+        words = last.split()
+        if words and all(w.startswith("#") for w in words):
+            lines[-1] = " ".join(words[:-1])
+            if not lines[-1]:
+                lines.pop()
+            continue
+        break
+    text = "\n".join(lines).strip()
+    if len(text) <= limit:
+        return text
+    head = text[:limit]
+    ends = list(_SENTENCE_END.finditer(head))
+    if ends and ends[-1].end() > limit // 3:
+        return head[: ends[-1].end()].strip()
+    cut = head.rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return cut + "…" if len(cut) < limit else cut[: limit - 1] + "…"
+
+
+def fit_to_platform(text: str, platform: str, shorten=None) -> str:
+    """
+    Make a post fit what its platform accepts, so "Post to X" opens a tweet
+    that can be sent as it is.
+
+    The prompt asks for the limit, but a model does not count characters
+    reliably. `shorten(text, limit)` gets one try at a proper rewrite; whatever
+    it returns that is still over, and any failure, falls back to trimming.
+    """
+    limit = _platform_char_limit({"target_platform": platform})
+    if not limit or not text or len(text.strip()) <= limit:
+        return text
+    if shorten is not None:
+        try:
+            shorter = (shorten(text, limit) or "").strip()
+        except Exception as exc:  # noqa: BLE001
+            _log.warning("post shortening failed, trimming instead: %s", exc)
+            shorter = ""
+        if shorter and len(shorter) <= limit:
+            return shorter
+        if shorter:
+            text = shorter
+    return _trim_to_limit(text, limit)
+
+
 def generate_post(
     client: OpenAI,
     model: str,

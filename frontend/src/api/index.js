@@ -306,6 +306,11 @@ const real = {
   },
   // After a refine, switch which of the two versions is live.
   toggleVersion: async (postId) => toPost(await request(`/posts/${postId}/toggle-version`, { method: 'POST' })),
+  translatePost: async (postId, language) => {
+    const res = await request(`/posts/${postId}/translate`, { method: 'POST', body: { target_language: language } })
+    const { headline, body, tags } = splitContent(res.translated_content)
+    return { headline, text: body, tags, fullText: res.translated_content, language }
+  },
   async listPosts({ status, q } = {}) {
     const backendStatus = status === 'posted' ? 'published' : status === 'draft' ? 'draft' : undefined
     const rows = await request('/posts/', { query: { status: backendStatus, limit: 200 } })
@@ -359,6 +364,10 @@ const mockImpl = {
   updatePost: async (id, patch) => withDerived(await mock.updatePost(id, patch)),
   toggleVersion: async () => {
     throw new Error('not supported in mock')
+  },
+  translatePost: async (postId, language) => {
+    const text = language === 'en' ? '[Sample translation] The nation comes first.' : '[नमूना अनुवाद] राष्ट्र सर्वोपरि।'
+    return { headline: '', text, tags: [], fullText: text, language }
   },
   warm: async () => null,
   sendContact: async () => ({ message: 'ok' }),
@@ -415,6 +424,8 @@ export const getStory = (id, lang) => impl.getStory(id, lang)
 export const generatePost = (body) => impl.generatePost(body)
 export const refinePost = (body) => impl.refinePost(body)
 export const toggleVersion = (postId) => impl.toggleVersion(postId)
+/** @returns {Promise<{headline, text, tags, fullText, language}>} the post in the other language. */
+export const translatePost = (postId, language) => impl.translatePost(postId, language)
 
 /** @param {{status?: 'all'|'draft'|'posted', q?: string}} query */
 export const listPosts = (query) => impl.listPosts(query)

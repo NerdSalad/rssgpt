@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import * as api from '../../api'
 import { cx, Icons, PostCard, RollButton } from '../sb'
 import useCopy, { postText, shareUrl } from './useCopy'
 
@@ -41,9 +42,20 @@ export default function PreviewPanel({
   const [copied, copy] = useCopy()
   const [instruction, setInstruction] = useState('')
   const [gateMsg, setGateMsg] = useState('')
+  // The post in the other language, kept per post so switching back is free.
+  const [translations, setTranslations] = useState({})
+  const [showTranslated, setShowTranslated] = useState(null)
+  const [translating, setTranslating] = useState(false)
+  const [translateError, setTranslateError] = useState('')
 
-  const busy = generating || refining
-  const text = post ? postText(post) : ''
+  const target = post?.language === 'en' ? 'hi' : 'en'
+  const tKey = post ? `${post.id}:${post.fullText?.length}:${target}` : ''
+  const translated = translations[tKey]
+  const showing = Boolean(post && translated && showTranslated === tKey)
+  const shown = showing ? { ...post, ...translated } : post
+
+  const busy = generating || refining || translating
+  const text = shown ? postText(shown) : ''
   const posted = post?.status === 'posted'
   // One refinement per post, and none once it's out.
   const canRefine = post && !post.refined && !posted
@@ -64,6 +76,28 @@ export default function PreviewPanel({
     }
   }
 
+  const toggleTranslation = async () => {
+    setTranslateError('')
+    if (showing) {
+      setShowTranslated(null)
+      return
+    }
+    if (translated) {
+      setShowTranslated(tKey)
+      return
+    }
+    setTranslating(true)
+    try {
+      const res = await api.translatePost(post.id, target)
+      setTranslations((m) => ({ ...m, [tKey]: res }))
+      setShowTranslated(tKey)
+    } catch {
+      setTranslateError(t('app.write.translateFailed'))
+    } finally {
+      setTranslating(false)
+    }
+  }
+
   const submitRefine = (e) => {
     e.preventDefault()
     const v = instruction.trim()
@@ -74,9 +108,9 @@ export default function PreviewPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      {(error || gateMsg) && (
+      {(error || gateMsg || translateError) && (
         <p role="alert" className="m-0 rounded-2xl border-[1.5px] border-critical bg-card px-4 py-3 text-[15px] font-medium text-critical">
-          {error || gateMsg}
+          {error || gateMsg || translateError}
         </p>
       )}
       {notice && !error && (
@@ -84,17 +118,17 @@ export default function PreviewPanel({
       )}
 
       {busy ? (
-        <Skeleton label={t('app.write.generating')} />
+        <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
       ) : post ? (
         <div className="flex flex-col gap-2">
           <PostCard
             key={animateKey}
             animateKey={animateKey}
             platform={platform}
-            headline={post.headline}
-            text={post.text}
-            fullText={post.fullText}
-            tags={post.tags}
+            headline={shown.headline}
+            text={shown.text}
+            fullText={shown.fullText}
+            tags={shown.tags}
             sources={post.sources}
             name={name}
             className="border-[1.5px]! border-ink! shadow-[6px_6px_0_var(--color-ink)]"
@@ -125,6 +159,17 @@ export default function PreviewPanel({
             </button>
             <span className="sr-only-sb" aria-live="polite">{copied ? t('app.write.copied') : ''}</span>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleTranslation}
+            disabled={busy}
+            aria-pressed={showing}
+            className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border-[1.5px] border-ink px-4 text-[15px] font-semibold text-ink transition-colors duration-300 hover:bg-paper-2 disabled:opacity-50"
+          >
+            <Icons.Translate size={18} />
+            {showing ? t('app.write.showOriginal') : t(`app.write.translateTo.${target}`)}
+          </button>
 
           {posted ? (
             <p className="m-0 text-[14px] text-muted">{t('app.write.postedNote')}</p>

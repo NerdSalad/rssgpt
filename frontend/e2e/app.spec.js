@@ -149,6 +149,10 @@ function fakeBackend() {
       state.posts.unshift(p)
       return json({ post: postResponse(p), references: [], retrieval_snapshot_id: 'rs_1', retrieval_reused: false })
     }
+    const tr = path.match(/^\/posts\/(\w+)\/translate$/)
+    if (tr && method === 'POST') {
+      return json({ translated_content: 'A new chapter of seva at the Ram Mandir\n\nThe service centre is open.\n\n#JaiShreeRam', target_language: body.target_language })
+    }
     const refine = path.match(/^\/posts\/(\w+)\/regenerate$/)
     if (refine) {
       const p = state.posts.find((x) => x.id === refine[1])
@@ -259,6 +263,12 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await page.getByRole('button', { name: 'Send refinement' }).click()
   await expect(page.getByText('छोटा रूप')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Switch version' })).toBeVisible()
+
+  // Translate shows the post in English and back; copy and share follow what is shown.
+  await page.getByRole('button', { name: 'Translate to English' }).click()
+  await expect(page.getByText('The service centre is open.')).toBeVisible()
+  await page.getByRole('button', { name: 'Show original' }).click()
+  await expect(page.getByText('छोटा रूप')).toBeVisible()
 
   // Post to X marks it posted and the quota pill counts it.
   const popup = page.waitForEvent('popup')

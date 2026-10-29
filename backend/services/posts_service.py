@@ -33,7 +33,7 @@ from backend.schemas.posts import (
     RetrievedChunkReference,
 )
 from backend.pipeline_cli import _retrieval_cfg_from_settings, ensure_rag_stack
-from backend.pipeline.generator import generate_post
+from backend.pipeline.generator import fit_to_platform, generate_post
 from backend.pipeline.profiles import PROFILE_FIELDS, get_user_profiles
 from backend.pipeline.post_validation import ValidationReport, validate_post
 from backend.pipeline.retriever import retrieve_relevant_chunks
@@ -398,6 +398,7 @@ class PostsService:
             language=language,
             extra_context=extra_context,
         )
+        post_text = self._fit_platform(post_text, profile.get("target_platform"))
         self._trace_write(trace_dir, "14_post_final.txt", post_text)
         model_used = self._current_generation_model()
         snapshot_id = f"rs_{uuid4().hex}"
@@ -586,6 +587,7 @@ class PostsService:
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail="Post generation returned empty content. Please try again.",
             )
+        post_text = self._fit_platform(post_text, profile.get("target_platform"))
         model_used = self._current_generation_model()
 
         references = self._references_from_chunks(chunks)
@@ -696,6 +698,35 @@ class PostsService:
             streak_broken=streak["streak_broken"],
         )
 
+    def _fit_platform(self, text: str, platform: str | None) -> str:
+        """The post, rewritten or trimmed to fit its platform (X: 280 characters)."""
+        if not platform or not settings.deepseek_api_key:
+            return fit_to_platform(text, platform or "")
+
+        def shorten(post: str, limit: int) -> str:
+            client = OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
+            response = client.chat.completions.create(
+                model=settings.post_generation_model,
+                max_tokens=1200,
+                temperature=0.3,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            f"Shorten this social media post to at most {limit - 20} characters in total, "
+                            "counting line breaks and hashtags. Keep its language, its voice and its "
+                            "strongest point; drop the weaker points rather than cutting sentences off. "
+                            "Keep at most two hashtags. Never add a fact that is not already in it. "
+                            "Output ONLY the shortened post."
+                        ),
+                    },
+                    {"role": "user", "content": post},
+                ],
+            )
+            return response.choices[0].message.content or ""
+
+        return fit_to_platform(text, platform, shorten=shorten)
+
     def translate_post(self, *, post_id: str, current_user_id: str, target_language: str) -> PostTranslateResponse:
         self._ensure_object_id(post_id, "post_id")
         doc = self.repo.get_by_id(post_id)
@@ -753,6 +784,9 @@ class PostsService:
         translated = _strip_ai_tells(translated)
         if target_language != "en":
             translated = _danda_normalise(translated)
+        # English runs longer than Hindi: a tweet that fit can stop fitting.
+        platform = ((doc.get("generation_meta") or {}).get("profile_used") or {}).get("target_platform")
+        translated = self._fit_platform(translated, platform)
 
         # Persist for future requests
         self.repo.save_translation(post_id, target_language, translated)
