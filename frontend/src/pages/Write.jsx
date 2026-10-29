@@ -75,6 +75,8 @@ export default function Write() {
       next.delete('story')
       return next
     })
+    // The feed opens from its top, not at the scroll of the post just read.
+    window.scrollTo({ top: 0 })
   }, [setParams])
 
   const [platform, setPlatform] = useState(initialPlatform)

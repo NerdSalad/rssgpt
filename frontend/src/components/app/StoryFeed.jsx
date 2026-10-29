@@ -635,13 +635,21 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          aria-label={t('app.feed.filters')}
           aria-haspopup="dialog"
-          className="relative grid size-11 shrink-0 place-items-center rounded-full bg-ink text-paper"
+          className="relative inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-[15px] font-semibold text-paper"
         >
           <FilterIcon />
-          {anyFilter && <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#F07A1A] shadow-[0_0_6px_#F07A1A]" />}
+          {t('app.feed.filters')}
+          {anyFilter && <span aria-hidden="true" className="absolute top-1 right-1 size-2.5 rounded-full bg-[#F07A1A] shadow-[0_0_6px_#F07A1A]" />}
         </button>
+      </div>
+      {/* The date filter stays in view on phones; the rest is in the sheet. */}
+      <div role="radiogroup" aria-label={t('app.feed.when')} className="grid grid-cols-3 gap-2" onKeyDown={(e) => radioKeys(e, WHEN, when, pickWhen)}>
+        {WHEN.map((w) => (
+          <Chip key={w} on={when === w} onClick={() => pickWhen(w)} tabIndex={when === w ? 0 : -1}>
+            {w === 'week' ? t('app.feed.week') : t(`app.feed.${w}`)}
+          </Chip>
+        ))}
       </div>
       <Trending tags={trends} onPick={(tg) => { setQuery(tg); resetPage() }} compact />
       {headlines}
