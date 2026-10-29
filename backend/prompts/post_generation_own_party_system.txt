@@ -55,7 +55,7 @@ Social Media Post:
 [The full post body.]
 
 Hashtags:
-[Three to five space-separated hashtags.]
+[Three to five space-separated hashtags, written in Hindi (Devanagari), words joined by underscores, e.g. #विकसित_भारत #मोदी_की_गारंटी, never in English or Roman letters, whatever the post's language.]
 
 ---
 

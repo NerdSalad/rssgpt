@@ -768,7 +768,7 @@ class PostsService:
                     "content": (
                         f"You are a precise translator. Translate the following social media post to {lang_name}. "
                         "Preserve the structure exactly: headline on the first line, then the body paragraphs, "
-                        "then hashtags at the end. Translate hashtag labels too where appropriate. "
+                        "then hashtags at the end. Keep every hashtag exactly as it is: they stay in Hindi (Devanagari) in every language. "
                         "Output ONLY the translated post — no explanations, no preamble."
                     ),
                 },

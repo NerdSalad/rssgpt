@@ -29,6 +29,22 @@ export default function useCopy(ms = 1800) {
   return [copied, copy]
 }
 
+/**
+ * The post without hashtags, for Reddit, where they read as spam: the tags go,
+ * and an inline #जय_श्री_राम becomes "जय श्री राम".
+ */
+export function withoutHashtags(post) {
+  const strip = (s) =>
+    (s || '')
+      .split('\n')
+      .filter((line) => !(line.trim() && line.trim().split(/\s+/).every((w) => w.startsWith('#'))))
+      .join('\n')
+      .replace(/(^|\s)#([^\s#]+)/g, (_, pre, word) => pre + word.replace(/_/g, ' '))
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  return { ...post, tags: [], text: strip(post.text), fullText: post.fullText ? strip(post.fullText) : post.fullText }
+}
+
 /** The full text of a post as it should be pasted or shared. */
 export const postText = (post) =>
   post.fullText || [post.headline, post.text, post.tags?.join(' ')].filter(Boolean).join('\n\n')

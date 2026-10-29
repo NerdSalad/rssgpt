@@ -194,7 +194,7 @@ def _video_summaries_str(
 
 _LANGUAGE_INSTRUCTIONS: dict[str, str] = {
     "hi": "LANGUAGE REQUIREMENT: Write the entire Social Media Post (and hashtags if included) in Hindi (Devanagari script). Do NOT write in English or Hinglish — pure Hindi only. IMPORTANT: Keep the section labels (Headline:, Social Media Post:, Hashtags:) in English exactly as shown — do NOT translate them.\nPUNCTUATION: End every sentence in the post body with a danda (।), never a full stop. A full stop is correct only inside an abbreviation (डॉ., जे.पी.) or a decimal number. Headlines take no trailing danda. Keep कि/की and है/हैं agreement correct, and retain nuqta and chandrabindu where standard usage requires them.",
-    "en": "LANGUAGE REQUIREMENT: Write the entire Social Media Post (headline, body, and hashtags) in English. The source material may be in Hindi — synthesise ideas from it but express everything in English. Do NOT write in Hindi, Devanagari script, or Hinglish.",
+    "en": "LANGUAGE REQUIREMENT: Write the Social Media Post (headline and body) in English; the hashtags stay in Hindi (Devanagari), e.g. #विकसित_भारत. The source material may be in Hindi — synthesise ideas from it but express everything in English. Do NOT write in Hindi, Devanagari script, or Hinglish.",
 }
 
 

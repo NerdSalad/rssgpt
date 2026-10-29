@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../api'
 import { charCount, cx, Icons, PLATFORM_LIMITS, PostCard, RollButton } from '../sb'
-import useCopy, { postText, shareTarget } from './useCopy'
+import useCopy, { postText, shareTarget, withoutHashtags } from './useCopy'
 
 function Skeleton({ label }) {
   return (
@@ -52,7 +52,9 @@ export default function PreviewPanel({
   const tKey = post ? `${post.id}:${post.fullText?.length}:${target}` : ''
   const translated = translations[tKey]
   const showing = Boolean(post && translated && showTranslated === tKey)
-  const shown = showing ? { ...post, ...translated } : post
+  const viewed = showing ? { ...post, ...translated } : post
+  // Reddit takes no hashtags: picking it drops them from what is shown and sent.
+  const shown = viewed && platform === 'reddit' ? withoutHashtags(viewed) : viewed
 
   const busy = generating || refining || translating
   const text = shown ? postText(shown) : ''

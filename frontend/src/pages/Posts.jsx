@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import * as api from '../api'
 import { cx, Icons, PillGroup, RollButton } from '../components/sb'
 import Popover, { menuItemCls } from '../components/app/Popover.jsx'
-import useCopy, { postText, shareTarget } from '../components/app/useCopy.js'
+import useCopy, { postText, shareTarget, withoutHashtags } from '../components/app/useCopy.js'
 import { charCount, PLATFORM_LIMITS } from '../components/sb'
 import './app.css'
 
@@ -35,7 +35,8 @@ function PostItem({ post, lang, onChange, onDelete }) {
   const navigate = useNavigate()
   const [copied, copy] = useCopy()
   const [confirming, setConfirming] = useState(false)
-  const text = postText(post)
+  // Reddit takes no hashtags.
+  const text = postText(post.platform === 'reddit' ? withoutHashtags(post) : post)
   const limit = PLATFORM_LIMITS[post.platform]
   // Too long for the platform's composer (X fails to load): copy instead.
   const target = limit && charCount(text) > limit ? null : shareTarget(post.platform, text)
