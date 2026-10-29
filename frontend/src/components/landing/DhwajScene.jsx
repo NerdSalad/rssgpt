@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { useReducedMotion } from '../sb'
 
 // Two shapes of the same swallow-tailed flag; the cloth moves between them.
@@ -17,22 +18,26 @@ const FLAG_C =
  */
 export default function DhwajScene({ label, className }) {
   const reduced = useReducedMotion()
+  // Gradient ids per instance: the hero draws this twice (phone background,
+  // desktop panel), and a url(#id) resolves to the first match in the page,
+  // which is inside the hidden copy, so the visible flag and pole went blank.
+  const p = `dz${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const sweep = '0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1'
   return (
     <svg viewBox="0 0 600 700" preserveAspectRatio="xMidYMax meet" role="img" aria-label={label} className={className}>
       <defs>
-        <radialGradient id="dz-sun" cx="300" cy="640" r="300" gradientUnits="userSpaceOnUse">
+        <radialGradient id={`${p}-sun`} cx="300" cy="640" r="300" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#FFD58A" />
           <stop offset=".45" stopColor="#F9B266" stopOpacity=".75" />
           <stop offset="1" stopColor="#F9B266" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id="dz-cloth" x1="128" y1="0" x2="522" y2="0" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`${p}-cloth`} x1="128" y1="0" x2="522" y2="0" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#F28A2E" />
           <stop offset=".55" stopColor="#E8691E" />
           <stop offset="1" stopColor="#D2550F" />
         </linearGradient>
         {/* Soft folds that travel along the cloth. */}
-        <linearGradient id="dz-folds" x1="128" y1="0" x2="522" y2="0" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`${p}-folds`} x1="128" y1="0" x2="522" y2="0" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#000" stopOpacity="0" />
           <stop offset=".18" stopColor="#FFF" stopOpacity=".22" />
           <stop offset=".36" stopColor="#000" stopOpacity=".12" />
@@ -43,19 +48,19 @@ export default function DhwajScene({ label, className }) {
             <animateTransform attributeName="gradientTransform" type="translate" values="-40 0;40 0;-40 0" dur="5s" repeatCount="indefinite" />
           )}
         </linearGradient>
-        <linearGradient id="dz-pole" x1="0" y1="0" x2="1" y2="0">
+        <linearGradient id={`${p}-pole`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#8A5A1C" />
           <stop offset=".45" stopColor="#E9C46A" />
           <stop offset="1" stopColor="#7A4C14" />
         </linearGradient>
-        <linearGradient id="dz-gold" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={`${p}-gold`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#FBE08A" />
           <stop offset="1" stopColor="#C98B1E" />
         </linearGradient>
       </defs>
 
       {/* Rising sun behind the temple. */}
-      <circle cx="300" cy="640" r="300" fill="url(#dz-sun)" />
+      <circle cx="300" cy="640" r="300" fill={`url(#${p}-sun)`} />
       <circle cx="300" cy="640" r="150" fill="#FFC56E" opacity=".55" />
 
       {/* Ram Mandir, Nagara style: the tall central shikhara with its kalash and
@@ -119,18 +124,18 @@ export default function DhwajScene({ label, className }) {
       </g>
 
       {/* The pole, with its kalash finial. It stands in front of the temple's left wing. */}
-      <rect x="121" y="72" width="11" height="628" rx="5" fill="url(#dz-pole)" />
-      <path d="M126.5,38 C118,48 116,58 126.5,66 C137,58 135,48 126.5,38 Z" fill="url(#dz-gold)" />
-      <ellipse cx="126.5" cy="70" rx="11" ry="5" fill="url(#dz-gold)" />
+      <rect x="121" y="72" width="11" height="628" rx="5" fill={`url(#${p}-pole)`} />
+      <path d="M126.5,38 C118,48 116,58 126.5,66 C137,58 135,48 126.5,38 Z" fill={`url(#${p}-gold)`} />
+      <ellipse cx="126.5" cy="70" rx="11" ry="5" fill={`url(#${p}-gold)`} />
 
       {/* The Bhagwa Dhwaj. */}
       <g style={{ filter: 'drop-shadow(0 18px 22px rgba(91,36,8,.22))' }}>
-        <path d={FLAG_A} fill="url(#dz-cloth)">
+        <path d={FLAG_A} fill={`url(#${p}-cloth)`}>
           {!reduced && (
             <animate attributeName="d" values={`${FLAG_A};${FLAG_B};${FLAG_C};${FLAG_A}`} dur="5s" repeatCount="indefinite" calcMode="spline" keySplines={sweep} />
           )}
         </path>
-        <path d={FLAG_A} fill="url(#dz-folds)">
+        <path d={FLAG_A} fill={`url(#${p}-folds)`}>
           {!reduced && (
             <animate attributeName="d" values={`${FLAG_A};${FLAG_B};${FLAG_C};${FLAG_A}`} dur="5s" repeatCount="indefinite" calcMode="spline" keySplines={sweep} />
           )}
