@@ -8,6 +8,7 @@ import { cx, Icons } from '../sb'
 import useMediaQuery from './useMediaQuery.js'
 import WriteRail from './WriteRail.jsx'
 import { CAT, dayKey, PAGE_SIZE, radioKeys, TABS, WHEN } from './feedShared.jsx'
+import Greeting from './Greeting.jsx'
 
 export { PAGE_SIZE, TABS }
 
@@ -599,6 +600,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
     <section aria-labelledby="feed-h" className="flex flex-col gap-3.5 px-4 pt-3 pb-28">
       {h1}
       <div className="write-rail flex flex-col gap-3 rounded-[20px] p-3.5 text-paper">
+        <Greeting compact />
         <div className="flex items-center gap-2.5">
           <span className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-[linear-gradient(140deg,#F07A1A,#B8470C)]">
             <img src={PARTY.symbol} alt="" width="22" height="22" className="size-[22px] object-contain" />

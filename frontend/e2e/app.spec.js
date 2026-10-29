@@ -689,6 +689,9 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   await expect(page.getByRole('radio', { name: /Opposition news/ })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('radio', { name: /Opposition news/ })).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Opposition headlines' })).toBeVisible()
+  // The rail greets the user by name, with their post in the party.
+  await expect(page.getByText('Welcome, Ramesh')).toBeVisible()
+  await expect(page.getByText('Mandal Adhyaksh').first()).toBeVisible()
   // The quota sits in the rail on this page.
   await expect(page.getByRole('group', { name: '5 of 5 posts left to publish today' })).toBeVisible()
   // Phone: the first story is on screen without scrolling.

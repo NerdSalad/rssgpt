@@ -136,6 +136,8 @@ export default {
     next: 'Next',
     pageN: 'Page {{n}}',
     rail: 'Party, news and filters',
+    welcome: 'Welcome, {{name}}',
+    welcomeAnon: 'Welcome',
     pick: 'Choose news',
     head: { own: 'Party headlines', opposition: 'Opposition headlines', general: 'General headlines' },
     hint: 'Pick a story to write a post on it.',

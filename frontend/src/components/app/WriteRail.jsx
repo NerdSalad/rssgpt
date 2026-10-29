@@ -4,6 +4,7 @@ import { ISSUES } from '../../data/issues'
 import { PARTY } from '../../data/partyRoles'
 import { cx } from '../sb'
 import { CAT, CAT_ICONS, radioKeys, TABS, WHEN } from './feedShared.jsx'
+import Greeting from './Greeting.jsx'
 
 const C58 = 2 * Math.PI * 26
 
@@ -119,6 +120,8 @@ export default function WriteRail({ tab, onTab, counts, when, onWhen, issue, onI
           <span className="text-[14px] text-[#CFC4B4]">{t('app.feed.partyTag')}</span>
         </span>
       </div>
+
+      <Greeting />
 
       {/* Categories */}
       <div className="flex shrink-0 flex-col gap-2">
