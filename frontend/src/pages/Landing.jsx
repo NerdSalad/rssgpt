@@ -19,7 +19,8 @@ import './landing.css'
 
 // One arrival animation per mount, even under StrictMode's double effects.
 let introRunning = false
-// The sunrise plays in full before the language is asked (SuryodayLoader rise).
+// The curtain holds a moment (the diya lights, the headline rises) before the
+// language is asked.
 const SUNRISE_MS = 2600
 
 /**

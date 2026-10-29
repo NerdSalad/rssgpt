@@ -1,9 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import SuryodayLoader from '../brand/SuryodayLoader'
+import RssLogo from '../brand/RssLogo'
 import Marquee from './Marquee'
-import Wordmark from './Wordmark'
 import { cx, prefersReducedMotion } from './util'
 
 /**
@@ -155,6 +154,33 @@ export function LoaderProvider({ children }) {
   )
 }
 
+/**
+ * The diya (Addendum 3 B, drawn as in RssLoader.dc.html): an ink bowl and
+ * base, a saffron rim line, the wick, and a two-tone flame that flickers in
+ * a pulsing glow. The flag already appears everywhere else.
+ */
+function Diya({ size }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" focusable="false" className="overflow-visible">
+      <defs>
+        <radialGradient id="sb-ld-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="rgba(255,214,120,.85)" />
+          <stop offset="70%" stopColor="rgba(255,214,120,0)" />
+        </radialGradient>
+      </defs>
+      <circle className="sb-ld-glow" cx="50" cy="52" r="34" fill="url(#sb-ld-glow)" />
+      <g className="sb-ld-flame">
+        <path d="M50 14 C59 28 61 40 50 50 C39 40 41 28 50 14 Z" fill="#FFD27A" />
+        <path d="M50 26 C55 34 55 42 50 47 C45 42 45 34 50 26 Z" fill="#B8470C" />
+      </g>
+      <path d="M50 50 V56" stroke="#15120E" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M14 58 H86 Q82 80 50 82 Q18 80 14 58 Z" fill="#15120E" />
+      <path d="M20 62 Q50 70 80 62" fill="none" stroke="#E2611C" strokeWidth="2" opacity=".8" />
+      <path d="M36 82 H64 L60 90 H40 Z" fill="#15120E" />
+    </svg>
+  )
+}
+
 function Tick() {
   return (
     <svg className="sb-ld-tick" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -224,12 +250,11 @@ function Curtain({ variant, role, runId, done, out }) {
       <div className="sb-ld-content flex flex-1 items-center justify-center px-6 py-12" aria-hidden="true">
         <div className={cx('flex w-full max-w-5xl flex-col items-center gap-8 md:flex-row md:justify-center md:gap-14', isPage && 'md:gap-10')}>
           <div className="sb-ld-pop shrink-0" style={{ '--d': '.35s' }}>
-            {/* Plays the rise once (~2.6 s) and holds while the flag waves. */}
-            <SuryodayLoader size={isPage ? 120 : 220} color="#15120E" sunColor="#15120E" loop={false} />
+            <Diya size={isPage ? 170 : 220} />
           </div>
           <div className="flex min-w-0 flex-col items-center gap-5 text-center md:items-start md:text-left">
             <span className="sb-ld-pop" style={{ '--d': '.25s' }}>
-              <Wordmark size={30} tone="saffron" mark={false} />
+              <RssLogo size={30} tone="saffron" />
             </span>
             <h2 className="hd sb-ld-headline m-0 text-[clamp(52px,8.6vw,92px)] leading-[.95]">
               <span className="sb-ld-line">
