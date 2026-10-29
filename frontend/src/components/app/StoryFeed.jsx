@@ -99,7 +99,6 @@ function GridCard({ story, lead, written, onSelect, i }) {
             <TopicTag story={story} cat={cat} dark big />
             <span className="rounded-full bg-[#F5A524] px-3 py-1 text-[15px] leading-tight font-semibold text-ink">{t('app.feed.top')}</span>
             <span className="truncate text-[15px] text-[#CFC4B4]">{story.source}</span>
-            <span className="ml-auto shrink-0 font-mono text-[14px] text-[#CFC4B4]">{story.time}</span>
           </span>
           <span className="feed-hl line-clamp-3 pb-1 font-serif text-[26px] font-bold">{story.headline}</span>
           <span className="mt-auto flex items-center gap-3">
@@ -117,7 +116,6 @@ function GridCard({ story, lead, written, onSelect, i }) {
         <span className="flex items-center gap-2">
           <TopicTag story={story} cat={cat} big />
           <span className="truncate text-[15px] text-muted">{story.source}</span>
-          <span className="ml-auto shrink-0 font-mono text-[14px] text-muted">{story.time}</span>
         </span>
         <span className="feed-hl line-clamp-4 pb-1 font-serif text-[19px] font-bold">{story.headline}</span>
         <span className="mt-auto flex items-center gap-3">
@@ -137,7 +135,6 @@ function ListRow({ story, written, onSelect, i }) {
       <span className="flex w-[120px] shrink-0"><TopicTag story={story} cat={cat} big className="max-w-full text-center" /></span>
       <span className="feed-hl min-w-0 flex-1 truncate py-2 font-serif text-[18px] font-bold">{story.headline}</span>
       {written && <Written big />}
-      <span className="shrink-0 font-mono text-[14px] text-muted">{story.time}</span>
       <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
     </li>
   )
@@ -157,7 +154,6 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
         <span className="flex items-center gap-2">
           <TopicTag story={story} cat={cat} dark />
           <span className="rounded-full bg-[#F5A524] px-2.5 py-0.5 text-[12px] font-semibold text-ink">{t('app.feed.top')}</span>
-          <span className="ml-auto shrink-0 font-mono text-[12px] text-[#CFC4B4]">{story.time}</span>
         </span>
         <span className="feed-hl line-clamp-3 font-serif text-[18px] font-bold">{story.headline}</span>
         <span className="flex items-center gap-3">
@@ -173,7 +169,6 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="flex items-center gap-2">
           <TopicTag story={story} cat={cat} />
-          <span className="shrink-0 font-mono text-[12px] text-muted">{story.time}</span>
           {written && <Written />}
         </span>
         <span className="feed-hl line-clamp-2 font-serif text-[15.5px] font-bold">{story.headline}</span>
