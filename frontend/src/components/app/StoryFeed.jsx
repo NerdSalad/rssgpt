@@ -69,7 +69,7 @@ function WriteButton({ story, onSelect, bg, fg, round = false, stretch = true })
       )}
       style={{ background: bg, color: fg }}
     >
-      {round ? <Icons.Pen size={18} /> : <>{t('app.feed.cta')} <Icons.ArrowRight size={16} /></>}
+      {round ? <Icons.Pen size={18} className="feed-arrow" /> : <>{t('app.feed.cta')} <Icons.ArrowRight size={16} className="feed-arrow" /></>}
     </button>
   )
 }
@@ -91,10 +91,10 @@ function GridCard({ story, lead, written, onSelect, i }) {
   if (lead) {
     return (
       <li
-        className="feed-rise feed-lift relative col-span-2 flex flex-col overflow-hidden rounded-[22px] bg-ink text-paper"
-        style={{ '--i': i, backgroundImage: `radial-gradient(520px 280px at 100% 0%, ${cat.c}66, transparent 70%)` }}
+        className="feed-rise feed-card feed-lead relative col-span-2 flex flex-col overflow-hidden rounded-[22px] bg-ink text-paper"
+        style={{ '--i': i, '--cat': cat.c, backgroundImage: `radial-gradient(520px 280px at 100% 0%, ${cat.c}66, transparent 70%)` }}
       >
-        <span aria-hidden="true" className="h-1.5 shrink-0" style={{ background: `linear-gradient(90deg, ${cat.c}, ${cat.lead})` }} />
+        <span aria-hidden="true" className="feed-bar h-1.5 shrink-0" style={{ background: `linear-gradient(90deg, ${cat.c}, ${cat.lead})` }} />
         <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
           <span className="flex items-center gap-2">
             <TopicTag story={story} cat={cat} dark big />
@@ -111,8 +111,8 @@ function GridCard({ story, lead, written, onSelect, i }) {
     )
   }
   return (
-    <li className="feed-rise feed-lift relative flex flex-col overflow-hidden rounded-[22px] border border-line bg-card" style={{ '--i': i }}>
-      <span aria-hidden="true" className="h-1.5 shrink-0" style={{ background: cat.c }} />
+    <li className="feed-rise feed-card relative flex flex-col overflow-hidden rounded-[22px] border border-line bg-card" style={{ '--i': i, '--cat': cat.c, '--cat-deep': cat.deep }}>
+      <span aria-hidden="true" className="feed-bar h-1.5 shrink-0" style={{ background: cat.c }} />
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
         <span className="flex items-center gap-2">
           <TopicTag story={story} cat={cat} big />
@@ -131,8 +131,8 @@ function GridCard({ story, lead, written, onSelect, i }) {
 function ListRow({ story, written, onSelect, i }) {
   const cat = CAT[story.category] || CAT.own
   return (
-    <li className="feed-rise relative flex min-h-[66px] items-center gap-4 border-b border-[#E6DED0] pr-4 pl-0 last:border-b-0 hover:bg-paper-2/50" style={{ '--i': i }}>
-      <span aria-hidden="true" className="w-1.5 self-stretch" style={{ background: cat.c }} />
+    <li className="feed-rise feed-row relative flex min-h-[66px] items-center gap-4 border-b border-[#E6DED0] pr-4 pl-0 last:border-b-0" style={{ '--i': i, '--cat': cat.c, '--cat-tint': cat.tint, '--cat-deep': cat.deep }}>
+      <span aria-hidden="true" className="feed-rowbar w-1.5 self-stretch" style={{ background: cat.c }} />
       <span className="flex w-[120px] shrink-0"><TopicTag story={story} cat={cat} big className="max-w-full text-center" /></span>
       <span className="feed-hl min-w-0 flex-1 truncate py-2 font-serif text-[18px] font-bold">{story.headline}</span>
       {written && <Written big />}
@@ -148,8 +148,8 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
   if (lead) {
     return (
       <li
-        className="feed-rise relative col-span-full flex flex-col gap-3 overflow-hidden rounded-[20px] bg-ink p-4 pt-5 text-paper"
-        style={{ '--i': i, backgroundImage: `radial-gradient(360px 220px at 100% 0%, ${cat.c}66, transparent 70%)` }}
+        className="feed-rise feed-card feed-lead relative col-span-full flex flex-col gap-3 overflow-hidden rounded-[20px] bg-ink p-4 pt-5 text-paper"
+        style={{ '--i': i, '--cat': cat.c, backgroundImage: `radial-gradient(360px 220px at 100% 0%, ${cat.c}66, transparent 70%)` }}
       >
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5" style={{ background: `linear-gradient(90deg, ${cat.c}, ${cat.lead})` }} />
         <span className="flex items-center gap-2">
@@ -165,8 +165,8 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
     )
   }
   return (
-    <li className="feed-rise relative flex items-center gap-3 overflow-hidden rounded-[18px] border border-line bg-card py-3 pr-3 pl-4" style={{ '--i': i }}>
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[5px]" style={{ background: cat.c }} />
+    <li className="feed-rise feed-card relative flex items-center gap-3 overflow-hidden rounded-[18px] border border-line bg-card py-3 pr-3 pl-4" style={{ '--i': i, '--cat': cat.c, '--cat-deep': cat.deep }}>
+      <span aria-hidden="true" className="feed-sidebar absolute inset-y-0 left-0 w-[5px]" style={{ background: cat.c }} />
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="flex items-center gap-2">
           <TopicTag story={story} cat={cat} />

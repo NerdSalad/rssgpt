@@ -63,12 +63,57 @@
 .feed-cat { transition: color .25s, background-color .25s; }
 
 /* Cards rise in on every category, filter or view change (max 8 staggered). */
-.feed-rise { animation: feed-rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(min(var(--i, 0), 8) * 50ms); }
+.feed-rise { animation: feed-rise .5s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(min(var(--i, 0), 8) * 50ms); }
 @keyframes feed-rise { from { opacity: 0; transform: translateY(10px); } }
-.feed-lift { transition: transform .3s var(--ease-out), box-shadow .3s; }
-.feed-lift:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(21, 18, 14, .12); }
-.feed-cta { transition: filter .2s; }
+/* Card hover: the card rises on a soft shadow tinted with its category, its
+   colour bar thickens, the headline takes the category's colour and the
+   arrow steps forward. One easing for all of it, so it moves as one. */
+.feed-card {
+  --ease-card: cubic-bezier(.22, 1, .36, 1);
+  transition: transform .45s var(--ease-card), box-shadow .45s var(--ease-card), border-color .35s ease;
+  will-change: transform;
+}
+.feed-card:hover,
+.feed-card:focus-within {
+  transform: translateY(-6px);
+  border-color: color-mix(in srgb, var(--cat) 45%, var(--color-line));
+  box-shadow:
+    0 22px 44px -18px color-mix(in srgb, var(--cat) 55%, transparent),
+    0 8px 18px -10px rgba(21, 18, 14, .18);
+}
+.feed-card:active { transform: translateY(-2px) scale(.99); transition-duration: .15s; }
+.feed-lead:hover,
+.feed-lead:focus-within {
+  box-shadow:
+    0 26px 50px -20px color-mix(in srgb, var(--cat) 70%, transparent),
+    0 10px 22px -12px rgba(21, 18, 14, .4);
+}
+.feed-bar { transform-origin: top; transition: transform .45s var(--ease-card); }
+.feed-card:hover .feed-bar,
+.feed-card:focus-within .feed-bar { transform: scaleY(1.65); }
+.feed-sidebar { transform-origin: left; transition: transform .45s var(--ease-card); }
+.feed-card:hover .feed-sidebar,
+.feed-card:focus-within .feed-sidebar { transform: scaleX(1.6); }
+.feed-card .feed-hl { transition: color .35s ease; }
+.feed-card:not(.feed-lead):hover .feed-hl,
+.feed-card:not(.feed-lead):focus-within .feed-hl { color: var(--cat-deep); }
+.feed-arrow { transition: transform .35s var(--ease-card); }
+.feed-card:hover .feed-arrow,
+.feed-row:hover .feed-arrow,
+.feed-cta:focus-visible .feed-arrow { transform: translateX(4px); }
+.feed-cta { transition: filter .25s ease, transform .35s cubic-bezier(.22, 1, .36, 1); }
 .feed-cta:hover { filter: brightness(1.08); }
+
+/* List row hover: a tint of the category, a wider bar, the headline eases right. */
+.feed-row { transition: background-color .35s ease; }
+.feed-row:hover,
+.feed-row:focus-within { background-color: color-mix(in srgb, var(--cat-tint) 55%, transparent); }
+.feed-rowbar { transform-origin: left; transition: transform .4s cubic-bezier(.22, 1, .36, 1); }
+.feed-row:hover .feed-rowbar,
+.feed-row:focus-within .feed-rowbar { transform: scaleX(1.8); }
+.feed-row .feed-hl { transition: transform .4s cubic-bezier(.22, 1, .36, 1), color .35s ease; }
+.feed-row:hover .feed-hl,
+.feed-row:focus-within .feed-hl { transform: translateX(4px); color: var(--cat-deep); }
 .feed-hl { line-height: 1.5; }
 [lang="hi"] .feed-hl { line-height: 1.62; }
 [lang="hi"] .feed-h1 { line-height: 1.15; }
