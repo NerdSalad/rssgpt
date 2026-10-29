@@ -74,12 +74,6 @@
 [lang="hi"] .feed-h1 { line-height: 1.15; }
 [lang="en"] .feed-h1 { text-transform: uppercase; }
 
-/* Trending marquee: 28 s loop; paused on hover and when the tab is hidden. */
-.feed-trend-track { animation: feed-trend 28s linear infinite; }
-.feed-trend:hover .feed-trend-track,
-.feed-trend.is-paused .feed-trend-track { animation-play-state: paused; }
-@keyframes feed-trend { to { transform: translateX(-50%); } }
-
 /* Phone filter sheet. */
 .feed-backdrop { animation: feed-fade .25s ease both; }
 @keyframes feed-fade { from { opacity: 0; } }

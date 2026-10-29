@@ -38,6 +38,7 @@ export default {
     generating: 'आपकी पोस्ट लिखी जा रही है…',
     postTo: { x: 'X पर पोस्ट करें', whatsapp: 'WhatsApp पर भेजें', instagram: 'Instagram के लिए कॉपी करें', facebook: 'Facebook पर पोस्ट करें', reddit: 'Reddit पर पोस्ट करें' },
     copy: 'पोस्ट कॉपी करें',
+    tooLong: 'यह पोस्ट {{n}} अक्षर की है; {{platform}} पर {{limit}} तक ही जाती है। {{platform}} के लिए फिर से लिखें, या कॉपी करें।',
     pasteIn: 'पोस्ट कॉपी हो गई। {{platform}} खुल गया है: वहाँ पेस्ट करें (Ctrl+V, या दबाकर रखें और पेस्ट करें)।',
     copied: 'कॉपी हो गई',
     regen: 'फिर से लिखें',

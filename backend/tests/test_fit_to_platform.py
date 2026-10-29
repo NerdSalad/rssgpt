@@ -39,3 +39,12 @@ def test_a_good_rewrite_is_used_and_a_failed_one_falls_back():
 
     assert len(fit_to_platform(LONG_HI, "X", shorten=broken)) <= 280
     assert len(fit_to_platform(LONG_HI, "X", shorten=lambda t, n: t)) <= 280
+
+
+def test_a_reddit_post_loses_its_hashtags():
+    post = "शीर्षक यहाँ\n\nपहला पैराग्राफ़ #जय_श्री_राम के साथ।\n\n#BharatFirst #ViksitBharat #जयश्रीराम"
+    out = fit_to_platform(post, "Reddit")
+    assert "#" not in out
+    assert out.startswith("शीर्षक यहाँ")
+    assert "जय श्री राम के साथ" in out
+    assert fit_to_platform(post, "X").count("#") >= 1  # other platforms keep theirs

@@ -179,49 +179,6 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
   )
 }
 
-/**
- * Trending band: the most common tags on today's stories. No tags, no band:
- * nothing here is made up. Clicking a tag searches for it.
- */
-function Trending({ tags, onPick, compact }) {
-  const { t } = useTranslation()
-  const [hidden, setHidden] = useState(document.hidden)
-  useEffect(() => {
-    const on = () => setHidden(document.hidden)
-    document.addEventListener('visibilitychange', on)
-    return () => document.removeEventListener('visibilitychange', on)
-  }, [])
-  if (!tags.length) return null
-  const item = (tag, i, ghost) => (
-    <button
-      key={`${ghost ? 'g' : 'a'}${i}`}
-      type="button"
-      tabIndex={ghost ? -1 : 0}
-      onClick={() => onPick(tag)}
-      className="shrink-0 px-3.5 font-semibold whitespace-nowrap text-ink hover:underline"
-    >
-      #{tag.replace(/\s+/g, '_')}
-    </button>
-  )
-  return (
-    <div
-      className={cx('feed-trend flex shrink-0 items-center gap-2 overflow-hidden rounded-full pr-4 pl-1.5', compact ? 'h-8 text-[13px]' : 'h-[42px] text-[16px]', hidden && 'is-paused')}
-      style={{ background: 'linear-gradient(90deg,#B8470C,#E2611C 35%,#F07A1A 70%,#F5A524)' }}
-    >
-      <span className="z-[1] inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-[13px] font-semibold text-[#F5A524]">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-[#F5A524] shadow-[0_0_8px_#F5A524]" />
-        {t('app.feed.trending')}
-      </span>
-      <div className="min-w-0 flex-1 overflow-hidden">
-        <div className="feed-trend-track flex w-max">
-          <div className="flex">{tags.map((tg, i) => item(tg, i, false))}</div>
-          <div className="flex" aria-hidden="true">{tags.map((tg, i) => item(tg, i, true))}</div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 /** Phone filter sheet: a modal bottom sheet with a focus trap. */
 function FilterSheet({ open, onClose, children }) {
   const ref = useRef(null)
@@ -351,17 +308,6 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stories, tab, type, issue, query, sort, when, todayKey, yesterdayKey])
 
-  const trends = useMemo(() => {
-    const freq = new Map()
-    for (const s of stories) {
-      if (dayKey(s.date) !== todayKey) continue
-      for (const tg of s.tags || []) {
-        const k = String(tg).trim()
-        if (k) freq.set(k, (freq.get(k) || 0) + 1)
-      }
-    }
-    return [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => k)
-  }, [stories, todayKey])
 
   const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const current = Math.min(Math.max(1, page), total)
@@ -587,7 +533,6 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
               ))}
             </div>
           </div>
-          <Trending tags={trends} onPick={(tg) => { setQuery(tg); resetPage() }} />
           {headlines}
           {body}
         </section>
@@ -653,7 +598,6 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
           </Chip>
         ))}
       </div>
-      <Trending tags={trends} onPick={(tg) => { setQuery(tg); resetPage() }} compact />
       {headlines}
       {body}
 

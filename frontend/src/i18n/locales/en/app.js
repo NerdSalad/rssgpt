@@ -38,6 +38,7 @@ export default {
     generating: 'Writing your post…',
     postTo: { x: 'Post to X', whatsapp: 'Share on WhatsApp', instagram: 'Copy for Instagram', facebook: 'Post on Facebook', reddit: 'Post to Reddit' },
     copy: 'Copy post',
+    tooLong: 'This post is {{n}} characters; {{platform}} takes {{limit}}. Write it again for {{platform}}, or copy it.',
     pasteIn: 'Post copied. {{platform}} has opened: paste it there (Ctrl+V, or long-press and Paste).',
     copied: 'Copied',
     regen: 'Regenerate post',

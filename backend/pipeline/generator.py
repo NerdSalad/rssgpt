@@ -495,6 +495,14 @@ def _trim_to_limit(text: str, limit: int) -> str:
     return cut + "…" if len(cut) < limit else cut[: limit - 1] + "…"
 
 
+def _drop_hashtags(text: str) -> str:
+    """The post without hashtags: whole hashtag lines go, inline tags lose their #."""
+    lines = [ln for ln in text.split("\n") if not (ln.split() and all(w.startswith("#") for w in ln.split()))]
+    # [^\s#]+, not \w+: \w stops at Devanagari vowel signs and the virama.
+    out = re.sub(r"(?<!\S)#([^\s#]+)", lambda m: m.group(1).replace("_", " "), "\n".join(lines))
+    return re.sub(r"\n{3,}", "\n\n", out).strip()
+
+
 def fit_to_platform(text: str, platform: str, shorten=None) -> str:
     """
     Make a post fit what its platform accepts, so "Post to X" opens a tweet
@@ -503,7 +511,12 @@ def fit_to_platform(text: str, platform: str, shorten=None) -> str:
     The prompt asks for the limit, but a model does not count characters
     reliably. `shorten(text, limit)` gets one try at a proper rewrite; whatever
     it returns that is still over, and any failure, falls back to trimming.
+
+    Reddit takes no hashtags. The prompt says so, and the model still ended
+    posts with a line of them, so they are removed here.
     """
+    if str(platform or "").strip().lower() == "reddit" and text:
+        text = _drop_hashtags(text)
     limit = _platform_char_limit({"target_platform": platform})
     if not limit or not text or len(text.strip()) <= limit:
         return text

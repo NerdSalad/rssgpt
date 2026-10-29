@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../api'
-import { cx, Icons, PostCard, RollButton } from '../sb'
+import { charCount, cx, Icons, PLATFORM_LIMITS, PostCard, RollButton } from '../sb'
 import useCopy, { postText, shareTarget } from './useCopy'
 
 function Skeleton({ label }) {
@@ -64,6 +64,14 @@ export default function PreviewPanel({
   const mainAction = () => {
     const target = shareTarget(platform, text)
     setPasteMsg('')
+    // A post written for another platform can be far over this one's limit
+    // (a 1,152 character Reddit post sent to X): X's composer then fails to
+    // load at all. Say so instead of opening a broken page.
+    const limit = PLATFORM_LIMITS[platform]
+    if (target && limit && charCount(text) > limit) {
+      setGateMsg(t('app.write.tooLong', { n: charCount(text), limit, platform: t(`common.platforms.${platform}`) }))
+      return
+    }
     if (target) {
       // Sharing publishes, and publishing is what the daily limit counts.
       if (!posted && !canPublish) {

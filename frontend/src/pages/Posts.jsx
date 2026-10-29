@@ -5,6 +5,7 @@ import * as api from '../api'
 import { cx, Icons, PillGroup, RollButton } from '../components/sb'
 import Popover, { menuItemCls } from '../components/app/Popover.jsx'
 import useCopy, { postText, shareTarget } from '../components/app/useCopy.js'
+import { charCount, PLATFORM_LIMITS } from '../components/sb'
 import './app.css'
 
 const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
@@ -35,7 +36,9 @@ function PostItem({ post, lang, onChange, onDelete }) {
   const [copied, copy] = useCopy()
   const [confirming, setConfirming] = useState(false)
   const text = postText(post)
-  const target = shareTarget(post.platform, text)
+  const limit = PLATFORM_LIMITS[post.platform]
+  // Too long for the platform's composer (X fails to load): copy instead.
+  const target = limit && charCount(text) > limit ? null : shareTarget(post.platform, text)
   const url = target?.url
   const time = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(post.createdAt))
   const posted = post.status === 'posted'

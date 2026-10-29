@@ -688,13 +688,7 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   await expect(page.getByRole('button', { name: /Story number/ }).first()).toBeVisible()
   const cols = await page.locator('#feed-h').locator('xpath=ancestor::section[1]//ul').first().evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
   expect(cols).toBe(4)
-  // The trending band comes from real tags only, and a tag searches for itself.
-  // Hovering the band pauses the marquee, as for a real pointer.
-  await page.locator('.feed-trend').hover()
-  await page.getByRole('button', { name: '#Seva' }).first().click()
-  await expect(page.getByPlaceholder('Search stories')).toHaveValue('Seva')
   // Arrow keys move between the categories; the heading and count follow.
-  await page.getByPlaceholder('Search stories').fill('')
   await page.getByRole('radio', { name: /Party news/ }).focus()
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('radio', { name: /Opposition news/ })).toHaveAttribute('aria-checked', 'true')
@@ -716,18 +710,4 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   await expect(sheet.getByRole('button', { name: /Show \d+ stor/ })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
-})
-
-test('/write v2: no tags today, no trending band', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  const api = fakeBackend()
-  const now = new Date().toISOString()
-  api.state.news = [{
-    id: 's1', news_id: 'n1', headline: 'Only story', description: 'd', summary: 's', source_name: 'BJP', source_url: null,
-    published_at: now, language: null, tags: [], embedding_ref: null, tenant_id: 3, tenant_slug: 'bjp', content_type: 'news', created_at: now, updated_at: now,
-  }]
-  await signedIn(page, api)
-  await page.goto('/write')
-  await expect(page.getByRole('button', { name: /Only story/ })).toBeVisible()
-  await expect(page.getByText('Trending', { exact: true })).toHaveCount(0)
 })
