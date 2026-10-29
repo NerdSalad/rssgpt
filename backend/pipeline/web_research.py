@@ -28,7 +28,7 @@ import re
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
@@ -1025,11 +1025,19 @@ def _extract_one(result: SearchResult, timeout: float) -> Optional[str]:
     return text[:_MAX_DOC_CHARS]
 
 
+# Wall-clock budget for reading one claim's pages. One slow site used to hold
+# the whole post: a page that never answered cost 46 s of read timeouts and
+# retries while the other pages had long finished. Pages still loading when
+# the budget runs out are used by their search snippet instead.
+FETCH_BUDGET_S = float(os.getenv("WEB_RESEARCH_FETCH_BUDGET_S", "10"))
+
+
 def fetch_documents(
     results: Iterable[SearchResult],
     *,
-    timeout: float = 15.0,
+    timeout: float = 6.0,
     max_workers: int = 5,
+    budget: float | None = None,
 ) -> str:
     """
     Fetch and clean the result pages into one labelled block for the prompt.
@@ -1041,8 +1049,18 @@ def fetch_documents(
     results = list(results)
     if not results:
         return ""
-    with ThreadPoolExecutor(max_workers=max_workers) as pool:
-        texts = list(pool.map(lambda r: _extract_one(r, timeout), results))
+    pool = ThreadPoolExecutor(max_workers=max_workers)
+    futures = [pool.submit(_extract_one, r, timeout) for r in results]
+    done, late = wait(futures, timeout=FETCH_BUDGET_S if budget is None else budget)
+    # Not `with`: leaving that block waits for every thread, slow ones too.
+    pool.shutdown(wait=False, cancel_futures=True)
+    if late:
+        logger.info(
+            "[research] %d page(s) still loading after %.0fs, using their snippets: %s",
+            len(late), FETCH_BUDGET_S if budget is None else budget,
+            ", ".join(urlparse(r.url).netloc for r, f in zip(results, futures) if f in late),
+        )
+    texts = [f.result() if f in done and not f.exception() else None for f in futures]
 
     blocks = []
     for res, text in zip(results, texts):

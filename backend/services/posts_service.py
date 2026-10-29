@@ -340,12 +340,21 @@ class PostsService:
         embedder, store, context_by_title = self._rag_stack(tenant)
         retrieved_chunks = self._retrieve_chunks(query_text, embedder, store, tenant=tenant)
         full_contexts = self._full_contexts_for_chunks(retrieved_chunks, context_by_title)
-        brief = self._research_for_article(article, retrieved_chunks)
-        brief_payload = brief.as_payload() if brief else None
         # Loaded once here and handed to the writer as well as the research
         # step, so the post is written against what the speaker actually said
         # rather than only the excerpts a retriever happened to rank.
         transcript = self._transcript_for_article(article, retrieved_chunks)
+        # Research (the claims, checked on the web) and the history context
+        # need only the story and its transcript, not each other, so they run
+        # side by side: each takes several seconds of searches and LLM calls.
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            brief_job = pool.submit(self._research_for_article, article, retrieved_chunks)
+            context_job = pool.submit(self._context_for_article, article, transcript)
+            brief = brief_job.result()
+            extra_context = context_job.result()
+        brief_payload = brief.as_payload() if brief else None
 
         # One trace folder per generation, whether or not research ran.
         #
@@ -354,7 +363,6 @@ class PostsService:
         # at all: no news item, no transcript, no chunks, no prompt, no post.
         # That is exactly the configuration someone needs to inspect.
         trace_dir = self._ensure_trace_dir(brief, article, retrieved_chunks, transcript)
-        extra_context = self._context_for_article(article, transcript)
         self._trace_write(trace_dir, "05_rssgpt_context.json", json.dumps(extra_context, ensure_ascii=False, indent=2))
 
         # Chunks are optional now, but writing from nothing is not. A post with
