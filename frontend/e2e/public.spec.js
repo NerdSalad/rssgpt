@@ -118,14 +118,26 @@ for (const path of ['/', '/login', '/signup']) {
   })
 }
 
-test('reduced motion: carousels become scrollable, copies hidden', async ({ page }) => {
+test('reduced motion: leader rows stand still, and a drag still moves them', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await setLang(page, 'en')
   await page.goto('/')
-  const viewport = page.locator('.sb-lc-viewport').first()
-  await expect(viewport).toHaveCSS('overflow-x', 'auto')
-  await expect(page.locator('.sb-lc-copy').first()).toBeHidden()
-  await expect(page.locator('.sb-lc-track').first()).toHaveCSS('animation-name', 'none')
+  await closeLangPopup(page)
+  const track = page.locator('.sb-lc-track').first()
+  const x = () => track.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41)
+  await page.evaluate(() => document.querySelector('.sb-lc-viewport').scrollIntoView({ block: 'center' }))
+  const still = await x()
+  await page.waitForTimeout(800)
+  expect(await x()).toBe(still) // no drift
+  const box = await page.locator('.sb-lc-viewport').first().boundingBox()
+  const y = box.y + box.height / 2
+  await page.mouse.move(box.x + 400, y)
+  await page.mouse.down()
+  for (let i = 1; i <= 6; i++) await page.mouse.move(box.x + 400 - i * 25, y)
+  await page.mouse.up()
+  await page.waitForTimeout(100)
+  expect(Math.abs((await x()) - still)).toBeGreaterThan(100)
+  await expect(page).toHaveURL(/\/$/) // the drag opened nothing
 })
 
 test('donate, join and contact pages render', async ({ page }) => {
