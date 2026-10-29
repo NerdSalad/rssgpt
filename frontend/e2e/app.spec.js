@@ -188,7 +188,7 @@ test('signup → OTP → role → area → write → generate → refine → pos
   const api = fakeBackend()
   await page.route('**/api/v1/**', api.handle)
   // Share opens a new tab; keep it from leaving the test machine.
-  await context.route(/twitter\.com|wa\.me/, (route) => route.fulfill({ status: 200, body: 'ok' }))
+  await context.route(/twitter\.com|wa\.me|reddit\.com|facebook\.com/, (route) => route.fulfill({ status: 200, body: 'ok' }))
   const errors = watchConsole(page)
 
   // Step 1
@@ -267,7 +267,8 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await expect(preview.getByText('राम मंदिर में सेवा का नया अध्याय')).toBeVisible()
   await expect(preview.locator('.text-saffron-deep')).toContainText('#जय_श्री_राम')
   await expect(preview.getByRole('link', { name: 'pib.gov.in' })).toBeVisible()
-  expect(api.state.generateBodies[0]).toMatchObject({ news_id: 'n1', platform: 'x' })
+  // Hindi by default, even with the app in English.
+  expect(api.state.generateBodies[0]).toMatchObject({ news_id: 'n1', platform: 'x', language: 'hi' })
   await page.screenshot({ path: `${SHOTS}/write-generated.png`, fullPage: true })
 
   // The same story now offers to refine, not to write again.
@@ -284,6 +285,16 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await expect(page.getByText('The service centre is open.')).toBeVisible()
   await page.getByRole('button', { name: 'Show original' }).click()
   await expect(page.getByText('छोटा रूप')).toBeVisible()
+
+  // Reddit: the post opens Reddit's form with the headline as its title.
+  await page.getByRole('radio', { name: 'Reddit' }).click()
+  const redditTab = page.waitForEvent('popup')
+  await page.getByRole('button', { name: 'Post to Reddit' }).click()
+  const reddit = await redditTab
+  expect(reddit.url()).toContain('reddit.com/submit')
+  expect(new URL(reddit.url()).searchParams.get('title')).toBeTruthy()
+  await reddit.close()
+  await page.getByRole('radio', { name: 'X', exact: true }).click()
 
   // Post to X marks it posted and the quota pill counts it.
   const popup = page.waitForEvent('popup')

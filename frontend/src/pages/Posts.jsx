@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import * as api from '../api'
 import { cx, Icons, PillGroup, RollButton } from '../components/sb'
 import Popover, { menuItemCls } from '../components/app/Popover.jsx'
-import useCopy, { postText, shareUrl } from '../components/app/useCopy.js'
+import useCopy, { postText, shareTarget } from '../components/app/useCopy.js'
 import './app.css'
 
 const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
@@ -35,12 +35,15 @@ function PostItem({ post, lang, onChange, onDelete }) {
   const [copied, copy] = useCopy()
   const [confirming, setConfirming] = useState(false)
   const text = postText(post)
-  const url = shareUrl(post.platform, text)
+  const target = shareTarget(post.platform, text)
+  const url = target?.url
   const time = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(post.createdAt))
   const posted = post.status === 'posted'
 
   const main = () => {
     if (url) {
+      // Facebook can't be prefilled: the text goes on the clipboard to paste.
+      if (target.copy) copy(text)
       window.open(url, '_blank', 'noopener,noreferrer')
       if (!posted) api.updatePost(post.id, { status: 'posted' }).then(onChange).catch(() => {})
     } else {

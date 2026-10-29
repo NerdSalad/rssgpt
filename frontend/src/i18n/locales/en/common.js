@@ -23,7 +23,7 @@ export default {
   or: 'or',
   sample: '[Sample]',
   yourName: '[Your name]',
-  platforms: { x: 'X', instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook' },
+  platforms: { x: 'X', instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook', reddit: 'Reddit' },
   noLimit: 'no limit',
   digit: 'Digit {{n}}',
   errors: {

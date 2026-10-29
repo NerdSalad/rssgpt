@@ -81,9 +81,9 @@ export default function Write() {
 
   const [platform, setPlatform] = useState(initialPlatform)
   const [tone, setTone] = useState('inspiring')
-  // The post language follows the UI language until the user picks one.
+  // Posts are written in Hindi unless the user picks English for this one.
   const [chosenLang, setChosenLang] = useState(null)
-  const language = chosenLang || uiLang
+  const language = chosenLang || 'hi'
 
   const [post, setPost] = useState(null)
   const [generating, setGenerating] = useState(false)

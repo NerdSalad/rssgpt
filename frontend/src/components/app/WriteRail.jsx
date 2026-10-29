@@ -43,6 +43,7 @@ const PLATFORM_TILE = {
   facebook: { bg: '#1877F2', label: 'f' },
   whatsapp: { bg: '#25D366', label: 'W' },
   instagram: { bg: 'linear-gradient(135deg,#F58529,#DD2A7B 50%,#8134AF)', label: 'IG' },
+  reddit: { bg: '#FF4500', label: 'R' },
 }
 
 function RecentPosts({ posts }) {

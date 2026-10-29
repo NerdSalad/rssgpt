@@ -21,8 +21,8 @@ export function useReducedMotion() {
 }
 
 /** Character limits shown in post counters. `null` means no limit. */
-export const PLATFORM_LIMITS = { x: 280, instagram: 2200, whatsapp: null, facebook: 63206 }
-export const PLATFORMS = ['x', 'instagram', 'whatsapp', 'facebook']
+export const PLATFORM_LIMITS = { x: 280, instagram: 2200, whatsapp: null, facebook: 63206, reddit: 40000 }
+export const PLATFORMS = ['x', 'instagram', 'whatsapp', 'facebook', 'reddit']
 
 /** Counts like X does closely enough for a UI counter: by code point. */
 export const charCount = (s) => [...(s || '')].length

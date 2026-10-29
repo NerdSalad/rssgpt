@@ -33,9 +33,24 @@ export default function useCopy(ms = 1800) {
 export const postText = (post) =>
   post.fullText || [post.headline, post.text, post.tags?.join(' ')].filter(Boolean).join('\n\n')
 
-/** Share URL for platforms that accept prefilled text; null for copy-only ones. */
-export function shareUrl(platform, text) {
-  if (platform === 'x') return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`
-  if (platform === 'whatsapp') return `https://wa.me/?text=${encodeURIComponent(text)}`
+/**
+ * Where "Post to …" sends a post, with the text exactly as shown (Hindi or
+ * English, original or translated). X, WhatsApp and Reddit take the text in
+ * the link. Facebook lets no site prefill a post, so it gets the text on the
+ * clipboard (`copy`) and opens Facebook to paste it. Instagram has no web
+ * composer: copy only (null).
+ */
+export function shareTarget(platform, text) {
+  const enc = encodeURIComponent
+  if (platform === 'x') return { url: `https://twitter.com/intent/tweet?text=${enc(text)}` }
+  if (platform === 'whatsapp') return { url: `https://wa.me/?text=${enc(text)}` }
+  if (platform === 'reddit') {
+    // The first line is the headline: Reddit's title (300 characters at most).
+    const [first, ...rest] = text.trim().split('\n')
+    const title = first.trim().slice(0, 300)
+    const body = rest.join('\n').trim()
+    return { url: `https://www.reddit.com/submit?type=TEXT&title=${enc(title)}&text=${enc(body)}` }
+  }
+  if (platform === 'facebook') return { url: 'https://www.facebook.com/', copy: true }
   return null
 }

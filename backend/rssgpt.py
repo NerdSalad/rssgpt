@@ -81,7 +81,7 @@ DEFAULT_PROFILE = {
 }
 
 # Client platform ids -> the label the generator's length table knows.
-PLATFORMS = {"x": "X", "instagram": "Instagram", "whatsapp": "WhatsApp", "facebook": "Facebook"}
+PLATFORMS = {"x": "X", "instagram": "Instagram", "whatsapp": "WhatsApp", "facebook": "Facebook", "reddit": "Reddit"}
 
 # Client tone ids -> the tone phrase put in the profile.
 TONES = {

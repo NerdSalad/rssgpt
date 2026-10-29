@@ -615,6 +615,17 @@ def generate_post(
             + system_msg
         )
 
+    # Reddit is a discussion thread, not a feed: "Post to Reddit" sends the
+    # first line as the title and the rest as the body, and hashtags there
+    # read as spam.
+    if str(profile.get("target_platform") or "").strip().lower() == "reddit":
+        system_msg = (
+            "PLATFORM FORMAT - Reddit: the first line is the post's title, under 300 "
+            "characters, with no hashtag. Then two to four short paragraphs that make the "
+            "case plainly, with the facts. No hashtags anywhere in a Reddit post.\n\n---\n\n"
+            + system_msg
+        )
+
     # The news pipeline injects the full worked style reference here. Post
     # generation deliberately does not: it is 7.7KB of examples, and every extra
     # constraint in this prompt costs reasoning tokens, which is what emptied the

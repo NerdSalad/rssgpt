@@ -131,7 +131,7 @@ function toStoryDetail(n, lang) {
   }
 }
 
-const PLATFORM_IDS = { X: 'x', Instagram: 'instagram', WhatsApp: 'whatsapp', Facebook: 'facebook' }
+const PLATFORM_IDS = { X: 'x', Instagram: 'instagram', WhatsApp: 'whatsapp', Facebook: 'facebook', Reddit: 'reddit' }
 
 const isTagLine = (s) => {
   const words = s.trim().split(/\s+/)

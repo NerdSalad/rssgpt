@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../api'
 import { cx, Icons, PostCard, RollButton } from '../sb'
-import useCopy, { postText, shareUrl } from './useCopy'
+import useCopy, { postText, shareTarget } from './useCopy'
 
 function Skeleton({ label }) {
   return (
@@ -60,16 +60,22 @@ export default function PreviewPanel({
   // One refinement per post, and none once it's out.
   const canRefine = post && !post.refined && !posted
 
+  const [pasteMsg, setPasteMsg] = useState('')
   const mainAction = () => {
-    const url = shareUrl(platform, text)
-    if (url) {
+    const target = shareTarget(platform, text)
+    setPasteMsg('')
+    if (target) {
       // Sharing publishes, and publishing is what the daily limit counts.
       if (!posted && !canPublish) {
         setGateMsg(publishLimitText)
         return
       }
       setGateMsg('')
-      window.open(url, '_blank', 'noopener,noreferrer')
+      if (target.copy) {
+        copy(text)
+        setPasteMsg(t('app.write.pasteIn', { platform: t(`common.platforms.${platform}`) }))
+      }
+      window.open(target.url, '_blank', 'noopener,noreferrer')
       onShared?.(post)
     } else {
       copy(text)
@@ -113,8 +119,8 @@ export default function PreviewPanel({
           {error || gateMsg || translateError}
         </p>
       )}
-      {notice && !error && (
-        <p role="status" className="m-0 rounded-2xl bg-saffron-tint px-4 py-3 text-[15px] font-medium text-ink">{notice}</p>
+      {(notice || pasteMsg) && !error && (
+        <p role="status" className="m-0 rounded-2xl bg-saffron-tint px-4 py-3 text-[15px] font-medium text-ink">{pasteMsg || notice}</p>
       )}
 
       {busy ? (
@@ -149,7 +155,7 @@ export default function PreviewPanel({
         <>
           <div className="flex flex-wrap items-center gap-2.5">
             <RollButton onClick={mainAction} disabled={busy} className="min-w-0 flex-[1_1_200px]">
-              {!shareUrl(platform, '') && copied ? t('app.write.copied') : t(`app.write.postTo.${platform}`)}
+              {!shareTarget(platform, '') && copied ? t('app.write.copied') : t(`app.write.postTo.${platform}`)}
             </RollButton>
             <button type="button" aria-label={copied ? t('app.write.copied') : t('app.write.copy')} title={t('app.write.copy')} onClick={() => copy(text)} disabled={busy} className={iconBtn}>
               {copied ? <Icons.Check size={20} /> : <Icons.Copy size={20} />}

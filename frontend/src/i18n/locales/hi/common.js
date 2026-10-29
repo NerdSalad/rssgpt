@@ -23,7 +23,7 @@ export default {
   or: 'या',
   sample: '[नमूना]',
   yourName: '[आपका नाम]',
-  platforms: { x: 'X', instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook' },
+  platforms: { x: 'X', instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook', reddit: 'Reddit' },
   noLimit: 'कोई सीमा नहीं',
   digit: 'अंक {{n}}',
   errors: {

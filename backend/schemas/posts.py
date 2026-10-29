@@ -71,7 +71,7 @@ class PostGenerateRequest(BaseModel):
     temperature: Optional[float] = Field(default=None, ge=0.0, le=2.0)
     language: Optional[Literal["hi", "en"]] = None
     profile_overrides: Optional[dict[str, str]] = None  # preferences panel values
-    # RSS-GPT: destination platform (x | instagram | whatsapp | facebook) and a
+    # RSS-GPT: destination platform (x | instagram | whatsapp | facebook | reddit) and a
     # leader voice slug from backend/rssgpt.py VOICES.
     platform: Optional[str] = Field(default=None, max_length=20)
     voice: Optional[str] = Field(default=None, max_length=40)
