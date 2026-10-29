@@ -20,7 +20,7 @@ export default {
     ctaStart: 'Create a post now',
     ctaHow: 'Why RSS-GPT matters',
     check1: 'Hindi and English',
-    check2: '4 platforms',
+    check2: '5 platforms',
     check3: 'Sources with every post',
     flagAlt: 'The saffron Bhagwa Dhwaj flying over the Ram Mandir at sunrise',
   },

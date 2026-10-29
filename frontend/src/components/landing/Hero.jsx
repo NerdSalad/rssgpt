@@ -8,7 +8,7 @@ function FlagPanel() {
   // The Bhagwa Dhwaj over the Ram Mandir at sunrise. Nothing is drawn over the
   // flag (§1.7): the caption is a solid strip below the art.
   return (
-    <div className="lp-flag-panel flex min-w-0 flex-[1_1_460px] flex-col overflow-hidden rounded-[36px] border border-[#E5D8C6]">
+    <div className="lp-flag-panel flex min-w-0 flex-[1_1_460px] flex-col overflow-hidden rounded-[36px] border border-[#E5D8C6] max-md:hidden">
       <div className="relative min-h-0 flex-1">
         <DhwajScene label={t('landing.hero.flagAlt')} className="lp-flag" />
       </div>
@@ -31,9 +31,17 @@ export default function Hero() {
   return (
     <section
       id="top"
-      className="flex flex-wrap items-center gap-[clamp(32px,4vw,64px)] px-4 pt-[clamp(32px,5vw,64px)] pb-14 sm:px-[clamp(16px,4vw,48px)] lg:min-h-[820px]"
+      className="relative flex flex-wrap items-center gap-[clamp(32px,4vw,64px)] px-4 pt-[clamp(32px,5vw,64px)] pb-14 sm:px-[clamp(16px,4vw,48px)] lg:min-h-[820px]"
     >
-      <div className="flex min-w-0 flex-[1.15_1_520px] flex-col gap-[26px]">
+      {/* Phones: the flag and the Ram Mandir sit behind the text, as the
+          portrait does on AmbedkarGPT, rather than as a panel a screen
+          further down. Anchored right and masked so they dissolve before the
+          headline and the buttons; they come in from a blur to sharp once
+          the landing curtain has lifted. */}
+      <div aria-hidden="true" className="lp-hero-bg pointer-events-none absolute top-[40px] right-0 h-[620px] w-[88%] md:hidden">
+        <DhwajScene label="" className="h-full w-full" />
+      </div>
+      <div className="relative flex min-w-0 flex-[1.15_1_520px] flex-col gap-[26px]">
         <span className="sb-fade-in inline-flex flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-full border-[1.5px] border-ink px-[18px] py-1.5 text-[15px] font-semibold sm:text-[16px]">
           <span aria-hidden="true" className="size-2 rounded-full bg-saffron" />
           <span className="font-serif font-bold text-saffron-deep">{t('common.greet')}</span>

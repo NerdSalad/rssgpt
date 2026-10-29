@@ -1,29 +1,107 @@
-import { useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LEADER_GROUPS } from '../../data/leaders'
-import { LeaderCard, cx } from '../sb'
+import { LeaderCard, prefersReducedMotion } from '../sb'
 import useMediaQuery from './useMediaQuery'
 
 const COPIES = 4
 
 /**
- * Auto-scrolling leader row (M18). The list renders 4 times; only the first
- * copy is exposed to assistive tech. The track moves -25% (one copy) per loop
- * and pauses on hover, focus-within, and while a finger is down. Under reduced
- * motion the copies are hidden and the row scrolls by hand (index.css).
+ * Auto-scrolling leader row (M18) that a finger can drive. The list renders 4
+ * times; only the first copy is exposed to assistive tech. The track drifts on
+ * its own and wraps every copy-width; a drag moves it with the finger, and a
+ * flick carries on with the finger's speed and slows to a stop before the
+ * drift picks up again. Hover or keyboard focus pauses the drift. A drag never
+ * opens the card it started on. Under reduced motion there is no drift and no
+ * glide, but the row still follows a drag.
  */
 function LeaderCarousel({ group, lang, cardWidth }) {
-  const [held, setHeld] = useState(false)
-  const release = () => setHeld(false)
+  const trackRef = useRef(null)
+  const state = useRef({ x: 0, v: 0, drag: false, lastX: 0, lastT: 0, moved: 0, paused: false })
+
+  useEffect(() => {
+    const reduced = prefersReducedMotion()
+    const dir = group.reverse ? 1 : -1
+    let raf
+    let prev = performance.now()
+    const tick = (now) => {
+      const dt = Math.min(64, now - prev)
+      prev = now
+      const s = state.current
+      const track = trackRef.current
+      if (track) {
+        const copyW = track.scrollWidth / COPIES
+        if (!s.drag) {
+          if (!reduced && Math.abs(s.v) > 0.02) {
+            // A flick glides on and slows down.
+            s.x += s.v * dt
+            s.v *= Math.pow(0.94, dt / 16)
+          } else {
+            s.v = 0
+            if (!reduced && !s.paused && !document.hidden) s.x += (dir * copyW * dt) / (group.duration * 1000)
+          }
+        }
+        if (copyW > 0) {
+          while (s.x <= -copyW) s.x += copyW
+          while (s.x > 0) s.x -= copyW
+        }
+        track.style.transform = `translate3d(${s.x}px,0,0)`
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [group.duration, group.reverse])
+
+  const s = state.current
+  const down = (e) => {
+    s.drag = true
+    s.v = 0
+    s.moved = 0
+    s.lastX = e.clientX
+    s.lastT = e.timeStamp
+  }
+  const move = (e) => {
+    if (!s.drag) return
+    const dx = e.clientX - s.lastX
+    const dt = Math.max(1, e.timeStamp - s.lastT)
+    s.x += dx
+    s.moved += Math.abs(dx)
+    // Smoothed, so the release speed is the finger's, not one jittery sample.
+    s.v = 0.7 * (dx / dt) + 0.3 * s.v
+    s.lastX = e.clientX
+    s.lastT = e.timeStamp
+  }
+  const up = (e) => {
+    if (!s.drag) return
+    s.drag = false
+    // A finger that stopped before lifting doesn't fling the row.
+    if (e.timeStamp - s.lastT > 80) s.v = 0
+  }
+
   return (
     <div
-      className={cx('sb-lc-viewport pt-2 pb-6', held && 'is-held')}
-      onPointerDown={(e) => e.pointerType !== 'mouse' && setHeld(true)}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onPointerLeave={release}
+      className="sb-lc-viewport pt-2 pb-6"
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onPointerLeave={(e) => {
+        up(e)
+        s.paused = false
+      }}
+      onPointerEnter={(e) => (s.paused = e.pointerType === 'mouse')}
+      onFocus={() => (s.paused = true)}
+      onBlur={() => (s.paused = false)}
+      // A drag is not a tap: don't open the card it started on.
+      onClickCapture={(e) => {
+        if (s.moved > 8) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      }}
     >
-      <div className={cx('sb-lc-track', group.reverse && 'is-rev')} style={{ '--lc-dur': `${group.duration}s` }}>
+      <div ref={trackRef} className="sb-lc-track">
         {Array.from({ length: COPIES }, (_, c) =>
           group.leaders.map((l) => (
             <LeaderCard
@@ -33,7 +111,7 @@ function LeaderCarousel({ group, lang, cardWidth }) {
               width={cardWidth}
               copy={c > 0}
               className={c > 0 ? 'sb-lc-copy' : undefined}
-              to={c === 0 ? `/signup?voice=${l.slug}` : undefined}
+              to={`/signup?voice=${l.slug}`}
             />
           )),
         )}

@@ -58,7 +58,11 @@ export default function LeaderCard({ leader, lang = 'hi', to, onClick, copy = fa
   const style = { width, background: s.bg, color: s.fg, borderColor: s.edge }
 
   if (copy) {
-    return (
+    return to ? (
+      <Link to={to} className={cls} style={style} aria-hidden="true" tabIndex={-1} draggable={false}>
+        {body}
+      </Link>
+    ) : (
       <div className={cls} style={style} aria-hidden="true">
         {body}
       </div>
@@ -66,7 +70,7 @@ export default function LeaderCard({ leader, lang = 'hi', to, onClick, copy = fa
   }
   if (to) {
     return (
-      <Link to={to} className={cls} style={style} aria-label={label}>
+      <Link to={to} className={cls} style={style} aria-label={label} draggable={false}>
         {body}
       </Link>
     )

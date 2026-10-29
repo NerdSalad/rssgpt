@@ -224,14 +224,13 @@
   gap: 18px;
   width: max-content;
   padding-left: 18px;
-  animation: sb-lc var(--lc-dur, 60s) linear infinite;
   will-change: transform;
 }
-.sb-lc-track.is-rev { animation-direction: reverse; }
-.sb-lc-viewport:hover .sb-lc-track,
-.sb-lc-viewport:focus-within .sb-lc-track,
-.sb-lc-viewport.is-held .sb-lc-track { animation-play-state: paused; }
-@keyframes sb-lc { to { transform: translateX(-25%); } }
+/* Driven by Voices.jsx: a horizontal drag moves the row, a vertical one
+   still scrolls the page. */
+.sb-lc-viewport { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.sb-lc-viewport:active { cursor: grabbing; }
+.sb-lc-track img { -webkit-user-drag: none; pointer-events: none; }
 
 /* ───────────────────────── PillGroup indicator (M14) ───────────────────────── */
 
@@ -261,8 +260,6 @@
     scroll-behavior: auto !important;
   }
   .sb-reveal { opacity: 1; transform: none; }
-  .sb-lc-viewport { overflow-x: auto; }
-  .sb-lc-copy { display: none; }
 }
 
 /* ───────────────────────── Typing arrival (M17) ───────────────────────── */

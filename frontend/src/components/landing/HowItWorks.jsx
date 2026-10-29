@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cx } from '../sb'
+import { cx, prefersReducedMotion } from '../sb'
 
 const CHIP = 'rounded-full px-5 py-2.5 whitespace-nowrap'
 
@@ -24,19 +25,68 @@ function StepCard({ n, title, body, skin, children }) {
   )
 }
 
+/**
+ * The highlighted item moves on by itself every `ms`, while the card is on
+ * screen and the tab is visible. Under reduced motion it stays at `start`.
+ */
+function useCycle(count, start, ms) {
+  const ref = useRef(null)
+  const [on, setOn] = useState(start)
+  useEffect(() => {
+    if (prefersReducedMotion() || !ref.current) return
+    let visible = false
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.3 })
+    io.observe(ref.current)
+    const id = setInterval(() => {
+      if (visible && !document.hidden) setOn((i) => (i + 1) % count)
+    }, ms)
+    return () => {
+      clearInterval(id)
+      io.disconnect()
+    }
+  }, [count, ms])
+  return [ref, on]
+}
+
 // Rows in the style of the old story list: a short mono label, then the line.
 // On a dark card the picked row is saffron, since an ink row would vanish.
-function Rows({ rows, on, dark = false }) {
+// The pick moves down the rows every couple of seconds.
+function Rows({ rows, on: start, dark = false, ms = 2400 }) {
+  const [ref, on] = useCycle(rows.length, start, ms)
   const picked = dark ? 'translate-x-4 bg-saffron text-ink' : 'translate-x-4 bg-ink text-dark-text'
-  return rows.map(([label, text], i) => (
-    <div
-      key={label + i}
-      className={cx('lp-story flex items-center gap-3.5 rounded-2xl px-[18px] py-4', i === on ? picked : 'bg-paper text-ink')}
-    >
-      <span className={cx('shrink-0 font-mono text-[13px]', i === on ? (dark ? 'text-ink' : 'text-saffron') : 'text-muted')}>{label}</span>
-      <span className="font-serif text-[15px] sm:text-[16px]">{text}</span>
+  return (
+    <div ref={ref} className="flex flex-col gap-2.5">
+      {rows.map(([label, text], i) => (
+        <div
+          key={label + i}
+          className={cx('lp-story lp-cycle flex items-center gap-3.5 rounded-2xl px-[18px] py-4', i === on ? picked : 'bg-paper text-ink')}
+        >
+          <span className={cx('lp-cycle shrink-0 font-mono text-[13px]', i === on ? (dark ? 'text-ink' : 'text-saffron') : 'text-muted')}>{label}</span>
+          <span className="font-serif text-[15px] sm:text-[16px]">{text}</span>
+        </div>
+      ))}
     </div>
-  ))
+  )
+}
+
+/** Card 05's three promises; the filled one moves along like the rows. */
+function Pills({ items }) {
+  const [ref, on] = useCycle(items.length, 0, 2200)
+  return (
+    <div ref={ref} className="flex flex-row flex-wrap gap-3">
+      {items.map((label, i) => (
+        <span
+          key={label}
+          className={cx(
+            'lp-cycle inline-flex min-h-14 items-center rounded-full border-[1.5px] border-ink px-7 text-[18px]',
+            i === on ? 'bg-ink font-bold text-dark-text' : 'bg-transparent font-semibold text-ink',
+          )}
+        >
+          {label}
+        </span>
+      ))}
+    </div>
+  )
 }
 
 /**
@@ -74,19 +124,15 @@ export default function HowItWorks() {
         </StepCard>
 
         <StepCard n="03" title={k('s3Title')} body={k('s3Body')} skin="cream">
-          <Rows on={0} rows={[[k('w1'), k('w1x')], [k('w2'), k('w2x')], [k('w3'), k('w3x')]]} />
+          <Rows on={0} ms={2600} rows={[[k('w1'), k('w1x')], [k('w2'), k('w2x')], [k('w3'), k('w3x')]]} />
         </StepCard>
 
         <StepCard n="04" title={k('s4Title')} body={k('s4Body')} skin="ink">
-          <Rows on={0} dark rows={[[k('j1'), k('j1x')], [k('j2'), k('j2x')], [k('j3'), k('j3x')]]} />
+          <Rows on={0} dark ms={2800} rows={[[k('j1'), k('j1x')], [k('j2'), k('j2x')], [k('j3'), k('j3x')]]} />
         </StepCard>
 
         <StepCard n="05" title={k('s5Title')} body={k('s5Body')} skin="saffron">
-          <div className="flex flex-row flex-wrap gap-3">
-            <span className="inline-flex min-h-14 items-center rounded-full bg-ink px-7 text-[18px] font-bold text-dark-text">{k('fix1')}</span>
-            <span className="inline-flex min-h-14 items-center rounded-full border-[1.5px] border-ink px-7 text-[18px] font-semibold">{k('fix2')}</span>
-            <span className="inline-flex min-h-14 items-center rounded-full border-[1.5px] border-ink px-7 text-[18px] font-semibold">{k('fix3')}</span>
-          </div>
+          <Pills items={[k('fix1'), k('fix2'), k('fix3')]} />
         </StepCard>
       </div>
     </section>
