@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import RssLogo from '../brand/RssLogo'
+import SuryodayLoader from '../brand/SuryodayLoader'
 import Marquee from './Marquee'
 import { cx, prefersReducedMotion } from './util'
 
@@ -157,7 +158,7 @@ export function LoaderProvider({ children }) {
 /**
  * The diya (Addendum 3 B, drawn as in RssLoader.dc.html): an ink bowl and
  * base, a saffron rim line, the wick, and a two-tone flame that flickers in
- * a pulsing glow. The flag already appears everywhere else.
+ * a pulsing glow. Used on every curtain except the landing intro.
  */
 function Diya({ size }) {
   return (
@@ -250,7 +251,13 @@ function Curtain({ variant, role, runId, done, out }) {
       <div className="sb-ld-content flex flex-1 items-center justify-center px-6 py-12" aria-hidden="true">
         <div className={cx('flex w-full max-w-5xl flex-col items-center gap-8 md:flex-row md:justify-center md:gap-14', isPage && 'md:gap-10')}>
           <div className="sb-ld-pop shrink-0" style={{ '--d': '.35s' }}>
-            <Diya size={isPage ? 170 : 220} />
+            {/* Arriving on the landing page: the Surya Uday flag rises once and
+                holds. Every curtain on the way into the app: the diya. */}
+            {variant === 'landing' ? (
+              <SuryodayLoader size={220} color="#15120E" sunColor="#15120E" loop={false} />
+            ) : (
+              <Diya size={isPage ? 170 : 220} />
+            )}
           </div>
           <div className="flex min-w-0 flex-col items-center gap-5 text-center md:items-start md:text-left">
             <span className="sb-ld-pop" style={{ '--d': '.25s' }}>
