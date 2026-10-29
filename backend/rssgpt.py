@@ -51,10 +51,10 @@ VOICES = {
     "sushma": "Sushma Swaraj, former External Affairs Minister",
     "trivedi": "Dr. Sudhanshu Trivedi, BJP spokesperson",
     "patra": "Dr. Sambit Patra, BJP spokesperson",
-    "vajpayee": "Atal Bihari Vajpayee, first BJP President",
-    "rajnath": "Rajnath Singh, former BJP President",
-    "gadkari": "Nitin Gadkari, former BJP President",
-    "shah": "Amit Shah, former BJP President",
+    "vajpayee": "Atal Bihari Vajpayee, former Prime Minister",
+    "rajnath": "Rajnath Singh, Defence Minister",
+    "gadkari": "Nitin Gadkari, Road Transport and Highways Minister",
+    "shah": "Amit Shah, Home Minister",
 }
 
 # The writer profile every generation starts from, before the user's party,
