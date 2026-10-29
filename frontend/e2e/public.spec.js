@@ -86,7 +86,7 @@ for (const size of SIZES) {
     const errors = watchConsole(page)
     await page.goto('/signup')
     await expect(page.getByRole('heading', { name: 'खाता बनाएँ' })).toBeVisible()
-    await expect(page.getByText('चरण 1 / 4')).toBeVisible()
+    await expect(page.getByText('चरण 1 / 5')).toBeVisible()
     await expectNoHorizontalOverflow(page)
     await page.screenshot({ path: `${SHOTS}/signup1-${size.name}.png` })
     expect(errors).toEqual([])
