@@ -43,3 +43,50 @@
 @media (max-width: 767px) {
   .app-sticky-write { bottom: calc(72px + max(10px, env(safe-area-inset-bottom))); padding-bottom: 12px; }
 }
+
+/* ───── /write v2 (Addendum 3 A) ───── */
+
+/* The ink rail (and the phone's ink block) with its saffron and marigold glows. */
+.write-rail {
+  background:
+    radial-gradient(420px 260px at 10% -10%, rgba(240, 122, 26, .34), transparent 70%),
+    radial-gradient(300px 220px at 100% 105%, rgba(245, 165, 36, .14), transparent 70%),
+    #15120E;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(243, 238, 228, .25) transparent;
+}
+.rail-focus:focus-visible { outline: 2px solid #F5A524; outline-offset: 2px; }
+.rail-cat { transition: transform .3s var(--ease-out), background-color .25s, border-color .25s, color .25s; }
+.rail-cat:hover { transform: translateX(3px); }
+
+/* Category colours cross-fade. */
+.feed-cat { transition: color .25s, background-color .25s; }
+
+/* Cards rise in on every category, filter or view change (max 8 staggered). */
+.feed-rise { animation: feed-rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(min(var(--i, 0), 8) * 50ms); }
+@keyframes feed-rise { from { opacity: 0; transform: translateY(10px); } }
+.feed-lift { transition: transform .3s var(--ease-out), box-shadow .3s; }
+.feed-lift:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(21, 18, 14, .12); }
+.feed-cta { transition: filter .2s; }
+.feed-cta:hover { filter: brightness(1.08); }
+.feed-hl { line-height: 1.5; }
+[lang="hi"] .feed-hl { line-height: 1.62; }
+[lang="hi"] .feed-h1 { line-height: 1.15; }
+[lang="en"] .feed-h1 { text-transform: uppercase; }
+
+/* Trending marquee: 28 s loop; paused on hover and when the tab is hidden. */
+.feed-trend-track { animation: feed-trend 28s linear infinite; }
+.feed-trend:hover .feed-trend-track,
+.feed-trend.is-paused .feed-trend-track { animation-play-state: paused; }
+@keyframes feed-trend { to { transform: translateX(-50%); } }
+
+/* Phone filter sheet. */
+.feed-backdrop { animation: feed-fade .25s ease both; }
+@keyframes feed-fade { from { opacity: 0; } }
+.feed-sheet { animation: feed-sheet .35s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes feed-sheet { from { transform: translateY(100%); } }
+.rail-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23F3EEE4' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}

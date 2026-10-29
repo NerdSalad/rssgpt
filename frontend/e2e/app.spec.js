@@ -254,8 +254,8 @@ test('signup → OTP → role → area → write → generate → refine → pos
   expect(api.state.otpSends).toBe(1)
 
   // Page one: the feed. Picking a story opens page two, the writer.
-  await expect(page.getByRole('heading', { name: 'Headlines' })).toBeVisible()
-  await expect(page.getByRole('tab', { name: /Party news/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('heading', { name: 'Party headlines' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Party news/ })).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('button', { name: /राम मंदिर परिसर में नए सेवा केंद्र का उद्घाटन/ }).click()
   await expect(page).toHaveURL(/story=n1/)
   // The picked story opens with its full context above the preview.
@@ -495,7 +495,7 @@ test('after creating the account the questionnaire comes next; no fine-tune link
   await expect(page.locator('.sb-ld .sb-ld-headline')).toContainText("Let's begin")
   await expect(page).toHaveURL(/\/write$/)
   await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 10_000 })
-  await expect(page.getByRole('heading', { name: 'Headlines' })).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Party headlines' })).toBeInViewport()
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   expect(api.state.answerPuts.length).toBe(1)
 })
@@ -512,7 +512,7 @@ test('/write feed: tabs, 12 a page, pagination, search, back to the same page', 
   }))
   await signedIn(page, api)
   await page.goto('/write')
-  await expect(page.getByRole('tab', { name: /Party news\s*30/ })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Party news[\s\S]*30/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(12)
   await page.getByRole('button', { name: 'Page 3' }).click()
   await expect(page).toHaveURL(/page=3/)
@@ -529,7 +529,7 @@ test('/write feed: tabs, 12 a page, pagination, search, back to the same page', 
   await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(1)
   // The opposition tab holds the opposition's stories only.
   await page.getByPlaceholder('Search stories').fill('')
-  await page.getByRole('tab', { name: /Opposition news/ }).click()
+  await page.getByRole('radio', { name: /Opposition news/ }).click()
   await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(0)
 })
 
@@ -652,4 +652,68 @@ test('settings: "contact us to change" the role opens the role-change form, fill
   await page.getByRole('button', { name: 'Send request' }).click()
   await expect(page.getByText(/We will update your role/)).toBeVisible()
   expect(body).toMatchObject({ kind: 'role_change', name: 'Ramesh Kumar', phone: '9876543210' })
+})
+
+test('/write v2: stories start high on laptops, 4 columns on wide screens, first story on a phone', async ({ page }) => {
+  const api = fakeBackend()
+  const now = new Date().toISOString()
+  api.state.news = Array.from({ length: 20 }, (_, i) => ({
+    id: `s${i + 1}`, news_id: `news_s${i + 1}`, headline: `Story number ${i + 1}`, description: 'd',
+    summary: `Summary of story ${i + 1}.`, source_name: 'BJP', source_url: null, published_at: now, language: null,
+    tags: i % 2 ? ['Seva'] : [], embedding_ref: null, tenant_id: 3, tenant_slug: i % 3 ? 'bjp' : 'congress', content_type: 'news', created_at: now, updated_at: now,
+  }))
+  await signedIn(page, api)
+  const firstCardTop = () => page.locator('#feed-h').locator('xpath=ancestor::section[1]//ul/li').first().evaluate((el) => el.getBoundingClientRect().top)
+  for (const [w, h] of [[1440, 900], [1366, 768], [1280, 720]]) {
+    await page.setViewportSize({ width: w, height: h })
+    await page.goto('/write')
+    await expect(page.getByRole('button', { name: /Story number/ }).first()).toBeVisible()
+    expect(await firstCardTop(), `${w}x${h}`).toBeLessThanOrEqual(260)
+    await expectNoHorizontalOverflow(page)
+  }
+  // Wide: four columns.
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto('/write')
+  await expect(page.getByRole('button', { name: /Story number/ }).first()).toBeVisible()
+  const cols = await page.locator('#feed-h').locator('xpath=ancestor::section[1]//ul').first().evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  expect(cols).toBe(4)
+  // The trending band comes from real tags only, and a tag searches for itself.
+  // Hovering the band pauses the marquee, as for a real pointer.
+  await page.locator('.feed-trend').hover()
+  await page.getByRole('button', { name: '#Seva' }).first().click()
+  await expect(page.getByPlaceholder('Search stories')).toHaveValue('Seva')
+  // Arrow keys move between the categories; the heading and count follow.
+  await page.getByPlaceholder('Search stories').fill('')
+  await page.getByRole('radio', { name: /Party news/ }).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('radio', { name: /Opposition news/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('radio', { name: /Opposition news/ })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Opposition headlines' })).toBeVisible()
+  // The quota sits in the rail on this page.
+  await expect(page.getByRole('group', { name: '5 of 5 posts left to publish today' })).toBeVisible()
+  // Phone: the first story is on screen without scrolling.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/write')
+  await expect(page.getByRole('button', { name: /Story number/ }).first()).toBeInViewport()
+  await expectNoHorizontalOverflow(page)
+  // The filter sheet opens, shows the live count, and closes with Escape.
+  await page.getByRole('button', { name: 'Filters' }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByRole('button', { name: /Show \d+ stor/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+})
+
+test('/write v2: no tags today, no trending band', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const api = fakeBackend()
+  const now = new Date().toISOString()
+  api.state.news = [{
+    id: 's1', news_id: 'n1', headline: 'Only story', description: 'd', summary: 's', source_name: 'BJP', source_url: null,
+    published_at: now, language: null, tags: [], embedding_ref: null, tenant_id: 3, tenant_slug: 'bjp', content_type: 'news', created_at: now, updated_at: now,
+  }]
+  await signedIn(page, api)
+  await page.goto('/write')
+  await expect(page.getByRole('button', { name: /Only story/ })).toBeVisible()
+  await expect(page.getByText('Trending', { exact: true })).toHaveCount(0)
 })

@@ -93,8 +93,12 @@ export default function Write() {
   // a story that already has one shows that draft instead of writing again.
   const [todays, setTodays] = useState({})
   const [todaysReady, setTodaysReady] = useState(false)
+  // The rail's "Your recent posts": the newest three.
+  const [recent, setRecent] = useState([])
   const remember = useCallback((p) => {
-    if (p?.day === api.todayKey()) setTodays((m) => ({ ...m, [p.storyId]: p }))
+    if (!p) return
+    if (p.day === api.todayKey()) setTodays((m) => ({ ...m, [p.storyId]: p }))
+    setRecent((r) => [p, ...r.filter((x) => x.id !== p.id)].slice(0, 3))
   }, [])
 
   // Per-post answers to the preference questions (profile_overrides).
@@ -121,6 +125,7 @@ export default function Write() {
         // Oldest first, so the newest post for a story wins.
         for (const p of [...list].reverse()) if (p.day === today) map[p.storyId] = p
         setTodays(map)
+        setRecent([...list].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 3))
       })
       .catch(() => {})
       .finally(() => alive && setTodaysReady(true))
@@ -305,6 +310,8 @@ export default function Write() {
       onPage={setPage}
       written={todays}
       onSelect={openStory}
+      recent={recent}
+      quota={quota}
     />
   )
 
@@ -344,19 +351,9 @@ export default function Write() {
     </button>
   )
 
-  // Page one: every story, full width.
+  // Page one: the rail and every story (Addendum 3 A).
   if (!selectedId) {
-    return (
-      <>
-        <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-2 px-4 pt-6 pb-2 sm:px-10 sm:pt-8">
-          <h1 className="hd m-0 text-[clamp(44px,7vw,72px)]">
-            {t('app.write.h1a')} <span className="text-saffron">{t('app.write.h1b')}</span> {t('app.write.h1c')}
-          </h1>
-          <span className="font-mono text-[13px] text-muted">{dateline}</span>
-        </div>
-        <main className="flex flex-1 flex-col px-4 pt-4 pb-28 sm:px-10 sm:pt-6 lg:pb-12">{feed}</main>
-      </>
-    )
+    return <main className="flex flex-1 flex-col">{feed}</main>
   }
 
   // Page two: one story, its preview and the writer.

@@ -113,6 +113,7 @@ function toStory(n, lang) {
     sourceUrl: n.source_url || '',
     summary: n.summary || n.description || '',
     tag: (n.tags || [])[0] || '',
+    tags: n.tags || [],
     contentType: n.content_type || 'news',
     date: when ? new Date(when.endsWith('Z') ? when : when + 'Z') : null,
   }

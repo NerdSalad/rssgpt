@@ -135,6 +135,9 @@ function AccountMenu() {
 
 export default function AppLayout() {
   const [quota, setQuota] = useState(null)
+  // On the /write feed the quota lives in the rail (desktop), not the header.
+  const { pathname, search } = useLocation()
+  const railQuota = pathname.startsWith('/write') && !new URLSearchParams(search).get('story')
 
   const refreshQuota = useCallback(() => {
     api.getQuota().then(setQuota).catch(() => {})
@@ -146,14 +149,14 @@ export default function AppLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-paper px-4 py-3 sm:px-10 sm:py-4">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-paper px-4 py-2 sm:h-[68px] sm:px-8 sm:py-0">
         <div className="flex flex-1 basis-0 items-center">
           <Wordmark to="/write" size="clamp(24px, 7vw, 28px)" compact />
         </div>
         <TopNav />
         <div className="flex flex-1 basis-0 items-center justify-end gap-2 sm:gap-3">
           {/* Wrapped: the pill's own inline-flex would beat a `hidden` passed to it. */}
-          <span className="hidden lg:contents"><QuotaPill quota={quota} /></span>
+          {!railQuota && <span className="hidden lg:contents"><QuotaPill quota={quota} /></span>}
           <span className="contents lg:hidden"><QuotaPill quota={quota} short /></span>
           <LangToggle />
           <AccountMenu />
