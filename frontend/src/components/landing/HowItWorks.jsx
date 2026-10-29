@@ -40,8 +40,9 @@ function Rows({ rows, on, dark = false }) {
 }
 
 /**
- * Why RSS-GPT: the danger AI poses to how Bharat's history and sanskriti are
- * told, then RSS-GPT as the answer. Same sticky card stack as before.
+ * Why RSS-GPT: the threats algorithms pose to Bharat's civilisational memory
+ * (a new invasion, invisibility, flattened meaning, foreign judgment), then
+ * RSS-GPT as the answer. Same sticky card stack as before.
  */
 export default function HowItWorks() {
   const { t } = useTranslation()
@@ -60,26 +61,24 @@ export default function HowItWorks() {
 
       <div className="flex flex-col gap-6">
         <StepCard n="01" title={k('s1Title')} body={k('s1Body')} skin="cream">
-          <Rows on={1} rows={[['Q', k('q1')], ['Q', k('q2')], ['Q', k('q3')]]} />
+          <Rows on={2} rows={[['1193', k('era1')], ['1835', k('era2')], ['2026', k('era3')]]} />
         </StepCard>
 
         <StepCard n="02" title={k('s2Title')} body={k('s2Body')} skin="ink">
           <div className="flex flex-row flex-wrap gap-2.5">
-            <span className={cx(CHIP, 'bg-paper font-semibold text-ink')}>{k('srcEnglish')}</span>
-            <span className={cx(CHIP, 'bg-paper font-semibold text-ink')}>{k('srcForeign')}</span>
-            <span className={cx(CHIP, 'bg-paper font-semibold text-ink')}>{k('srcColonial')}</span>
-            {['हिंदी', 'संस्कृतम्', 'தமிழ்', 'मराठी', 'বাংলা'].map((l) => (
-              <span key={l} className={cx(CHIP, 'border-[1.5px] border-[#4A443B] text-dark-muted')}>{l}</span>
+            <span className={cx(CHIP, 'bg-paper font-semibold text-ink')}>{k('on1')}</span>
+            {['off1', 'off2', 'off3', 'off4'].map((key) => (
+              <span key={key} className={cx(CHIP, 'border-[1.5px] border-dashed border-[#4A443B] text-dark-muted')}>{k(key)}</span>
             ))}
           </div>
         </StepCard>
 
         <StepCard n="03" title={k('s3Title')} body={k('s3Body')} skin="cream">
-          <Rows on={0} rows={[[k('gapMissing'), k('gap1')], [k('gapThin'), k('gap2')], [k('gapMisread'), k('gap3')]]} />
+          <Rows on={0} rows={[[k('w1'), k('w1x')], [k('w2'), k('w2x')], [k('w3'), k('w3x')]]} />
         </StepCard>
 
         <StepCard n="04" title={k('s4Title')} body={k('s4Body')} skin="ink">
-          <Rows on={2} dark rows={[['2026', k('rep1')], ['2027', k('rep2')], ['2030', k('rep3')]]} />
+          <Rows on={0} dark rows={[[k('j1'), k('j1x')], [k('j2'), k('j2x')], [k('j3'), k('j3x')]]} />
         </StepCard>
 
         <StepCard n="05" title={k('s5Title')} body={k('s5Body')} skin="saffron">
