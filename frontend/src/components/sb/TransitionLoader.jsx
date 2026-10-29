@@ -158,7 +158,7 @@ export function LoaderProvider({ children }) {
 /**
  * The diya (Addendum 3 B, drawn as in RssLoader.dc.html): an ink bowl and
  * base, a saffron rim line, the wick, and a two-tone flame that flickers in
- * a pulsing glow. Used on every curtain except the landing intro.
+ * a pulsing glow. Shown only on the 'ready' curtain, after the questions.
  */
 function Diya({ size }) {
   return (
@@ -251,12 +251,12 @@ function Curtain({ variant, role, runId, done, out }) {
       <div className="sb-ld-content flex flex-1 items-center justify-center px-6 py-12" aria-hidden="true">
         <div className={cx('flex w-full max-w-5xl flex-col items-center gap-8 md:flex-row md:justify-center md:gap-14', isPage && 'md:gap-10')}>
           <div className="sb-ld-pop shrink-0" style={{ '--d': '.35s' }}>
-            {/* Arriving on the landing page: the Surya Uday flag rises once and
-                holds. Every curtain on the way into the app: the diya. */}
-            {variant === 'landing' ? (
-              <SuryodayLoader size={220} color="#15120E" sunColor="#15120E" loop={false} />
+            {/* The diya lights only for "Let's begin", after the first-time
+                questions. Every other curtain plays the Surya Uday flag rising. */}
+            {variant === 'ready' ? (
+              <Diya size={220} />
             ) : (
-              <Diya size={isPage ? 170 : 220} />
+              <SuryodayLoader size={isPage ? 120 : 220} color="#15120E" sunColor="#15120E" loop={false} />
             )}
           </div>
           <div className="flex min-w-0 flex-col items-center gap-5 text-center md:items-start md:text-left">
