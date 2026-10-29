@@ -40,12 +40,12 @@ const GridIcon = () => (
 const FilterIcon = () => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
 )
-const TopicTag = ({ story, cat, dark, className = 'max-w-[60%]' }) => {
+const TopicTag = ({ story, cat, dark, big = false, className = 'max-w-[60%]' }) => {
   const { t } = useTranslation()
   const label = story.tag || (story.contentType === 'press_conference' ? t('app.storyDetail.pressConference') : t('app.storyDetail.news'))
   return (
     <span
-      className={cx('inline-block truncate rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold', className)}
+      className={cx('inline-block truncate rounded-full font-semibold', big ? 'px-3 py-1 text-[15px] leading-tight' : 'px-2.5 py-0.5 text-[12.5px]', className)}
       style={dark ? { background: cat.btn, color: '#fff' } : { background: cat.tint, color: cat.deep }}
     >
       {label}
@@ -73,10 +73,10 @@ function WriteButton({ story, onSelect, bg, fg, round = false, stretch = true })
   )
 }
 
-function Written() {
+function Written({ big = false }) {
   const { t } = useTranslation()
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-success">
+    <span className={cx('inline-flex items-center gap-1.5 font-semibold text-success', big ? 'text-[15px]' : 'text-[13px]')}>
       <span aria-hidden="true" className="size-2 rounded-full bg-success" />
       {t('app.feed.writtenToday')}
     </span>
@@ -96,16 +96,15 @@ function GridCard({ story, lead, written, onSelect, i }) {
         <span aria-hidden="true" className="h-1.5 shrink-0" style={{ background: `linear-gradient(90deg, ${cat.c}, ${cat.lead})` }} />
         <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
           <span className="flex items-center gap-2">
-            <TopicTag story={story} cat={cat} dark />
-            <span className="rounded-full bg-[#F5A524] px-2.5 py-0.5 text-[12.5px] font-semibold text-ink">{t('app.feed.top')}</span>
-            <span className="truncate text-[13px] text-[#CFC4B4]">{story.source}</span>
-            <span className="ml-auto shrink-0 font-mono text-[12px] text-[#CFC4B4]">{story.time}</span>
+            <TopicTag story={story} cat={cat} dark big />
+            <span className="rounded-full bg-[#F5A524] px-3 py-1 text-[15px] leading-tight font-semibold text-ink">{t('app.feed.top')}</span>
+            <span className="truncate text-[15px] text-[#CFC4B4]">{story.source}</span>
+            <span className="ml-auto shrink-0 font-mono text-[14px] text-[#CFC4B4]">{story.time}</span>
           </span>
-          <span className="feed-hl line-clamp-2 font-serif text-[24px] font-bold">{story.headline}</span>
-          {story.summary && <span className="line-clamp-2 text-[15px] leading-[1.6] text-[#E6DED0]">{story.summary}</span>}
+          <span className="feed-hl line-clamp-3 pb-1 font-serif text-[26px] font-bold">{story.headline}</span>
           <span className="mt-auto flex items-center gap-3">
             <WriteButton story={story} onSelect={onSelect} bg={cat.lead} fg="#15120E" />
-            <span className="ml-auto">{written && <Written />}</span>
+            <span className="ml-auto">{written && <Written big />}</span>
           </span>
         </div>
       </li>
@@ -116,14 +115,14 @@ function GridCard({ story, lead, written, onSelect, i }) {
       <span aria-hidden="true" className="h-1.5 shrink-0" style={{ background: cat.c }} />
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
         <span className="flex items-center gap-2">
-          <TopicTag story={story} cat={cat} />
-          <span className="truncate text-[13px] text-muted">{story.source}</span>
-          <span className="ml-auto shrink-0 font-mono text-[12px] text-muted">{story.time}</span>
+          <TopicTag story={story} cat={cat} big />
+          <span className="truncate text-[15px] text-muted">{story.source}</span>
+          <span className="ml-auto shrink-0 font-mono text-[14px] text-muted">{story.time}</span>
         </span>
-        <span className="feed-hl line-clamp-3 font-serif text-[17px] font-bold">{story.headline}</span>
+        <span className="feed-hl line-clamp-4 pb-1 font-serif text-[19px] font-bold">{story.headline}</span>
         <span className="mt-auto flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
-          <span className="ml-auto">{written && <Written />}</span>
+          <span className="ml-auto">{written && <Written big />}</span>
         </span>
       </div>
     </li>
@@ -135,10 +134,10 @@ function ListRow({ story, written, onSelect, i }) {
   return (
     <li className="feed-rise relative flex min-h-[66px] items-center gap-4 border-b border-[#E6DED0] pr-4 pl-0 last:border-b-0 hover:bg-paper-2/50" style={{ '--i': i }}>
       <span aria-hidden="true" className="w-1.5 self-stretch" style={{ background: cat.c }} />
-      <span className="flex w-[92px] shrink-0"><TopicTag story={story} cat={cat} className="max-w-full text-center" /></span>
-      <span className="min-w-0 flex-1 truncate font-serif text-[16px] font-bold">{story.headline}</span>
-      {written && <Written />}
-      <span className="shrink-0 font-mono text-[12px] text-muted">{story.time}</span>
+      <span className="flex w-[120px] shrink-0"><TopicTag story={story} cat={cat} big className="max-w-full text-center" /></span>
+      <span className="feed-hl min-w-0 flex-1 truncate py-2 font-serif text-[18px] font-bold">{story.headline}</span>
+      {written && <Written big />}
+      <span className="shrink-0 font-mono text-[14px] text-muted">{story.time}</span>
       <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
     </li>
   )
@@ -188,7 +187,7 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
  * Trending band: the most common tags on today's stories. No tags, no band:
  * nothing here is made up. Clicking a tag searches for it.
  */
-function Trending({ tags, updated, onPick, compact }) {
+function Trending({ tags, onPick, compact }) {
   const { t } = useTranslation()
   const [hidden, setHidden] = useState(document.hidden)
   useEffect(() => {
@@ -210,7 +209,7 @@ function Trending({ tags, updated, onPick, compact }) {
   )
   return (
     <div
-      className={cx('feed-trend flex shrink-0 items-center gap-2 overflow-hidden rounded-full pr-4 pl-1.5', compact ? 'h-8 text-[13px]' : 'h-[42px] text-[15px]', hidden && 'is-paused')}
+      className={cx('feed-trend flex shrink-0 items-center gap-2 overflow-hidden rounded-full pr-4 pl-1.5', compact ? 'h-8 text-[13px]' : 'h-[42px] text-[16px]', hidden && 'is-paused')}
       style={{ background: 'linear-gradient(90deg,#B8470C,#E2611C 35%,#F07A1A 70%,#F5A524)' }}
     >
       <span className="z-[1] inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-[13px] font-semibold text-[#F5A524]">
@@ -223,7 +222,6 @@ function Trending({ tags, updated, onPick, compact }) {
           <div className="flex" aria-hidden="true">{tags.map((tg, i) => item(tg, i, true))}</div>
         </div>
       </div>
-      {!compact && updated && <span className="shrink-0 font-mono text-[12.5px] text-ink">{t('app.feed.updated', { time: updated })}</span>}
     </div>
   )
 }
@@ -368,8 +366,6 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
     }
     return [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => k)
   }, [stories, todayKey])
-  const newest = useMemo(() => stories.reduce((m, s) => (s.date && (!m || s.date > m) ? s.date : m), null), [stories])
-  const updated = newest ? new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' }).format(newest) : ''
 
   const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const current = Math.min(Math.max(1, page), total)
@@ -450,7 +446,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
       <span className="feed-cat rounded-full px-2.5 py-0.5 font-mono text-[13px] font-semibold" style={{ background: cat.tint, color: cat.deep }}>
         {countText}
       </span>
-      {isDesktop && <span className="text-[14px] text-muted">{t('app.feed.hint')}</span>}
+      {isDesktop && <span className="text-[15px] text-muted">{t('app.feed.hint')}</span>}
       <span className="ml-auto font-mono text-[13px] text-muted">{dateline}</span>
       <span className="sr-only-sb" aria-live="polite">{loading ? '' : countText}</span>
     </div>
@@ -526,7 +522,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
                 {g.items.map((s) => <ListRow key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} />)}
               </ul>
             ) : isDesktop ? (
-              <ul className="m-0 grid list-none auto-rows-[236px] grid-cols-2 gap-3.5 p-0 min-[1280px]:grid-cols-3 min-[1680px]:grid-cols-4">
+              <ul className="m-0 grid list-none auto-rows-[minmax(236px,auto)] grid-cols-2 gap-3.5 p-0 min-[1280px]:grid-cols-3 min-[1680px]:grid-cols-4">
                 {g.items.map((s) => <GridCard key={s.id} story={s} lead={s.id === leadId} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} />)}
               </ul>
             ) : (
@@ -595,7 +591,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
               ))}
             </div>
           </div>
-          <Trending tags={trends} updated={updated} onPick={(tg) => { setQuery(tg); resetPage() }} />
+          <Trending tags={trends} onPick={(tg) => { setQuery(tg); resetPage() }} />
           {headlines}
           {body}
         </section>

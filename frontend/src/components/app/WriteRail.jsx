@@ -49,7 +49,7 @@ function RecentPosts({ posts }) {
   return (
     <div className="flex min-h-0 shrink flex-col gap-2 overflow-hidden">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[11.5px] tracking-[.14em] text-[#CFC4B4] uppercase">{t('app.feed.recent')}</span>
+        <span className="font-mono text-[12.5px] tracking-[.12em] text-[#CFC4B4] uppercase">{t('app.feed.recent')}</span>
         <Link to="/posts" className="rail-focus text-[13px] font-semibold text-[#F5A524] no-underline hover:underline">
           {t('app.feed.seeAll')} →
         </Link>
@@ -76,7 +76,7 @@ function RecentPosts({ posts }) {
                   >
                     {tile.label}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[13.5px]">{p.headline || p.text}</span>
+                  <span className="min-w-0 flex-1 truncate text-[14.5px]">{p.headline || p.text}</span>
                   <span
                     className="shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-semibold"
                     style={posted ? { color: '#7BD3A1', background: 'rgba(76,176,122,.2)' } : { color: '#F5C46A', background: 'rgba(245,165,36,.2)' }}
@@ -116,13 +116,13 @@ export default function WriteRail({ tab, onTab, counts, when, onWhen, issue, onI
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className={cx('font-display text-[22px] leading-[1.05] font-bold', en && 'uppercase')}>{t('app.feed.partyName')}</span>
-          <span className="text-[13px] text-[#CFC4B4]">{t('app.feed.partyTag')}</span>
+          <span className="text-[14px] text-[#CFC4B4]">{t('app.feed.partyTag')}</span>
         </span>
       </div>
 
       {/* Categories */}
       <div className="flex shrink-0 flex-col gap-2">
-        <span id="rail-pick" className="font-mono text-[11.5px] tracking-[.14em] text-[#CFC4B4] uppercase">{t('app.feed.pick')}</span>
+        <span id="rail-pick" className="font-mono text-[12.5px] tracking-[.12em] text-[#CFC4B4] uppercase">{t('app.feed.pick')}</span>
         <div role="radiogroup" aria-labelledby="rail-pick" className="flex flex-col gap-2" onKeyDown={(e) => radioKeys(e, TABS, tab, onTab)}>
           {TABS.map((id) => {
             const on = tab === id
@@ -143,7 +143,7 @@ export default function WriteRail({ tab, onTab, counts, when, onWhen, issue, onI
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-[16px] leading-tight font-semibold">{t(`app.feed.tabs.${id}`)}</span>
-                  <span className={cx('truncate text-[12.5px]', on ? 'text-white/85' : 'text-[#CFC4B4]')}>{t(`app.feed.tabs.${id}Body`)}</span>
+                  <span className={cx('truncate text-[13.5px]', on ? 'text-white/85' : 'text-[#CFC4B4]')}>{t(`app.feed.tabs.${id}Body`)}</span>
                 </span>
                 <span className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[13px] font-semibold" style={on ? { background: '#15120E', color: '#F3EEE4' } : { background: 'rgba(243,238,228,.10)' }}>
                   {counts[id] || 0}
@@ -156,7 +156,7 @@ export default function WriteRail({ tab, onTab, counts, when, onWhen, issue, onI
 
       {/* When */}
       <div className="flex shrink-0 flex-col gap-2">
-        <span id="rail-when" className="font-mono text-[11.5px] tracking-[.14em] text-[#CFC4B4] uppercase">{t('app.feed.when')}</span>
+        <span id="rail-when" className="font-mono text-[12.5px] tracking-[.12em] text-[#CFC4B4] uppercase">{t('app.feed.when')}</span>
         <div role="radiogroup" aria-labelledby="rail-when" className="grid grid-cols-3 gap-1.5" onKeyDown={(e) => radioKeys(e, WHEN, when, onWhen)}>
           {WHEN.map((w) => (
             <button
