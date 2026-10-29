@@ -5,6 +5,7 @@ export default {
   google: 'Welcome back!',
   page: 'One moment…',
   landing: 'A new dawn',
+  ready: "Let's begin",
   s: {
     created: 'Account created',
     role: 'Role saved: {{role}}',

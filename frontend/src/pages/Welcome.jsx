@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
+import * as api from '../api'
+import { useLoader } from '../components/sb'
 import PreferencesForm from '../components/app/PreferencesForm.jsx'
 import './app.css'
 
@@ -9,11 +11,25 @@ import './app.css'
  * where /write was headed (a shared voice or issue link), kept to /write.
  */
 export default function Welcome() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const loader = useLoader()
   const [params] = useSearchParams()
   const next = params.get('next') || ''
   const dest = /^\/write(\?|$)/.test(next) ? next : '/write'
+
+  // A short "let's begin" curtain while the feed loads, then /write from its
+  // top: the questions page was scrolled to its end, and the feed must not
+  // open there.
+  const begin = async () => {
+    try {
+      await loader.run({ variant: 'ready' }, () => api.getStories({ lang: i18n.language }).catch(() => null))
+    } catch {
+      // The curtain has lifted and said so; go on to /write regardless.
+    }
+    window.scrollTo(0, 0)
+    navigate(dest, { replace: true })
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-10 sm:px-10">
@@ -22,7 +38,7 @@ export default function Welcome() {
         <h1 className="hd m-0 text-[48px] sm:text-[64px]">{t('app.welcome.title')}</h1>
         <p className="bd m-0 max-w-2xl text-[18px] text-ink-2">{t('app.welcome.sub')}</p>
       </div>
-      <PreferencesForm intro={false} submitLabel={t('app.welcome.save')} onSaved={() => navigate(dest, { replace: true })} />
+      <PreferencesForm intro={false} submitLabel={t('app.welcome.save')} onSaved={begin} />
     </div>
   )
 }

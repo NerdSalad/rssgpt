@@ -486,8 +486,17 @@ test('after creating the account the questionnaire comes next; no fine-tune link
   await expect(page).toHaveURL(/\/welcome/, { timeout: 10_000 })
   await expect(page.getByRole('heading', { name: 'How you speak for the party' })).toBeVisible()
   await expect(page.getByRole('heading', { name: /Your role/ })).toBeVisible()
+  await page.locator('.sb-ld').waitFor({ state: 'detached', timeout: 10_000 })
+  // The save button sits at the end of a long page.
+  await page.getByRole('button', { name: 'Save and start writing' }).scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   await page.getByRole('button', { name: 'Save and start writing' }).click()
+  // A short "Let's begin" curtain, then the feed from its top.
+  await expect(page.locator('.sb-ld .sb-ld-headline')).toContainText("Let's begin")
   await expect(page).toHaveURL(/\/write$/)
+  await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 10_000 })
+  await expect(page.getByRole('heading', { name: 'Headlines' })).toBeInViewport()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
   expect(api.state.answerPuts.length).toBe(1)
 })
 

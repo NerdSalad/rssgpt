@@ -5,6 +5,7 @@ export default {
   google: 'फिर से स्वागत!',
   page: 'एक पल…',
   landing: 'नया सवेरा',
+  ready: 'चलिए, शुरू करें',
   s: {
     created: 'खाता बन गया',
     role: 'भूमिका सेव हुई: {{role}}',

@@ -16,7 +16,8 @@ import { cx, prefersReducedMotion } from './util'
  *
  * Variants: 'signup' and 'google' (headline + three steps), 'page' (short),
  * 'landing' (arrival on the landing page: starts closed, plays the full
- * sunrise, and stays up behind the language pop-up until a language is chosen).
+ * sunrise, and stays up behind the language pop-up until a language is chosen),
+ * 'ready' (after the first-time questions: a short "let's begin" before /write).
  * `hold()` is the router's version: the curtain only appears if the next page
  * takes longer than 300 ms, and the returned function releases it.
  */
@@ -34,8 +35,8 @@ export class LoaderTimeout extends Error {
   }
 }
 
-const MIN_MS = { signup: 900, google: 900, page: 450, landing: 2400 }
-const BAR_MS = { signup: 2000, google: 2000, page: 600, landing: 2300 }
+const MIN_MS = { signup: 900, google: 900, page: 450, landing: 2400, ready: 1800 }
+const BAR_MS = { signup: 2000, google: 2000, page: 600, landing: 2300, ready: 1700 }
 // Signing in can meet a cold server (Lambda start-up, then the auth call), so
 // those curtains wait longer before giving up.
 const TIMEOUT_MS = { signup: 30000, google: 30000, page: 12000, landing: 12000 }
