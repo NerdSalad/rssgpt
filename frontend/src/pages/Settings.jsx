@@ -247,6 +247,8 @@ export default function Settings() {
           onChange={setTab}
           controls="settings-panel"
           size="md"
+          // On a phone the four tabs share the width, so none is cut off.
+          className="flex w-full sm:inline-flex sm:w-auto max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2 max-sm:[&>button]:text-[14px]"
           options={TABS.map((k) => ({ value: k, label: t(`app.settings.tabs.${k}`) }))}
         />
       </div>
