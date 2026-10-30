@@ -15,7 +15,7 @@ function StepCard({ n, title, body, skin, children }) {
       <div className="flex flex-[1_1_360px] flex-col gap-4">
         <span aria-hidden="true" className={cx('font-display text-[88px] leading-[.8] font-bold sm:text-[120px]', s.num)}>{n}</span>
         <h3 className="hd lp-step-title text-[40px] sm:text-[48px]">{title}</h3>
-        <p className={cx('bd m-0 max-w-[460px]', s.body)}>{body}</p>
+        <p className={cx('bd m-0 max-w-[520px] text-[19px] leading-[1.65] sm:text-[21px]', s.body)}>{body}</p>
       </div>
       {/* Illustration of the point: decorative. */}
       <div aria-hidden="true" className="flex min-w-0 flex-[1_1_360px] flex-col gap-2.5">
@@ -61,7 +61,16 @@ function Rows({ rows, on: start, dark = false, ms = 2400 }) {
           key={label + i}
           className={cx('lp-story lp-cycle flex items-center gap-3.5 rounded-2xl px-[18px] py-4', i === on ? picked : 'bg-paper text-ink')}
         >
-          <span className={cx('lp-cycle shrink-0 font-mono text-[13px]', i === on ? (dark ? 'text-ink' : 'text-saffron') : 'text-muted')}>{label}</span>
+          {/* Years stay in mono; a Hindi word (धर्म, रामायण) gets a Devanagari face at a size that reads. */}
+          <span
+            className={cx(
+              'lp-cycle shrink-0',
+              /^[\d\s]+$/.test(label) ? 'font-mono text-[14px]' : 'font-serif text-[18px] leading-tight font-bold sm:text-[19px]',
+              i === on ? (dark ? 'text-ink' : 'text-saffron') : /^[\d\s]+$/.test(label) ? 'text-muted' : 'text-saffron-deep',
+            )}
+          >
+            {label}
+          </span>
           <span className="font-serif text-[15px] sm:text-[16px]">{text}</span>
         </div>
       ))}
