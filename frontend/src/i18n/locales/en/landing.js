@@ -141,7 +141,7 @@ export default {
     h2: 'questions',
     label: '(05) FAQ',
     items: [
-      { q: 'Is RSS-GPT part of the RSS?', a: 'No. RSS-GPT is an independent platform by Kalpit Ltd. Not run by, or officially affiliated with, the RSS or the BJP.' },
+      { q: 'Is RSS-GPT part of the RSS?', a: 'No. RSS-GPT is an independent platform. Not run by, or officially affiliated with, the RSS or the BJP.' },
       { q: 'Can it write on Ram Mandir, UCC or Article 370?', a: 'Yes. Pick a news story or an issue, choose your voice and tone, and it drafts a post grounded in sources, in Hindi or English. You review every draft before anything is posted.' },
       { q: 'Which platforms does it write for?', a: 'X, Instagram, WhatsApp and Facebook. The length, format and hashtags adjust to the platform you pick.' },
       { q: 'Can it write in Hindi?', a: 'Yes. Posts can be written in Hindi or English from the start, and you can switch between them for any draft.' },

@@ -5,7 +5,7 @@ export default {
   logout: 'लॉग आउट',
   quota: 'आज {{limit}} में से {{n}} पोस्ट प्रकाशित कर सकते हैं',
   quotaShort: '{{n}}/{{limit}}',
-  credit: 'RSS-GPT, Kalpit Ltd. (UK) द्वारा विकसित © 2026',
+  credit: 'RSS-GPT © 2026',
 
   write: {
     h1a: '',

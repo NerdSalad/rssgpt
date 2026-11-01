@@ -489,6 +489,7 @@ class AuthService:
             morcha_post=user.get("morcha_post"),
             area=user.get("area"),
             ui_lang=user.get("ui_lang"),
+            preset=user.get("preset"),
             # Every account carries a name, an email and a phone, whichever one
             # it signed up with: sign-up asks for the other two before the role.
             profile_complete=bool(

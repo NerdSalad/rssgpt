@@ -113,6 +113,9 @@ class UserPublic(BaseModel):
     morcha_post: Optional[str] = None
     area: Optional[str] = None
     ui_lang: Optional[str] = None
+    # Set by hand in the database, never by the user: "master" is the house
+    # account whose preferences are all at their sharpest (assertive by default).
+    preset: Optional[str] = None
     # Party, role, state and city are set: the app can be used.
     profile_complete: bool = False
     is_email_verified: bool

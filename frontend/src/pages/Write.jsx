@@ -80,7 +80,8 @@ export default function Write() {
   }, [setParams])
 
   const [platform, setPlatform] = useState(initialPlatform)
-  const [tone, setTone] = useState('inspiring')
+  // The master account writes assertive by default; everyone else, inspiring.
+  const [tone, setTone] = useState(() => (user?.preset === 'master' ? 'assertive' : 'inspiring'))
   // Posts are written in Hindi unless the user picks English for this one.
   const [chosenLang, setChosenLang] = useState(null)
   const language = chosenLang || 'hi'

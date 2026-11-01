@@ -31,6 +31,7 @@ function toUser(u) {
     area: u.area || '',
     dob: u.date_of_birth || '',
     uiLang: u.ui_lang || '',
+    preset: u.preset || '',
     profileComplete: Boolean(u.profile_complete),
   }
 }
