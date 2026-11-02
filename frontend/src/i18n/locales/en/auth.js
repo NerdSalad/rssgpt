@@ -26,11 +26,11 @@ export default {
   login: {
     eyebrow: 'Jai Shree Ram · For every karyakarta',
     panel: ["The nation's cause,", 'in your voice.', 'Every day.'],
-    panelSub: "Pick the day's big story, pick your tone, and get a proud post for X, Facebook, Instagram or WhatsApp. In Hindi or English.",
+    panelSub: "Pick the day's big story, pick your tone, and get a proud post for WhatsApp, Facebook, Reddit or X. In Hindi or English.",
     card1Name: '[Sample] Your name',
     card1Text: '[Sample] Tonight Ayodhya glows with countless diyas. Every lamp is a prayer for Bharat. Jai Shree Ram.',
     card1Tag: '#Deepotsav',
-    card2Label: 'Instagram · Proud',
+    card2Label: 'WhatsApp · Proud',
     card2Text: '[Sample] Ram Mandir. A dream come true. Jai Shree Ram.',
     card3Text: '[Sample] Our seva camp served [PLACEHOLDER] families today. Thank you, karyakartas. Jai Shree Ram.',
     title: 'Log in',
@@ -98,9 +98,7 @@ export default {
       level: 'Level',
       yourPost: 'Your post',
       morchaPost: 'Your post in the morcha',
-      setOnce: 'This is set once',
-      setOnceBody: 'Your role shapes every post you write, and your saved answers are stored against it, so it can’t be changed later.',
-      confirm: 'I understand this can’t be changed later',
+      changeLater: 'Your role shapes every post you write. If your post in the party changes, you can change it later in Settings.',
     },
 
     s4: {

@@ -1,16 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { STATES, STATE_NAMES } from '../data/indianStatesCities'
-import { PARTY, roleLabel } from '../data/partyRoles'
+import { LEVELS, MORCHA_POSTS, PARTY } from '../data/partyRoles'
 import PreferencesForm from '../components/app/PreferencesForm.jsx'
 import { cx, Field, Icons, PillGroup, RollButton, Select, TextInput } from '../components/sb'
 import './app.css'
-
-// Role changes go through the team: the contact form, as a role-change request.
-const CONTACT_HREF = '/contact?kind=role_change'
 
 function splitDob(dob) {
   const [y = '', m = '', d = ''] = (dob || '').split('-')
@@ -22,30 +19,53 @@ function joinDob({ day, month, year }) {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
-function LockedRole({ user }) {
+/** The party (fixed) and the role, which can now change: level, post, morcha post. */
+function RoleFields({ form, set }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
-  const role = roleLabel(user.role, lang, user.morchaPost)
+  const level = LEVELS.find((l) => l.id === form.level)
+  const name = (x) => (lang === 'hi' ? x.hi : x.tr || x.en)
   return (
-    <div className="flex flex-col gap-3">
-      <span className="text-[15px] font-semibold">{t('app.settings.partyRole')}</span>
-      <div className="flex flex-wrap items-center gap-4 rounded-[24px] bg-ink p-5 text-dark-text">
-        <span className="grid size-[52px] shrink-0 place-items-center rounded-full bg-ink ring-[1.5px] ring-dark-line">
-          <img src={PARTY.symbol} alt="" width="32" height="32" className="size-8 object-contain" />
+    <fieldset className="m-0 flex flex-col gap-4 border-0 p-0">
+      <legend className="mb-3 p-0 text-[15px] font-semibold">{t('app.settings.partyRole')}</legend>
+      <div className="flex items-center gap-4 rounded-[20px] bg-ink p-4 text-dark-text">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full ring-[1.5px] ring-dark-line">
+          <img src={PARTY.symbol} alt="" width="28" height="28" className="size-7 object-contain" />
         </span>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="hd text-[24px]">{role || t('app.settings.noRole')}</span>
-          <span className="text-[14px] text-dark-muted">{lang === 'hi' ? PARTY.hi : PARTY.en}</span>
-        </div>
-        <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-dark-line px-3 text-[13px] font-semibold">
-          <Icons.Lock size={14} /> {t('app.settings.locked')}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="hd text-[20px]">{lang === 'hi' ? PARTY.hi : PARTY.en}</span>
+          <span className="text-[13px] text-dark-muted">{t('app.settings.partyFixed')}</span>
         </span>
       </div>
-      <p className="m-0 text-[14px] text-muted">
-        {t('app.settings.lockedBody')}{' '}
-        <Link to={CONTACT_HREF} className="font-semibold text-saffron-deep underline underline-offset-4">{t('app.settings.contact')}</Link>
-      </p>
-    </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t('auth.signup.s3.level')}>
+          {(id) => (
+            <Select id={id} value={form.level} onChange={set('level')}>
+              {!level && <option value="">—</option>}
+              {LEVELS.map((l) => <option key={l.id} value={l.id}>{lang === 'hi' ? l.hi : l.en}</option>)}
+            </Select>
+          )}
+        </Field>
+        <Field label={t('auth.signup.s3.yourPost')}>
+          {(id) => (
+            <Select id={id} value={form.role} onChange={set('role')} disabled={!level}>
+              {!form.role && <option value="">—</option>}
+              {(level?.roles || []).map((r) => <option key={r.id} value={r.id}>{name(r)}</option>)}
+            </Select>
+          )}
+        </Field>
+        {form.level === 'morcha' && (
+          <Field label={t('auth.signup.s3.morchaPost')}>
+            {(id) => (
+              <Select id={id} value={form.morchaPost} onChange={set('morchaPost')}>
+                {MORCHA_POSTS.map((m) => <option key={m.id} value={m.id}>{name(m)}</option>)}
+              </Select>
+            )}
+          </Field>
+        )}
+      </div>
+      <p className="m-0 text-[14px] text-muted">{t('app.settings.roleBody')}</p>
+    </fieldset>
   )
 }
 
@@ -58,6 +78,9 @@ function ProfileTab() {
     state: user?.state || '',
     city: user?.city || '',
     area: user?.area || '',
+    level: user?.level || '',
+    role: user?.role || '',
+    morchaPost: user?.morchaPost || 'adhyaksh',
     ...splitDob(user?.dob),
   }))
   const [saving, setSaving] = useState(false)
@@ -66,7 +89,13 @@ function ProfileTab() {
   const set = (k) => (e) => {
     const v = e.target.value
     setStatus('')
-    setForm((f) => ({ ...f, [k]: v, ...(k === 'state' ? { city: '' } : {}) }))
+    setForm((f) => ({
+      ...f,
+      [k]: v,
+      ...(k === 'state' ? { city: '' } : {}),
+      // A new level starts on its first post.
+      ...(k === 'level' ? { role: LEVELS.find((l) => l.id === v)?.roles[0]?.id || '' } : {}),
+    }))
   }
 
   const months = useMemo(() => {
@@ -91,6 +120,9 @@ function ProfileTab() {
         city: form.city,
         area: form.area.trim(),
         dob: joinDob(form),
+        level: form.level || undefined,
+        role: form.role || undefined,
+        morchaPost: form.level === 'morcha' ? form.morchaPost : undefined,
       })
       setUser(updated)
       setStatus('saved')
@@ -158,7 +190,7 @@ function ProfileTab() {
         </div>
       </fieldset>
 
-      {user && <LockedRole user={user} />}
+      <RoleFields form={form} set={set} />
 
       <div className="flex flex-wrap items-center gap-4">
         <RollButton type="submit" loading={saving}>{t('app.settings.save')}</RollButton>

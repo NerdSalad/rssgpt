@@ -8,7 +8,7 @@ import { PLATFORMS, Pill, PillGroup, PostCard } from '../sb'
  */
 export default function TryIt() {
   const { t, i18n } = useTranslation()
-  const [platform, setPlatform] = useState('x')
+  const [platform, setPlatform] = useState(PLATFORMS[0])
   const lang = i18n.language === 'en' ? 'en' : 'hi'
   const k = (key) => t(`landing.try.${key}`)
 

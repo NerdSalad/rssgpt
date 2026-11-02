@@ -38,7 +38,7 @@ export default function Welcome() {
         <h1 className="hd m-0 text-[48px] sm:text-[64px]">{t('app.welcome.title')}</h1>
         <p className="bd m-0 max-w-2xl text-[18px] text-ink-2">{t('app.welcome.sub')}</p>
       </div>
-      <PreferencesForm intro={false} submitLabel={t('app.welcome.save')} onSaved={begin} />
+      <PreferencesForm intro={false} buttonOnTop submitLabel={t('app.welcome.save')} onSaved={begin} />
     </div>
   )
 }

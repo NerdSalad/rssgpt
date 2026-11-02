@@ -222,7 +222,6 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await expect(page.getByRole('heading', { name: 'Party & role' })).toBeVisible()
   await expect(page).toHaveURL(/step=4/)
   await page.getByRole('radio', { name: /Mandal/ }).first().click()
-  await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Continue' }).click()
 
   // Step 5
@@ -245,7 +244,7 @@ test('signup → OTP → role → area → write → generate → refine → pos
   // /write, which keeps ?voice=.
   await expect(page).toHaveURL(/\/welcome/)
   await expect(page.getByRole('heading', { name: 'How should your posts sound?' })).toBeVisible()
-  await page.getByRole('button', { name: 'Save and start writing' }).click()
+  await page.getByRole('button', { name: 'Save and start writing' }).first().click()
   expect(api.state.answerPuts.length).toBe(1)
   await expect(page).toHaveURL(/\/write\?voice=modi/)
   const patch = api.state.patches.at(-1)
@@ -268,7 +267,8 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await expect(preview.locator('.text-saffron-deep')).toContainText('#जय_श्री_राम')
   await expect(preview.getByRole('link', { name: 'pib.gov.in' })).toBeVisible()
   // Hindi by default, even with the app in English.
-  expect(api.state.generateBodies[0]).toMatchObject({ news_id: 'n1', platform: 'x', language: 'hi' })
+  // WhatsApp is the first platform now; X comes last.
+  expect(api.state.generateBodies[0]).toMatchObject({ news_id: 'n1', platform: 'whatsapp', language: 'hi' })
   await page.screenshot({ path: `${SHOTS}/write-generated.png`, fullPage: true })
 
   // The same story now offers to refine, not to write again.
@@ -310,9 +310,9 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await expect(page.getByText('Posted', { exact: true }).first()).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/posts.png`, fullPage: true })
 
-  // Settings: locked role, language cards
+  // Settings: the role picker, language cards
   await page.getByRole('link', { name: 'Settings' }).first().click()
-  await expect(page.getByText(/Mandal/).first()).toBeVisible()
+  await expect(page.getByLabel('Level')).toHaveValue('mandal')
   await page.getByRole('tab', { name: 'Language' }).click()
   await page.getByText('हिंदी', { exact: true }).last().click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
@@ -488,7 +488,6 @@ test('after creating the account the questionnaire comes next; no fine-tune link
   await page.getByRole('button', { name: 'Continue' }).click()
   expect(api.state.patches.at(-1)).toMatchObject({ full_name: 'Google Name', phone: '9876500000' })
   await page.getByRole('radio', { name: /Mandal/ }).first().click()
-  await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByLabel('State').selectOption('Uttar Pradesh')
   await page.getByLabel('City or district').selectOption('Ayodhya')
@@ -498,10 +497,13 @@ test('after creating the account the questionnaire comes next; no fine-tune link
   await expect(page.getByRole('heading', { name: 'How you speak for the party' })).toBeVisible()
   await expect(page.getByRole('heading', { name: /Your role/ })).toBeVisible()
   await page.locator('.sb-ld').waitFor({ state: 'detached', timeout: 10_000 })
-  // The save button sits at the end of a long page.
-  await page.getByRole('button', { name: 'Save and start writing' }).scrollIntoViewIfNeeded()
+  // The save button sits in the first card's header too, in view without scrolling.
+  await expect(page.getByRole('button', { name: 'Save and start writing' })).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Save and start writing' }).first()).toBeInViewport()
+  // Pressed from the end of the page, it saves too.
+  await page.getByRole('button', { name: 'Save and start writing' }).last().scrollIntoViewIfNeeded()
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
-  await page.getByRole('button', { name: 'Save and start writing' }).click()
+  await page.getByRole('button', { name: 'Save and start writing' }).last().click()
   // A short "Let's begin" curtain, then the feed from its top.
   await expect(page.locator('.sb-ld .sb-ld-headline')).toContainText("Let's begin")
   await expect(page).toHaveURL(/\/write$/)
@@ -571,7 +573,6 @@ test('loader: an API failure lifts the curtain and shows the error', async ({ pa
   })
   await page.goto('/signup?step=3')
   await page.getByRole('radio', { name: /Mandal/ }).first().click()
-  await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByLabel('State').selectOption('Uttar Pradesh')
   await page.getByLabel('City or district').selectOption('Ayodhya')
@@ -593,7 +594,6 @@ test('loader: a hung request lifts after 30 s with a toast', async ({ page }) =>
   })
   await page.goto('/signup?step=3')
   await page.getByRole('radio', { name: /Mandal/ }).first().click()
-  await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByLabel('State').selectOption('Uttar Pradesh')
   await page.getByLabel('City or district').selectOption('Ayodhya')
@@ -645,24 +645,16 @@ test('log in right after the landing page ends an old session: not held up by it
   expect(await page.evaluate(() => localStorage.getItem('rssgpt.token'))).toBe('a1')
 })
 
-test('settings: "contact us to change" the role opens the role-change form, filled in', async ({ page }) => {
+test('settings: the role can be changed and saved', async ({ page }) => {
   const api = fakeBackend()
   await signedIn(page, api)
-  api.state.user.full_name = 'Ramesh Kumar'
-  let body = null
-  await page.route('**/api/v1/contact', (route) => {
-    body = route.request().postDataJSON()
-    return route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"ok"}' })
-  })
   await page.goto('/settings')
-  await page.getByRole('link', { name: 'Contact us to change' }).click()
-  await expect(page).toHaveURL(/\/contact\?kind=role_change/)
-  await expect(page.getByLabel('Your name')).toHaveValue('Ramesh Kumar')
-  await expect(page.getByLabel('Mobile number')).toHaveValue('9876543210')
-  await page.getByLabel(/Your new role/).fill('Now Mandal Mahamantri, Ayodhya.')
-  await page.getByRole('button', { name: 'Send request' }).click()
-  await expect(page.getByText(/We will update your role/)).toBeVisible()
-  expect(body).toMatchObject({ kind: 'role_change', name: 'Ramesh Kumar', phone: '9876543210' })
+  await expect(page.getByLabel('Your post')).toHaveValue('mandal_adhyaksh')
+  await page.getByLabel('Level').selectOption('state')
+  await page.getByLabel('Your post').selectOption('pradesh_media_prabhari')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  expect(api.state.patches.at(-1)).toMatchObject({ party_level: 'state', party_position: 'pradesh_media_prabhari' })
 })
 
 test('/write v2: stories start high on laptops, 4 columns on wide screens, first story on a phone', async ({ page }) => {

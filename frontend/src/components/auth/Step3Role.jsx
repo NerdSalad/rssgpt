@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { LEVELS, MORCHA_POSTS, PARTY } from '../../data/partyRoles'
-import { Checkbox, Field, Icons, RollButton, Select, cx } from '../sb'
+import { Field, Icons, RollButton, Select, cx } from '../sb'
 
 // partyRoles gives the bare office ("President"); in English mode the small
 // meaning line reads better with the level ("National President").
@@ -24,7 +24,7 @@ export function PartyCard({ lang, className }) {
   )
 }
 
-/** Step 3: level → role, morcha post, one-time confirmation. */
+/** Step 4: level → role, morcha post. The role can be changed later in Settings. */
 export default function Step3Role({ form, update, onContinue, headingRef }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
@@ -50,7 +50,7 @@ export default function Step3Role({ form, update, onContinue, headingRef }) {
       noValidate
       onSubmit={(e) => {
         e.preventDefault()
-        if (form.confirmed) onContinue()
+        onContinue()
       }}
       className="flex flex-col gap-7"
     >
@@ -154,15 +154,9 @@ export default function Step3Role({ form, update, onContinue, headingRef }) {
         </Field>
       )}
 
-      <div className="flex flex-col gap-3 rounded-[20px] bg-saffron-tint px-5 py-[18px]">
-        <strong className="text-[16px]">{t('auth.signup.s3.setOnce')}</strong>
-        <span className="bd text-[15px] text-ink-2">{t('auth.signup.s3.setOnceBody')}</span>
-        <Checkbox checked={form.confirmed} onChange={(confirmed) => update({ confirmed })} className="font-semibold" required>
-          {t('auth.signup.s3.confirm')}
-        </Checkbox>
-      </div>
+      <p className="bd m-0 rounded-[20px] bg-saffron-tint px-5 py-[18px] text-[15px] text-ink-2">{t('auth.signup.s3.changeLater')}</p>
 
-      <RollButton type="submit" full disabled={!form.confirmed}>
+      <RollButton type="submit" full>
         {t('common.continue')}
       </RollButton>
     </form>

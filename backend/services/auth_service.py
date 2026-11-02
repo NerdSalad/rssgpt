@@ -430,12 +430,14 @@ class AuthService:
             pos = party_position.strip()
             pos = pos if pos in ROLES else ""
             current_pos = str(user.get("party_position") or "").strip()
-            # An unknown key arriving as "" must not read as "clear it": that
-            # would unlock the field for anyone who can send a bad id.
-            if current_pos and pos != current_pos:
+            # RSS-GPT lets the role change (Settings): people move up the
+            # organisation. The party stays fixed. An unknown id arriving as ""
+            # must still not read as "clear it", so it is refused outright
+            # rather than wiping a role that is set.
+            if current_pos and not pos:
                 raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="Your role is already set and cannot be changed.",
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Unknown role.",
                 )
             fields["party_position"] = pos
         if email is not None:
@@ -464,9 +466,7 @@ class AuthService:
             if value is None:
                 continue
             value = str(value).strip()
-            # Level and morcha post are part of the role, so they lock with it.
-            if key in {"party_level", "morcha_post"} and str(user.get(key) or "") and value != str(user.get(key)):
-                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Your role is already set and cannot be changed.")
+            # Level and morcha post change with the role.
             fields[key] = value
 
         if fields:

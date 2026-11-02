@@ -1,5 +1,5 @@
 """
-The party and the position are each set once and then fixed.
+The party is set once and then fixed. In RSS-GPT the position can change.
 
 Every answer is stored against an id that names both - `party_inc_q1`,
 `pos_inc_national_q3` - so a writer who moves leaves those answers behind at
@@ -88,16 +88,13 @@ def test_a_position_can_be_set_when_there_is_none(service):
     assert service.users_repo.saved["party_position"] == POSITION
 
 
-def test_the_position_cannot_be_changed_once_set(service):
-    """The five position answers are written for one level and one level only."""
+def test_the_position_can_be_changed_to_another_role(service):
+    """RSS-GPT unlocks the role: people move up the organisation."""
     service.users_repo.row = {"_id": "u1", "political_party": INC, "party_position": POSITION}
 
-    with pytest.raises(HTTPException) as caught:
-        _update(service, party_position="national_president")
+    _update(service, party_position="national_president")
 
-    assert caught.value.status_code == 409
-    assert "cannot be changed" in caught.value.detail
-    assert service.users_repo.saved == {}
+    assert service.users_repo.saved["party_position"] == "national_president"
 
 
 def test_resending_the_same_position_is_not_an_error(service):
@@ -122,7 +119,7 @@ def test_an_unknown_position_cannot_clear_one_that_is_set(service):
     with pytest.raises(HTTPException) as caught:
         _update(service, party_position="not_a_real_role")
 
-    assert caught.value.status_code == 409
+    assert caught.value.status_code == 422
     assert service.users_repo.saved == {}
 
 

@@ -37,7 +37,7 @@ export default function Bands() {
     { text: '·' },
     { text: 'English · हिंदी' },
     { text: '·' },
-    { text: 'X · Instagram · WhatsApp · Facebook' },
+    { text: 'WhatsApp · Facebook · Reddit · X' },
     { text: '·' },
   ]
 

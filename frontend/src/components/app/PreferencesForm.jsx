@@ -10,9 +10,10 @@ import usePreferences from './usePreferences.js'
  * The preference questions (party + role group), defaults preselected, saved
  * as one answer set. Used by Settings → Preferences and by the welcome step
  * right after sign-up (`submitLabel`, `onSaved` to move on, `intro={false}`
- * when the page has its own).
+ * when the page has its own). `buttonOnTop` also puts the save button in the
+ * first card's header, so the welcome step can go on without scrolling.
  */
-export default function PreferencesForm({ submitLabel, onSaved, intro = true }) {
+export default function PreferencesForm({ submitLabel, onSaved, intro = true, buttonOnTop = false }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const { user } = useAuth()
@@ -60,12 +61,17 @@ export default function PreferencesForm({ submitLabel, onSaved, intro = true }) 
     )
   }
 
-  const section = (title, body, questions, offset = 0) =>
+  const submit = <RollButton type="submit" loading={saving}>{submitLabel || t('app.prefs.save')}</RollButton>
+
+  const section = (title, body, questions, aside = null, offset = 0) =>
     questions.length > 0 && (
       <section className="flex flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-5 sm:p-7">
-        <div className="flex flex-col gap-1">
-          <h2 className="hd m-0 text-[28px]">{title}</h2>
-          <p className="m-0 text-[15px] text-ink-2">{body}</p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="hd m-0 text-[28px]">{title}</h2>
+            <p className="m-0 text-[15px] text-ink-2">{body}</p>
+          </div>
+          {aside}
         </div>
         {questions.map((q, i) => (
           <QuestionCards key={q.id} question={q} index={offset + i + 1} value={draft[q.id] || q.def} onChange={set(q.id)} />
@@ -76,10 +82,11 @@ export default function PreferencesForm({ submitLabel, onSaved, intro = true }) 
   return (
     <form onSubmit={save} className="flex flex-col gap-6">
       {intro && <p className="m-0 max-w-xl text-[16px] text-ink-2">{t('app.prefs.intro')}</p>}
-      {section(t('app.prefs.partyTitle'), t('app.prefs.partyBody'), prefs.party)}
+      {/* Saves whatever is chosen below, changed or not, then moves on. */}
+      {section(t('app.prefs.partyTitle'), t('app.prefs.partyBody'), prefs.party, buttonOnTop ? submit : null)}
       {section(t('app.prefs.roleTitle', { group: groupName }), t('app.prefs.roleBody'), prefs.position)}
       <div className="flex flex-wrap items-center gap-4">
-        <RollButton type="submit" loading={saving}>{submitLabel || t('app.prefs.save')}</RollButton>
+        {submit}
         <span aria-live="polite" className={cx('text-[15px] font-medium', status === 'saved' ? 'text-success' : 'text-critical')}>
           {status === 'saved' ? t('app.prefs.saved') : status}
         </span>

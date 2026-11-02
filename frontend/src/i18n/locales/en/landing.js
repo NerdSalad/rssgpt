@@ -20,7 +20,7 @@ export default {
     ctaStart: 'Create a post now',
     ctaHow: 'Why RSS-GPT matters',
     check1: 'Hindi and English',
-    check2: '5 platforms',
+    check2: '4 platforms',
     check3: 'Sources with every post',
     flagAlt: 'The saffron Bhagwa Dhwaj flying over the Ram Mandir at sunrise',
   },
@@ -93,7 +93,7 @@ export default {
     report: '[Report name]',
     where: {
       x: 'just now',
-      instagram: 'caption',
+      reddit: 'self-post',
       whatsapp: 'forward-ready',
       facebook: 'public',
     },
@@ -128,7 +128,7 @@ export default {
     b2Title: 'Hindi, properly',
     b2Body: 'Written in Hindi from the start, not translated afterwards. Switch to English with one tap.',
     b3Title: 'Four platforms, one draft',
-    b3Body: 'The length, format and hashtags fit X, Instagram, WhatsApp or Facebook automatically.',
+    b3Body: 'The length, format and hashtags fit WhatsApp, Facebook, Reddit or X automatically.',
     b4Title: 'Historical context',
     b4Body: "Posts connect today's news to history and core principles, not just the headline.",
     b5Title: 'Rooted in Sangh thought',
@@ -143,7 +143,7 @@ export default {
     items: [
       { q: 'Is RSS-GPT part of the RSS?', a: 'No. RSS-GPT is an independent platform. Not run by, or officially affiliated with, the RSS or the BJP.' },
       { q: 'Can it write on Ram Mandir, UCC or Article 370?', a: 'Yes. Pick a news story or an issue, choose your voice and tone, and it drafts a post grounded in sources, in Hindi or English. You review every draft before anything is posted.' },
-      { q: 'Which platforms does it write for?', a: 'X, Instagram, WhatsApp and Facebook. The length, format and hashtags adjust to the platform you pick.' },
+      { q: 'Which platforms does it write for?', a: 'WhatsApp, Facebook, Reddit and X. The length, format and hashtags adjust to the platform you pick.' },
       { q: 'Can it write in Hindi?', a: 'Yes. Posts can be written in Hindi or English from the start, and you can switch between them for any draft.' },
       // TODO(placeholder): news sources and update frequency.
       { q: 'Where do the news stories come from?', a: '[Describe your news sources and how often they update.]' },

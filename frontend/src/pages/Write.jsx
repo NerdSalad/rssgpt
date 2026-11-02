@@ -42,7 +42,7 @@ export default function Write() {
   // Preselection from ?issue=, and ?story=&platform= (My posts → Regenerate).
   // The voice comes from the user's role, so ?voice= is no longer read here.
   const initialIssue = ISSUE_SLUGS.includes(params.get('issue')) ? params.get('issue') : null
-  const initialPlatform = PLATFORMS.includes(params.get('platform')) ? params.get('platform') : 'x'
+  const initialPlatform = PLATFORMS.includes(params.get('platform')) ? params.get('platform') : PLATFORMS[0]
 
   const [issue, setIssue] = useState(initialIssue)
   const [stories, setStories] = useState([])
