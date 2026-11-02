@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import HTTPException, status
 
 from backend.repositories.profile_answers_repo import ProfileAnswersRepository
@@ -101,16 +103,24 @@ class ProfileService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Answer not found.")
         return self._to_response(doc)
 
+    # Valid source values as a set for fast membership checks.
+    _VALID_SOURCES = {"onboarding", "profile_update", "survey"}
+
     def _to_response(self, doc: dict) -> ProfileAnswerResponse:
+        _now = datetime.now(timezone.utc)
+        # Old documents may be missing `source` or carry a legacy value; default
+        # gracefully so a stale row doesn't cause a 500 on the Preferences page.
+        raw_source = doc.get("source", "profile_update")
+        source = raw_source if raw_source in self._VALID_SOURCES else "profile_update"
         return ProfileAnswerResponse(
             id=str(doc["_id"]),
             user_id=str(doc["user_id"]),
             question_id=doc["question_id"],
-            answer=doc["answer"],
-            source=doc["source"],
-            answered_at=doc["answered_at"],
-            created_at=doc["created_at"],
-            updated_at=doc["updated_at"],
+            answer=doc.get("answer"),
+            source=source,
+            answered_at=doc.get("answered_at") or _now,
+            created_at=doc.get("created_at") or _now,
+            updated_at=doc.get("updated_at") or _now,
         )
 
     @staticmethod
