@@ -1,6 +1,7 @@
 import { PARTY } from '../../data/partyRoles'
 
-export const TABS = ['own', 'opposition', 'general']
+// General news is no longer offered on /write: party and opposition only.
+export const TABS = ['own', 'opposition']
 export const WHEN = ['today', 'yesterday', 'week']
 export const PAGE_SIZE = 12
 

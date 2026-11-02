@@ -6,7 +6,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { ISSUE_SLUGS } from '../data/issues'
 import { roleLabel } from '../data/partyRoles'
 import { cx, PLATFORMS, RollButton } from '../components/sb'
-import StoryFeed from '../components/app/StoryFeed.jsx'
+import StoryFeed, { TABS } from '../components/app/StoryFeed.jsx'
 import { PlatformPicker, TONES, VoiceOptions } from '../components/app/VoicePanel.jsx'
 import PreviewPanel from '../components/app/PreviewPanel.jsx'
 import RoleVoice from '../components/app/RoleVoice.jsx'
@@ -297,7 +297,8 @@ export default function Write() {
       stories={stories}
       loading={storiesLoading}
       error={storiesError}
-      tab={params.get('tab') || 'own'}
+      // An old ?tab=general link falls back to party news.
+      tab={TABS.includes(params.get('tab')) ? params.get('tab') : 'own'}
       onTab={(tb) => {
         setParams((p) => {
           const next = new URLSearchParams(p)

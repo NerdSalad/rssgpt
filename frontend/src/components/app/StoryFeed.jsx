@@ -553,7 +553,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
           <span className={cx('min-w-0 flex-1 truncate font-display text-[19px] leading-none font-bold', lang === 'en' && 'uppercase')}>{t('app.feed.partyName')}</span>
           <span className="shrink-0 text-[12px] text-[#CFC4B4]">{t('app.feed.partyTag').split('·')[0].trim()}</span>
         </div>
-        <div role="radiogroup" aria-label={t('app.feed.pick')} className="grid grid-cols-3 gap-2" onKeyDown={(e) => radioKeys(e, TABS, tab, onTab)}>
+        <div role="radiogroup" aria-label={t('app.feed.pick')} className="grid grid-cols-2 gap-2" onKeyDown={(e) => radioKeys(e, TABS, tab, onTab)}>
           {TABS.map((id) => {
             const on = tab === id
             const c = CAT[id]
