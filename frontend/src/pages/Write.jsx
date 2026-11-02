@@ -396,7 +396,7 @@ export default function Write() {
         <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-28">
           {storyContext}
 
-          <PlatformPicker value={platform} onChange={setPlatform} scroll />
+          <PlatformPicker value={platform} onChange={setPlatform} />
 
           <section aria-label={t('app.write.voice')} className="flex flex-col gap-3">
             <button

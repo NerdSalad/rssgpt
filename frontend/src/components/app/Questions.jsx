@@ -59,7 +59,7 @@ export function QuestionCards({ question, value, onChange, index }) {
               <span className="flex flex-col gap-0.5">
                 {optionLabel(opt, lang)}
                 {opt.value === question.def && (
-                  <span className="font-mono text-[11px] tracking-[.06em] text-muted uppercase">{t('app.prefs.default')}</span>
+                  <span className="font-mono text-[12.5px] tracking-[.04em] text-muted uppercase">{t('app.prefs.default')}</span>
                 )}
               </span>
             </button>

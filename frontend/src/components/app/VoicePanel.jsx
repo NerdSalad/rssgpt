@@ -14,7 +14,8 @@ export function PlatformPicker({ value, onChange, scroll = false }) {
     <div
       role="radiogroup"
       aria-label={t('app.write.platform')}
-      className={cx('flex gap-2', scroll ? 'app-noscroll -mx-4 overflow-x-auto px-4' : 'flex-wrap')}
+      // Phones: a 2 x 2 grid, so all four show and none sits alone on a row.
+      className={cx('gap-2', scroll ? 'app-noscroll -mx-4 flex overflow-x-auto px-4' : 'grid grid-cols-2 sm:flex sm:flex-wrap')}
     >
       {PLATFORMS.map((p) => {
         const on = value === p
@@ -26,7 +27,7 @@ export function PlatformPicker({ value, onChange, scroll = false }) {
             aria-checked={on}
             onClick={() => onChange(p)}
             className={cx(
-              'inline-flex min-h-12 shrink-0 items-center rounded-full border-[1.5px] border-ink px-5 text-[16px] transition-colors duration-300',
+              'inline-flex min-h-12 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink px-5 text-[16px] transition-colors duration-300',
               on ? 'bg-ink font-semibold text-paper' : 'bg-transparent font-medium text-ink hover:bg-paper-2',
             )}
           >

@@ -15,16 +15,16 @@ export default function SimplePage({ area, form = area, href }) {
   const { t } = useTranslation()
   const k = (key) => t(`app.${area}.${key}`)
   return (
-    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-paper text-ink">
       <header className="flex items-center justify-between gap-4 border-b-[1.5px] border-ink px-4 py-3 sm:px-10 sm:py-4">
         <Wordmark to="/" size={28} />
         <LangToggle />
       </header>
 
-      <main className="grid flex-1 items-start gap-10 px-4 py-14 sm:px-10 sm:py-20 lg:grid-cols-[1fr_minmax(0,560px)] lg:gap-16">
-        <div className="flex flex-col gap-8 lg:sticky lg:top-10">
+      <main className="grid flex-1 grid-cols-[minmax(0,1fr)] items-start gap-10 px-4 py-14 sm:px-10 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-16">
+        <div className="flex min-w-0 flex-col gap-8 lg:sticky lg:top-10">
           <span className="mono-label text-muted">{k('eyebrow')}</span>
-          <LineReveal className="m-0 text-[clamp(64px,9vw,148px)]" lines={[k('h1'), k('h2')]} />
+          <LineReveal className="m-0 text-[clamp(44px,13vw,148px)] break-words" lines={[k('h1'), k('h2')]} />
           <p className="bd sb-fade-in m-0 max-w-xl text-[20px] text-ink-2">{k('body')}</p>
           {href && (
             <RollButton variant="accent" size="lg" href={href} target="_blank" rel="noreferrer noopener" className="sb-fade-in self-start">{k('cta')}</RollButton>
