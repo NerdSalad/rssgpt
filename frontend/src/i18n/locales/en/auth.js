@@ -56,6 +56,19 @@ export default {
     incomplete: 'Enter all 6 digits.',
   },
 
+  password: {
+    use: 'Log in with a password',
+    useCode: 'Log in with a code instead',
+    sub: 'For accounts that have been given a password.',
+    identifier: 'Email or mobile number',
+    identifierPh: 'you@example.com or 98765 43210',
+    label: 'Password',
+    submit: 'Log in',
+    required: 'Enter your email or mobile number and your password.',
+    wrong: 'That email or password is not right.',
+    tooMany: 'Too many attempts. Please wait a few minutes and try again.',
+  },
+
   signup: {
     stepsLabel: 'Sign-up steps',
     stepN: 'Step {{n}} of 5',

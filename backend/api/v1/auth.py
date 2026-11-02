@@ -7,6 +7,7 @@ from fastapi import APIRouter, Header, HTTPException, Request, status
 from backend.schemas.auth import (
     AuthResponse,
     GoogleSigninRequest,
+    LoginRequest,
     LogoutRequest,
     MessageResponse,
     RefreshRequest,
@@ -20,9 +21,11 @@ from backend.schemas.common import ErrorResponse
 from backend.services.auth_service import AuthService
 
 
-# RSS-GPT is passwordless: a code by SMS or email, or Google. AmbedkarGPT's
-# password, signup and send-phone-otp routes are not ported; send-phone-otp
-# issued a session before the code was checked.
+# RSS-GPT signs in with a code by SMS or email, or Google. A password works
+# too, but only for an account someone gave one by hand (a shared demo
+# account for testers without that Google account or inbox); there is no
+# password sign-up. AmbedkarGPT's signup and send-phone-otp routes are not
+# ported; send-phone-otp issued a session before the code was checked.
 router = APIRouter(prefix="/auth", tags=["auth"])
 service = AuthService()
 
@@ -67,6 +70,38 @@ def send_code(payload: SendCodeRequest, request: Request) -> SendCodeResponse:
 def verify_code(payload: VerifyCodeRequest, request: Request) -> AuthResponse:
     _check_rate_limit(_ip(request), "otp-verify")
     return service.verify_code(payload.channel, payload.target, payload.otp_code, payload.purpose)
+
+
+# Password guesses: at most 10 a minute from one address (above) and 10 per
+# account per 15 minutes, wherever they come from.
+_LOGIN_ACCOUNT_LIMIT = 10
+_LOGIN_ACCOUNT_WINDOW = 900
+_login_store: dict[str, list[float]] = defaultdict(list)
+
+
+def _check_account_attempts(identifier: str) -> None:
+    now = time.time()
+    with _rate_lock:
+        recent = [t for t in _login_store[identifier] if now - t < _LOGIN_ACCOUNT_WINDOW]
+        if len(recent) >= _LOGIN_ACCOUNT_LIMIT:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many attempts for this account. Please wait 15 minutes.",
+            )
+        recent.append(now)
+        _login_store[identifier] = recent
+
+
+@router.post("/login", response_model=AuthResponse, responses={401: {"model": ErrorResponse}, 429: {"model": ErrorResponse}})
+def login(payload: LoginRequest, request: Request) -> AuthResponse:
+    _check_rate_limit(_ip(request), "login")
+    identifier = payload.identifier.strip().lower()
+    # A ten-digit mobile is stored as +91 and the digits.
+    digits = "".join(ch for ch in identifier if ch.isdigit())
+    if "@" not in identifier and len(digits) in (10, 12):
+        identifier = "+91" + digits[-10:]
+    _check_account_attempts(identifier)
+    return service.login(identifier, payload.password)
 
 
 @router.post("/google", response_model=AuthResponse, responses={401: {"model": ErrorResponse}})

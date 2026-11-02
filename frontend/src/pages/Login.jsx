@@ -10,7 +10,7 @@ import AuthError from '../components/auth/AuthError.jsx'
 import GoogleButton from '../components/auth/GoogleButton.jsx'
 import { useLoader } from '../components/sb/TransitionLoader.jsx'
 import OtpStep from '../components/auth/OtpStep.jsx'
-import { Disclaimer, LangToggle, OrDivider, RollButton, Wordmark } from '../components/sb'
+import { Disclaimer, Field, LangToggle, OrDivider, RollButton, TextInput, Wordmark } from '../components/sb'
 import './auth.css'
 
 export default function Login() {
@@ -34,7 +34,28 @@ export default function Login() {
   }
   const location = useLocation()
 
-  const [view, setView] = useState('contact') // 'contact' | 'otp'
+  const [view, setView] = useState('contact') // 'contact' | 'otp' | 'password'
+  const [identifier, setIdentifier] = useState('')
+  const [password, setPassword] = useState('')
+
+  const passwordSubmit = async (e) => {
+    e.preventDefault()
+    setError(null)
+    if (!identifier.trim() || !password) {
+      setFieldError(t('auth.password.required'))
+      return
+    }
+    setFieldError('')
+    setBusy(true)
+    try {
+      const res = await api.passwordLogin({ identifier: identifier.trim(), password })
+      await signInViaCurtain(res)
+    } catch (err) {
+      setError({ text: err?.status === 401 ? t('auth.password.wrong') : err?.status === 429 ? t('auth.password.tooMany') : authError(t, err).text, steer: null })
+    } finally {
+      setBusy(false)
+    }
+  }
   // A contact carried over from sign-up ("you already have an account").
   const carried = location.state?.contact
   const [method, setMethod] = useState(carried?.method || 'phone')
@@ -108,7 +129,31 @@ export default function Login() {
           </div>
 
           <div key={view} className="auth-in-fwd flex flex-1 flex-col justify-center gap-6 py-10">
-            {view === 'contact' ? (
+            {view === 'password' ? (
+              <form onSubmit={passwordSubmit} noValidate className="flex flex-col gap-6">
+                <div className="flex flex-col gap-2">
+                  <h1 ref={headingRef} tabIndex={-1} className="hd m-0 text-[56px] outline-none sm:text-[64px]">
+                    {t('auth.login.title')}
+                  </h1>
+                  <p className="bd m-0 text-[17px] text-ink-2">{t('auth.password.sub')}</p>
+                </div>
+                <Field label={t('auth.password.identifier')}>
+                  {(id) => (
+                    <TextInput id={id} autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t('auth.password.identifierPh')} />
+                  )}
+                </Field>
+                <Field label={t('auth.password.label')} error={fieldError}>
+                  {(id, describedBy) => (
+                    <TextInput id={id} type="password" autoComplete="current-password" aria-describedby={describedBy} value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!fieldError} />
+                  )}
+                </Field>
+                <AuthError error={error} contact={{ method, value }} />
+                <RollButton type="submit" full loading={busy}>{t('auth.password.submit')}</RollButton>
+                <button type="button" onClick={() => { setError(null); setFieldError(''); setView('contact') }} className="min-h-11 self-center text-[15px] font-semibold text-saffron-deep underline underline-offset-4">
+                  {t('auth.password.useCode')}
+                </button>
+              </form>
+            ) : view === 'contact' ? (
               <form onSubmit={send} noValidate className="flex flex-col gap-6">
                 <div className="flex flex-col gap-2">
                   <h1 ref={headingRef} tabIndex={-1} className="hd m-0 text-[56px] outline-none sm:text-[64px]">
@@ -141,6 +186,9 @@ export default function Login() {
                 <RollButton type="submit" full loading={busy}>
                   {t('auth.sendCode')}
                 </RollButton>
+                <button type="button" onClick={() => { setError(null); setFieldError(''); setView('password') }} className="min-h-11 self-center text-[15px] font-semibold text-saffron-deep underline underline-offset-4">
+                  {t('auth.password.use')}
+                </button>
 
                 <p className="m-0 text-center text-[15px] text-ink-2">
                   {t('auth.login.newHere')}{' '}

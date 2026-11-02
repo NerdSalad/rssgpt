@@ -263,6 +263,10 @@ const real = {
     })
     return { tokens: r.tokens, user: toUser(r.user) }
   },
+  async passwordLogin({ identifier, password }) {
+    const r = await request('/auth/login', { method: 'POST', auth: false, body: { identifier, password } })
+    return { tokens: r.tokens, user: toUser(r.user) }
+  },
   async googleLogin({ credential }) {
     const r = await request('/auth/google', { method: 'POST', auth: false, body: { credential } })
     return { tokens: r.tokens, user: toUser(r.user) }
@@ -378,6 +382,9 @@ const mockImpl = {
   warm: async () => null,
   wake: async () => null,
   sendContact: async () => ({ message: 'ok' }),
+  passwordLogin: async () => {
+    throw new Error('not supported in mock')
+  },
   logout: async () => {},
 }
 
@@ -394,6 +401,13 @@ export const sendOtp = (body) => impl.sendOtp(body)
  *  @returns {Promise<{user: object}>} */
 export async function verifyOtp(body) {
   const res = await impl.verifyOtp(body)
+  setToken(res.tokens || res.token)
+  return res
+}
+
+/** Email or mobile and a password: only for accounts given a password by hand. */
+export async function passwordLogin(body) {
+  const res = await impl.passwordLogin(body)
   setToken(res.tokens || res.token)
   return res
 }
