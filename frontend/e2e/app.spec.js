@@ -271,8 +271,8 @@ test('signup → OTP → role → area → write → generate → refine → pos
   expect(api.state.generateBodies[0]).toMatchObject({ news_id: 'n1', platform: 'whatsapp', language: 'hi' })
   await page.screenshot({ path: `${SHOTS}/write-generated.png`, fullPage: true })
 
-  // The same story now offers to refine, not to write again.
-  await expect(page.getByRole('button', { name: 'Refine this draft' }).first()).toBeVisible()
+  // The same story can be written again with other options.
+  await expect(page.getByRole('button', { name: 'Write again with these options' }).first()).toBeVisible()
 
   // Refine once; then the refine box is gone and the version switch appears.
   await page.getByLabel('Refine the post').fill('make it shorter')

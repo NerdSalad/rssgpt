@@ -116,6 +116,8 @@ class DailyQuotaResponse(BaseModel):
     # Daily publish count (only published posts count toward the limit)
     daily_used: int
     daily_limit: int = DAILY_POST_LIMIT
+    # No cap at all (settings.unlimited_posts): the app shows no quota.
+    unlimited: bool = False
     daily_remaining: int
     reset_at: datetime
 

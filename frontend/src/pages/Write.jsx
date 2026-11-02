@@ -261,12 +261,11 @@ export default function Write() {
   }, [refreshQuota, remember, t])
 
   // The daily limit counts published posts, so sharing is what it gates.
-  const canPublish = !quota || quota.remaining > 0
+  const canPublish = !quota || quota.unlimited || quota.remaining > 0
 
-  const writeOrRefine = useCallback(() => {
-    if (existing) document.getElementById('app-refine')?.focus()
-    else generate()
-  }, [existing, generate])
+  // A story can be written again with other options (platform, tone, language,
+  // answers): each press is a new post. Earlier drafts stay in My posts.
+  const writeOrRefine = generate
 
   const myRole = roleLabel(user?.role, uiLang, user?.morchaPost)
   const summary = useMemo(
@@ -341,8 +340,8 @@ export default function Write() {
     />
   )
 
-  const writeLabel = existing ? t('app.write.refineThis') : t('app.write.write')
-  const writeDisabled = !selectedId || refining || (existing && (existing.refined || existing.status === 'posted'))
+  const writeLabel = existing || post ? t('app.write.writeAgain') : t('app.write.write')
+  const writeDisabled = !selectedId || refining
 
   const backLink = (
     <button

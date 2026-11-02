@@ -271,7 +271,7 @@ const real = {
   updateProfile: async (patch) => toUser(await request('/auth/me', { method: 'PATCH', body: toProfilePatch(patch) })),
   async getQuota() {
     const q = await request('/posts/daily-quota')
-    return { remaining: q.daily_remaining, limit: q.daily_limit }
+    return { remaining: q.daily_remaining, limit: q.daily_limit, unlimited: Boolean(q.unlimited) }
   },
   getStories(query = {}) {
     // The loader prefetches the feed before /write opens; /write then reuses it.

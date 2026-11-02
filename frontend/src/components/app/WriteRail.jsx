@@ -11,7 +11,7 @@ const C58 = 2 * Math.PI * 26
 /** The quota as a 58px ring with "left/total" inside (Addendum 3 A.3). */
 export function QuotaCard({ quota }) {
   const { t } = useTranslation()
-  if (!quota) return null
+  if (!quota || quota.unlimited) return null
   const { remaining: left, limit: total } = quota
   const frac = total ? left / total : 0
   const text = t('app.feed.quotaLeft', { left, total })

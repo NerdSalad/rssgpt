@@ -6,7 +6,8 @@ const C = 2 * Math.PI * 9
 /** "3 of 5 left today" with a small progress ring. `short` shows "3/5" only. */
 export default function QuotaPill({ quota, short = false, className }) {
   const { t } = useTranslation()
-  if (!quota) return null
+  // No cap, nothing to count down.
+  if (!quota || quota.unlimited) return null
   const { remaining: n, limit } = quota
   const frac = limit ? n / limit : 0
   const full = t('app.quota', { n, limit })

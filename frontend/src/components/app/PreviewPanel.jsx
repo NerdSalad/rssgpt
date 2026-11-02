@@ -59,8 +59,8 @@ export default function PreviewPanel({
   const busy = generating || refining || translating
   const text = shown ? postText(shown) : ''
   const posted = post?.status === 'posted'
-  // One refinement per post, and none once it's out.
-  const canRefine = post && !post.refined && !posted
+  // Refine as often as wanted, until the post is out.
+  const canRefine = post && !posted
 
   const [pasteMsg, setPasteMsg] = useState('')
   const mainAction = () => {
@@ -189,14 +189,11 @@ export default function PreviewPanel({
 
           {posted ? (
             <p className="m-0 text-[14px] text-muted">{t('app.write.postedNote')}</p>
-          ) : post.refined ? (
+          ) : post.hasOtherVersion ? (
             <div className="flex flex-wrap items-center gap-3">
-              <p className="m-0 flex-1 text-[14px] text-muted">{t('app.write.refinedOnce')}</p>
-              {post.hasOtherVersion && (
-                <RollButton variant="secondary" size="sm" arrow={false} onClick={onToggleVersion} disabled={busy}>
-                  {t('app.write.switchVersion')}
-                </RollButton>
-              )}
+              <RollButton variant="secondary" size="sm" arrow={false} onClick={onToggleVersion} disabled={busy}>
+                {t('app.write.switchVersion')}
+              </RollButton>
             </div>
           ) : null}
 

@@ -94,6 +94,9 @@ class Settings:
     smtp_password: str
     contact_recipient_email: str
     contact_from_email: str
+    # RSS-GPT: no daily publish cap, no one-post-per-story rule, refine as
+    # often as wanted. On unless RSSGPT_UNLIMITED_POSTS is set off.
+    unlimited_posts: bool
     # Web research: verify a news item's claims before the post is written
     web_research_enabled: bool
     web_research_precomputed_only: bool
@@ -377,6 +380,7 @@ def get_settings() -> Settings:
         os.getenv("CONTACT_FROM_EMAIL") or smtp_user or "no-reply@ambedkargpt.in"
     ).strip()
     web_research_enabled = (os.getenv("WEB_RESEARCH_ENABLED") or "").strip().lower() in {"1", "true", "yes", "on"}
+    unlimited_posts = (os.getenv("RSSGPT_UNLIMITED_POSTS") or "true").strip().lower() not in {"0", "false", "no", "off"}
     searxng_url = (os.getenv("SEARXNG_URL") or "http://localhost:8080").strip().rstrip("/")
     # Whether the API may research on the spot, or only use a brief someone
     # prepared earlier.
@@ -540,6 +544,7 @@ def get_settings() -> Settings:
         smtp_password=smtp_password,
         contact_recipient_email=contact_recipient_email,
         contact_from_email=contact_from_email,
+        unlimited_posts=unlimited_posts,
         web_research_enabled=web_research_enabled,
         web_research_precomputed_only=web_research_precomputed_only,
         searxng_url=searxng_url,

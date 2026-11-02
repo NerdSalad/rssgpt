@@ -434,7 +434,8 @@ class PostsService:
                     "hashtags": [],
                     "status": "draft",
                     "generation_meta": generation_meta,
-                    "origin": "test" if unrestricted else "generate",
+                    # Not "generate": the one-post-per-story index is partial on that value.
+                    "origin": ("unlimited" if settings.unlimited_posts else "test") if unrestricted else "generate",
                     "created_day": created_day,
                     "fingerprint": fingerprint,
                 }
@@ -454,11 +455,17 @@ class PostsService:
         """
         Whether this account is exempt from the limits a real one lives under.
 
+        With settings.unlimited_posts (RSS-GPT's default) every account is:
+        no daily publish cap, any number of posts on a story, refinement as
+        often as wanted.
+
         Seeded by backend/scripts/seed_test_accounts.py so the team can retest a
         story as often as they need. A flag on the record rather than a list in
         the code, so an account can be revoked by editing one field instead of
         shipping a release.
         """
+        if settings.unlimited_posts:
+            return True
         try:
             user = db["users"].find_one(
                 {"_id": ObjectId(user_id)}, {"is_test_account": 1}
@@ -695,6 +702,7 @@ class PostsService:
         next_midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
         streak = self.streak_repo.get_streak_info(user_id)
         return DailyQuotaResponse(
+            unlimited=settings.unlimited_posts,
             daily_used=daily_used,
             daily_remaining=max(0, DAILY_POST_LIMIT - daily_used),
             reset_at=next_midnight,
