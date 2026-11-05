@@ -1,7 +1,8 @@
 """
-Seed two test accounts with easy passwords:
-1. National level role (Rashtriya Pravakta)
-2. Low level role (Booth Adhyaksh)
+Seed test accounts with easy passwords:
+1. National level role (Rashtriya Pravakta) - bjp_national@gmail.com, kalpiknational@gmail.com
+2. State level role (Pradesh Pravakta) - kalpikstate@gmail.com
+3. Booth level role (Booth Adhyaksh) - bjp_booth@gmail.com
 
 Configured with high-impact BJP preferences: fierce, combative tone,
 counter-attacking opposition (SP & Congress), exposing their scams/dynasty politics,
@@ -17,75 +18,7 @@ def run():
     easy_pwd = "bjp12345"
     pwd_hash = hash_password(easy_pwd)
 
-    # 1. National level role account
-    acc1 = {
-        "username": "bjp_national",
-        "password_hash": pwd_hash,
-        "email": "bjp_national@gmail.com",
-        "phone": "+919876543210",
-        "full_name": "National Pravakta (BJP)",
-        "political_party": "Bharatiya Janata Party",
-        "party_level": "national",
-        "party_position": "rashtriya_pravakta",
-        "state": "Delhi",
-        "city": "New Delhi",
-        "area": "Central Delhi",
-        "date_of_birth": "1985-05-15",
-        "auth_providers": ["password"],
-        "is_email_verified": True,
-        "is_phone_verified": True,
-        "is_active": True,
-        "preset": "master",
-        "ui_lang": "hi",
-        "created_at": now,
-        "updated_at": now,
-    }
-
-    u1 = db["users"].find_one({"username": acc1["username"]})
-    if u1:
-        db["users"].update_one({"_id": u1["_id"]}, {"$set": acc1})
-        u1_id = u1["_id"]
-        print(f"Updated account 1: {u1_id}")
-    else:
-        res1 = db["users"].insert_one(acc1)
-        u1_id = res1.inserted_id
-        print(f"Created account 1: {u1_id}")
-
-    # 2. Low level role account (Booth Adhyaksh)
-    acc2 = {
-        "username": "bjp_booth",
-        "password_hash": pwd_hash,
-        "email": "bjp_booth@gmail.com",
-        "phone": "+919876543211",
-        "full_name": "Booth Adhyaksh (BJP)",
-        "political_party": "Bharatiya Janata Party",
-        "party_level": "booth",
-        "party_position": "booth_adhyaksh",
-        "state": "Uttar Pradesh",
-        "city": "Lucknow",
-        "area": "Hazratganj",
-        "date_of_birth": "1992-08-20",
-        "auth_providers": ["password"],
-        "is_email_verified": True,
-        "is_phone_verified": True,
-        "is_active": True,
-        "preset": "master",
-        "ui_lang": "hi",
-        "created_at": now,
-        "updated_at": now,
-    }
-
-    u2 = db["users"].find_one({"username": acc2["username"]})
-    if u2:
-        db["users"].update_one({"_id": u2["_id"]}, {"$set": acc2})
-        u2_id = u2["_id"]
-        print(f"Updated account 2: {u2_id}")
-    else:
-        res2 = db["users"].insert_one(acc2)
-        u2_id = res2.inserted_id
-        print(f"Created account 2: {u2_id}")
-
-    # Party preferences: High-voltage critique of opposition & praise of BJP
+    # Common Party preferences: High-voltage critique of opposition & praise of BJP
     party_prefs = {
         "party_bjp_q1": "The contrast with the opposition's record",
         "party_bjp_q2": "Show why it is better than the opposition's approach",
@@ -108,6 +41,15 @@ def run():
         "pos_bjp_national_q5": "A clear answer to the opposition",
     }
 
+    # Position prefs for State Role
+    state_pos_prefs = {
+        "pos_bjp_state_q1": "The double-engine government's work in the state",
+        "pos_bjp_state_q2": "A before-and-after comparison in the state",
+        "pos_bjp_state_q3": "Law and order under their rule",
+        "pos_bjp_state_q4": "Sharp and combative",
+        "pos_bjp_state_q5": "A clear answer to the opposition",
+    }
+
     # Position prefs for Booth Role
     booth_pos_prefs = {
         "pos_bjp_booth_q1": "Work in your street or mohalla",
@@ -126,48 +68,110 @@ def run():
         "profile_call_to_action": "Reject divisive opposition politics and stand with Nation First development",
     }
 
-    # Upsert answers for National
-    for qid, ans in {**party_prefs, **national_pos_prefs, **core_profile_prefs}.items():
-        db["user_profile_answers"].update_one(
-            {"user_id": u1_id, "question_id": qid},
-            {
-                "$set": {
-                    "answer": ans,
-                    "source": "profile_update",
-                    "answered_at": now,
-                    "updated_at": now,
-                },
-                "$setOnInsert": {
-                    "user_id": u1_id,
-                    "question_id": qid,
-                    "created_at": now,
-                },
-            },
-            upsert=True,
-        )
+    accounts = [
+        {
+            "username": "bjp_national",
+            "email": "bjp_national@gmail.com",
+            "phone": "+919876543210",
+            "full_name": "National Pravakta (BJP)",
+            "political_party": "Bharatiya Janata Party",
+            "party_level": "national",
+            "party_position": "rashtriya_pravakta",
+            "state": "Delhi",
+            "city": "New Delhi",
+            "area": "Central Delhi",
+            "date_of_birth": "1985-05-15",
+            "prefs": {**party_prefs, **national_pos_prefs, **core_profile_prefs},
+        },
+        {
+            "username": "bjp_booth",
+            "email": "bjp_booth@gmail.com",
+            "phone": "+919876543211",
+            "full_name": "Booth Adhyaksh (BJP)",
+            "political_party": "Bharatiya Janata Party",
+            "party_level": "booth",
+            "party_position": "booth_adhyaksh",
+            "state": "Uttar Pradesh",
+            "city": "Lucknow",
+            "area": "Hazratganj",
+            "date_of_birth": "1992-08-20",
+            "prefs": {**party_prefs, **booth_pos_prefs, **core_profile_prefs},
+        },
+        {
+            "username": "kalpiknational",
+            "email": "kalpiknational@gmail.com",
+            "phone": "+919876543220",
+            "full_name": "Kalpik National (BJP)",
+            "political_party": "Bharatiya Janata Party",
+            "party_level": "national",
+            "party_position": "rashtriya_pravakta",
+            "state": "Delhi",
+            "city": "New Delhi",
+            "area": "Central Delhi",
+            "date_of_birth": "1988-06-12",
+            "prefs": {**party_prefs, **national_pos_prefs, **core_profile_prefs},
+        },
+        {
+            "username": "kalpikstate",
+            "email": "kalpikstate@gmail.com",
+            "phone": "+919876543221",
+            "full_name": "Kalpik State (BJP)",
+            "political_party": "Bharatiya Janata Party",
+            "party_level": "state",
+            "party_position": "pradesh_pravakta",
+            "state": "Uttar Pradesh",
+            "city": "Lucknow",
+            "area": "Hazratganj",
+            "date_of_birth": "1990-09-25",
+            "prefs": {**party_prefs, **state_pos_prefs, **core_profile_prefs},
+        },
+    ]
 
-    # Upsert answers for Booth
-    for qid, ans in {**party_prefs, **booth_pos_prefs, **core_profile_prefs}.items():
-        db["user_profile_answers"].update_one(
-            {"user_id": u2_id, "question_id": qid},
-            {
-                "$set": {
-                    "answer": ans,
-                    "source": "profile_update",
-                    "answered_at": now,
-                    "updated_at": now,
-                },
-                "$setOnInsert": {
-                    "user_id": u2_id,
-                    "question_id": qid,
-                    "created_at": now,
-                },
-            },
-            upsert=True,
-        )
+    for acc in accounts:
+        prefs = acc.pop("prefs")
+        user_doc = {
+            **acc,
+            "password_hash": pwd_hash,
+            "auth_providers": ["password"],
+            "is_email_verified": True,
+            "is_phone_verified": True,
+            "is_active": True,
+            "preset": "master",
+            "ui_lang": "hi",
+            "updated_at": now,
+        }
 
-    print("Preferences successfully seeded for both accounts!")
+        existing = db["users"].find_one({"$or": [{"email": acc["email"]}, {"username": acc["username"]}]})
+        if existing:
+            db["users"].update_one({"_id": existing["_id"]}, {"$set": user_doc})
+            user_id = existing["_id"]
+            print(f"Updated account {acc['username']} ({acc['email']}): {user_id}")
+        else:
+            user_doc["created_at"] = now
+            res = db["users"].insert_one(user_doc)
+            user_id = res.inserted_id
+            print(f"Created account {acc['username']} ({acc['email']}): {user_id}")
+
+        for qid, ans in prefs.items():
+            db["user_profile_answers"].update_one(
+                {"user_id": user_id, "question_id": qid},
+                {
+                    "$set": {
+                        "answer": ans,
+                        "source": "profile_update",
+                        "answered_at": now,
+                        "updated_at": now,
+                    },
+                    "$setOnInsert": {
+                        "user_id": user_id,
+                        "question_id": qid,
+                        "created_at": now,
+                    },
+                },
+                upsert=True,
+            )
+
+    print("All accounts and preferences successfully seeded!")
 
 if __name__ == "__main__":
     run()
-
