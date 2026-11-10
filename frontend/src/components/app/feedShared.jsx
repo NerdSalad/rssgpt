@@ -2,6 +2,8 @@ import { PARTY } from '../../data/partyRoles'
 
 // General news is no longer offered on /write: party and opposition only.
 export const TABS = ['own', 'opposition']
+// Level of politics: the party's central channels, or its state units.
+export const LEVELS = ['national', 'state']
 export const WHEN = ['today', 'yesterday', 'week']
 export const PAGE_SIZE = 12
 

@@ -6,6 +6,7 @@ import AnchorLink from './AnchorLink'
 // Anchor links. "How it works" shows only where there's room (xl and up).
 const NAV = [
   { id: 'issues', key: 'issues' },
+  { id: 'warroom', key: 'warroom', wide: true },
   { id: 'try', key: 'try' },
   { id: 'voices', key: 'voices' },
   { id: 'faq', key: 'faq' },

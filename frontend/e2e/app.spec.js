@@ -546,6 +546,41 @@ test('/write feed: tabs, 12 a page, pagination, search, back to the same page', 
   await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(0)
 })
 
+test("/write feed: national and state news, the writer's own state first", async ({ page }) => {
+  const api = fakeBackend()
+  const base = { description: 'd', summary: '', source_name: 'BJP', source_url: '', language: null, tags: [], embedding_ref: null, content_type: 'news', tenant_id: 3, tenant_slug: 'bjp', published_at: NOW(), created_at: NOW(), updated_at: NOW() }
+  api.state.news = [
+    { ...base, id: 'c1', news_id: 'c1', headline: 'Centre story', scope: 'national' },
+    // Stored before levels existed: no scope, so national.
+    { ...base, id: 'c2', news_id: 'c2', headline: 'Old story' },
+    { ...base, id: 's1', news_id: 's1', headline: 'Lucknow story', scope: 'state', region: 'Uttar Pradesh' },
+    { ...base, id: 's2', news_id: 's2', headline: 'Bhopal story', scope: 'state', region: 'Madhya Pradesh' },
+  ]
+  await signedIn(page, api) // the writer is from Uttar Pradesh
+  await page.goto('/write')
+
+  await expect(page.getByRole('radio', { name: /^National/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText('Centre story')).toBeVisible()
+  await expect(page.getByText('Old story')).toBeVisible()
+  await expect(page.getByText('Lucknow story')).toHaveCount(0)
+
+  await page.getByRole('radio', { name: /^State/ }).click()
+  await expect(page).toHaveURL(/level=state/)
+  await expect(page.getByRole('radio', { name: /Uttar Pradesh/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText('Lucknow story')).toBeVisible()
+  await expect(page.getByText('Bhopal story')).toHaveCount(0)
+  await expect(page.getByText('Centre story')).toHaveCount(0)
+
+  await page.getByRole('radio', { name: /All states/ }).click()
+  await expect(page.getByText('Bhopal story')).toBeVisible()
+  await expect(page.getByText('Lucknow story')).toBeVisible()
+
+  // Back from a story returns to the same level and state.
+  await page.getByRole('button', { name: /Bhopal story/ }).click()
+  await page.goBack()
+  await expect(page.getByRole('radio', { name: /All states/ })).toHaveAttribute('aria-checked', 'true')
+})
+
 test('log out from the account menu lands on the landing page', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const api = fakeBackend()

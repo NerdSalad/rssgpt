@@ -9,6 +9,8 @@ import useMediaQuery from './useMediaQuery.js'
 import WriteRail from './WriteRail.jsx'
 import { CAT, dayKey, PAGE_SIZE, radioKeys, TABS, WHEN } from './feedShared.jsx'
 import Greeting from './Greeting.jsx'
+import LevelBar from './LevelBar.jsx'
+import { regionName } from '../../data/regions'
 
 export { PAGE_SIZE, TABS }
 
@@ -256,7 +258,7 @@ function Chip({ on, onClick, children, role = 'radio', tabIndex }) {
  * ink block (phone), then the title row, the trending band, the headlines
  * line and the stories, twelve a page, the first as the lead card.
  */
-export default function StoryFeed({ stories, loading, error, tab, onTab, issue, onIssue, page, onPage, written, onSelect, recent = [], quota }) {
+export default function StoryFeed({ stories, loading, error, tab, onTab, level = 'national', onLevel, region: regionParam, onRegion, userState = '', issue, onIssue, page, onPage, written, onSelect, recent = [], quota }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const isDesktop = useMediaQuery('(min-width: 1024px)')
@@ -280,24 +282,57 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
 
   const todayKey = dayKey(new Date())
   const yesterdayKey = dayKey(new Date(Date.now() - 86_400_000))
-  // Today by default; a feed with nothing from today opens on 7 days.
-  const hasToday = useMemo(() => stories.some((s) => dayKey(s.date) === todayKey), [stories, todayKey])
-  const when = whenChoice || (hasToday || !stories.length ? 'today' : 'week')
+
+  // The states with state-unit stories, most first. The writer's own state is
+  // the default when it has any; otherwise every state.
+  const stateStories = useMemo(() => stories.filter((s) => s.scope === 'state' && s.region), [stories])
+  const regionList = useMemo(() => {
+    const by = {}
+    for (const s of stateStories) if (s.category === tab) by[s.region] = (by[s.region] || 0) + 1
+    // A state with stories only on the other tab still gets its chip (at 0).
+    for (const s of stateStories) by[s.region] ??= 0
+    return Object.entries(by).map(([r, count]) => ({ region: r, count })).sort((a, b) => b.count - a.count || a.region.localeCompare(b.region))
+  }, [stateStories, tab])
+  const ownStateListed = stateStories.some((s) => s.region === userState)
+  const region = regionParam && (regionParam === 'all' || stateStories.some((s) => s.region === regionParam))
+    ? regionParam
+    : ownStateListed ? userState : 'all'
+  const inLevel = (s) => (s.scope || 'national') === level && (level === 'national' || region === 'all' || s.region === region)
+
+  // Today by default; a feed with nothing from today (at this level) opens on 7 days.
+  const levelStories = useMemo(() => stories.filter(inLevel), // eslint-disable-line react-hooks/exhaustive-deps
+    [stories, level, region])
+  const hasToday = useMemo(() => levelStories.some((s) => dayKey(s.date) === todayKey), [levelStories, todayKey])
+  const when = whenChoice || (hasToday || !levelStories.length ? 'today' : 'week')
   const inWhen = (s) => when === 'week' || dayKey(s.date) === (when === 'today' ? todayKey : yesterdayKey)
 
+  // Rail and tab counts are for the level and state in view.
   const counts = useMemo(() => {
     const c = { own: 0, opposition: 0, general: 0 }
-    for (const s of stories) if (inWhen(s)) c[s.category] = (c[s.category] || 0) + 1
+    for (const s of levelStories) if (inWhen(s)) c[s.category] = (c[s.category] || 0) + 1
     return c
     // inWhen reads `when` and the day keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stories, when, todayKey, yesterdayKey])
+  }, [levelStories, when, todayKey, yesterdayKey])
+  // The switch's counts are for the tab in view, across every state.
+  const levelCounts = useMemo(() => {
+    const c = { national: 0, state: 0 }
+    for (const s of stories) if (s.category === tab && inWhen(s)) c[s.scope === 'state' ? 'state' : 'national'] += 1
+    return c
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stories, tab, when, todayKey, yesterdayKey])
+  const regionsShown = useMemo(() => regionList.map((r) => ({
+    ...r,
+    count: stateStories.filter((s) => s.region === r.region && s.category === tab && inWhen(s)).length,
+  })), // eslint-disable-next-line react-hooks/exhaustive-deps
+  [regionList, stateStories, tab, when, todayKey, yesterdayKey])
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const list = stories.filter(
       (s) =>
         s.category === tab &&
+        inLevel(s) &&
         inWhen(s) &&
         (type === 'all' || s.contentType === type) &&
         (!issue || storyMatchesIssue(s, issue)) &&
@@ -306,7 +341,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
     const time = (s) => s.date?.getTime() ?? 0
     return list.sort((a, b) => (sort === 'latest' ? time(b) - time(a) : time(a) - time(b)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stories, tab, type, issue, query, sort, when, todayKey, yesterdayKey])
+  }, [stories, tab, level, region, type, issue, query, sort, when, todayKey, yesterdayKey])
 
 
   const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
@@ -350,8 +385,23 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
   const cat = CAT[tab] || CAT.own
   const dateline = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())
   const countText = t('app.feed.count', { count: filtered.length })
-  const replay = `${tab}-${when}-${view}-${issue}-${type}-${current}-${sort}`
+  const replay = `${tab}-${level}-${region}-${when}-${view}-${issue}-${type}-${current}-${sort}`
 
+  const levelProps = {
+    level,
+    onLevel: (v) => {
+      setWhenChoice(null)
+      onLevel(v)
+    },
+    levelCounts,
+    region,
+    onRegion: (r) => {
+      setWhenChoice(null)
+      onRegion(r)
+    },
+    regions: regionsShown,
+    userState,
+  }
   const h1 = (
     <h1 className={cx('hd feed-h1 m-0 leading-none', isDesktop ? 'text-[34px] min-[1280px]:text-[42px]' : 'sr-only-sb')}>
       {t('app.write.h1a')} <span className="text-saffron">{t('app.write.h1b')}</span> {t('app.write.h1c')}
@@ -385,13 +435,41 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
       <h2 id="feed-h" className="hd feed-cat m-0 text-[24px] leading-none sm:text-[28px]" style={{ color: cat.deep }}>
         {t(`app.feed.head.${tab}`)}
       </h2>
+      {level === 'state' && (
+        <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink px-2.5 py-0.5 text-[13px] font-semibold">
+          {region !== 'all' ? regionName(region, lang) : t('app.feed.levels.allRegions')}
+        </span>
+      )}
       <span className="feed-cat rounded-full px-2.5 py-0.5 font-mono text-[13px] font-semibold" style={{ background: cat.tint, color: cat.deep }}>
         {countText}
       </span>
       {isDesktop && <span className="text-[15px] text-muted">{t('app.feed.hint')}</span>}
-      <span className="ml-auto font-mono text-[13px] text-muted">{dateline}</span>
+      {isDesktop ? (
+        <span className="ml-auto"><LevelBar {...levelProps} small part="switch" /></span>
+      ) : (
+        <span className="ml-auto font-mono text-[13px] text-muted">{dateline}</span>
+      )}
       <span className="sr-only-sb" aria-live="polite">{loading ? '' : countText}</span>
     </div>
+  )
+
+  const levelBar = (
+    <LevelBar
+      level={level}
+      onLevel={(v) => {
+        setWhenChoice(null)
+        onLevel(v)
+      }}
+      levelCounts={levelCounts}
+      region={region}
+      onRegion={(r) => {
+        setWhenChoice(null)
+        onRegion(r)
+      }}
+      regions={regionsShown}
+      userState={userState}
+      compact={!isDesktop}
+    />
   )
 
   const pager = total > 1 && (
@@ -449,6 +527,12 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
       <div className="flex flex-col items-start gap-3 rounded-[22px] border-[1.5px] border-dashed border-line p-7 text-[17px] text-muted">
         {stories.length === 0 ? t('app.write.noStories') : t('app.feed.noMatch')}
         {anyFilter && <button type="button" onClick={clear} className="min-h-11 font-semibold text-saffron-deep underline underline-offset-4">{t('app.feed.clear')}</button>}
+        {/* Nothing in this state for this tab: the other states may have some. */}
+        {level === 'state' && region !== 'all' && levelCounts.state > 0 && (
+          <button type="button" onClick={() => onRegion('all')} className="min-h-11 font-semibold text-saffron-deep underline underline-offset-4">
+            {t('app.feed.levels.seeAll', { count: levelCounts.state })}
+          </button>
+        )}
       </div>
     )
   } else {
@@ -534,6 +618,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
             </div>
           </div>
           {headlines}
+          <LevelBar {...levelProps} part="regions" />
           {body}
         </section>
       </div>
@@ -576,6 +661,8 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, issue, 
           })}
         </div>
       </div>
+
+      {levelBar}
 
       <div className="flex items-center gap-2.5">
         {search}

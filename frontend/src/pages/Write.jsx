@@ -7,6 +7,7 @@ import { ISSUE_SLUGS } from '../data/issues'
 import { roleLabel } from '../data/partyRoles'
 import { cx, PLATFORMS, RollButton } from '../components/sb'
 import StoryFeed, { TABS } from '../components/app/StoryFeed.jsx'
+import { LEVELS } from '../components/app/feedShared.jsx'
 import { PlatformPicker, TONES, VoiceOptions } from '../components/app/VoicePanel.jsx'
 import PreviewPanel from '../components/app/PreviewPanel.jsx'
 import RoleVoice from '../components/app/RoleVoice.jsx'
@@ -307,6 +308,28 @@ export default function Write() {
           return next
         })
       }}
+      // National or state news, and under state which state; both in the URL.
+      level={LEVELS.includes(params.get('level')) ? params.get('level') : 'national'}
+      onLevel={(lv) => {
+        setParams((p) => {
+          const next = new URLSearchParams(p)
+          if (lv === 'national') next.delete('level')
+          else next.set('level', lv)
+          next.delete('region')
+          next.delete('page')
+          return next
+        })
+      }}
+      region={params.get('region') || ''}
+      onRegion={(r) => {
+        setParams((p) => {
+          const next = new URLSearchParams(p)
+          next.set('region', r)
+          next.delete('page')
+          return next
+        })
+      }}
+      userState={user?.state || ''}
       issue={issue}
       onIssue={setIssue}
       page={page}

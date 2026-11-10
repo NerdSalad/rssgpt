@@ -126,6 +126,8 @@ class NewsService:
             tenant_id=int(doc.get("tenant_id") or 0),
             tenant_slug=str(doc.get("tenant_slug") or "general"),
             content_type=str(doc.get("content_type") or "news"),
+            scope=str(doc.get("scope") or "national").strip().lower(),
+            region=str(doc.get("region") or "").strip() or None,
             legacy_source=doc.get("legacy_source") if show_sources() else None,
             original_sort_timestamp=doc.get("original_sort_timestamp"),
             created_at=doc["created_at"],

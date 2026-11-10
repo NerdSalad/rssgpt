@@ -5,6 +5,7 @@
 import { getRefreshToken, request, setToken, USE_MOCK } from './client'
 import * as mock from './mock'
 import { LEADERS } from '../data/leaders'
+import { regionName } from '../data/regions'
 
 export { ApiError, getToken } from './client'
 export { USE_MOCK }
@@ -104,10 +105,16 @@ const timeFmt = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-d
 
 function toStory(n, lang) {
   const when = n.published_at || n.created_at
+  const scope = n.scope === 'state' ? 'state' : 'national'
+  const region = scope === 'state' ? n.region || '' : ''
+  const party = (SOURCE_LABELS[n.tenant_slug] || SOURCE_LABELS.general)[lang === 'en' ? 'en' : 'hi']
   return {
     id: n.id,
     headline: n.headline,
-    source: (SOURCE_LABELS[n.tenant_slug] || SOURCE_LABELS.general)[lang === 'en' ? 'en' : 'hi'],
+    // A state unit's story names its state: "भाजपा · मध्य प्रदेश".
+    source: region ? `${party} · ${regionName(region, lang)}` : party,
+    scope,
+    region,
     time: when ? timeFmt.format(new Date(when.endsWith('Z') ? when : when + 'Z')) : '',
     category: storyCategory(n.tenant_slug),
     tenant: n.tenant_slug,

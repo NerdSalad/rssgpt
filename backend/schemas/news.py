@@ -46,6 +46,11 @@ class NewsResponse(BaseModel):
     tenant_slug: str = "general"
     # "press_conference" (livestreamed briefing) or "news" (regular upload)
     content_type: str = "news"
+    # Level of politics, written by AmbedkarGPT's pipeline from the channel:
+    # "national" (central channels, and everything stored before levels
+    # existed) or "state" (a state unit), with the state's name in region.
+    scope: str = "national"
+    region: Optional[str] = None
     legacy_source: Optional[str] = None
     original_sort_timestamp: Optional[float] = None
     created_at: datetime

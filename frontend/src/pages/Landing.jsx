@@ -8,6 +8,7 @@ import Hero from '../components/landing/Hero.jsx'
 import Bands from '../components/landing/Bands.jsx'
 import Voices from '../components/landing/Voices.jsx'
 import Statement from '../components/landing/Statement.jsx'
+import WarRoom from '../components/landing/WarRoom.jsx'
 import HowItWorks from '../components/landing/HowItWorks.jsx'
 import TryIt from '../components/landing/TryIt.jsx'
 import Issues from '../components/landing/Issues.jsx'
@@ -79,6 +80,7 @@ export default function Landing() {
           <Bands />
           <Voices />
           <Statement />
+          <WarRoom />
           <HowItWorks />
           <TryIt />
           <Issues />
