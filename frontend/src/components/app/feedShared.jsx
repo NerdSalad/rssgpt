@@ -4,7 +4,9 @@ import { PARTY } from '../../data/partyRoles'
 export const TABS = ['own', 'opposition']
 // Level of politics: the party's central channels, or its state units.
 export const LEVELS = ['national', 'state']
-export const WHEN = ['today', 'yesterday', 'week']
+// Left to right: everything the feed holds, yesterday, today. 'week' is every
+// story the backend sends (its window is RSSGPT_NEWS_DAYS), shown as "All".
+export const WHEN = ['week', 'yesterday', 'today']
 export const PAGE_SIZE = 12
 
 /**

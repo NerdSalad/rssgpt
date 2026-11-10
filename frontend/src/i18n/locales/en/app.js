@@ -156,7 +156,7 @@ export default {
     },
     hint: 'Pick a story to write a post on it.',
     when: 'When',
-    week: '7 days',
+    week: 'All',
     allKinds: 'All kinds',
     recent: 'Your recent posts',
     seeAll: 'All',
