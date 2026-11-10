@@ -85,7 +85,9 @@ jobs:
       - name: Build and push the image
         run: |
           IMAGE_URI="${{ secrets.ECR_REGISTRY }}/rssgpt-api"
-          docker build -f Dockerfile.lambda -t "${IMAGE_URI}:latest" -t "${IMAGE_URI}:${{ github.sha }}" .
+          # One plain linux/amd64 image: Lambda rejects the attestation manifests
+          # (provenance, SBOM) that newer Docker adds by default.
+          docker build --platform linux/amd64 --provenance=false --sbom=false -f Dockerfile.lambda -t "${IMAGE_URI}:latest" -t "${IMAGE_URI}:${{ github.sha }}" .
           docker push "${IMAGE_URI}:latest"
           docker push "${IMAGE_URI}:${{ github.sha }}"
           echo "IMAGE_URI=${IMAGE_URI}" >> "$GITHUB_ENV"
