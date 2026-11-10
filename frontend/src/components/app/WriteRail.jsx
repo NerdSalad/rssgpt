@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ISSUES } from '../../data/issues'
 import { PARTY } from '../../data/partyRoles'
-import { cx } from '../sb'
+import { cx, PLATFORM_BRAND, PlatformLogo } from '../sb'
 import { CAT, CAT_ICONS, radioKeys, TABS, WHEN } from './feedShared.jsx'
 import Greeting from './Greeting.jsx'
 
@@ -38,13 +38,6 @@ export function QuotaCard({ quota }) {
   )
 }
 
-const PLATFORM_TILE = {
-  x: { bg: '#15120E', label: 'X', border: 'rgba(243,238,228,.25)' },
-  facebook: { bg: '#1877F2', label: 'f' },
-  whatsapp: { bg: '#25D366', label: 'W' },
-  instagram: { bg: 'linear-gradient(135deg,#F58529,#DD2A7B 50%,#8134AF)', label: 'IG' },
-  reddit: { bg: '#FF4500', label: 'R' },
-}
 
 function RecentPosts({ posts }) {
   const { t } = useTranslation()
@@ -63,7 +56,8 @@ function RecentPosts({ posts }) {
         // so a short screen shows fewer posts rather than half of one.
         <ul className="m-0 flex min-h-0 list-none flex-col flex-wrap gap-2 overflow-hidden p-0">
           {posts.map((p) => {
-            const tile = PLATFORM_TILE[p.platform] || PLATFORM_TILE.x
+            const plat = PLATFORM_BRAND[p.platform] ? p.platform : 'x'
+            const tile = PLATFORM_BRAND[plat]
             const posted = p.status === 'posted'
             return (
               <li key={p.id} className="w-full">
@@ -73,10 +67,10 @@ function RecentPosts({ posts }) {
                 >
                   <span
                     aria-hidden="true"
-                    className="grid size-7 shrink-0 place-items-center rounded-lg text-[12px] font-bold text-white"
+                    className="grid size-7 shrink-0 place-items-center rounded-lg text-white"
                     style={{ background: tile.bg, border: tile.border ? `1px solid ${tile.border}` : undefined }}
                   >
-                    {tile.label}
+                    <PlatformLogo platform={plat} size={15} />
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[14.5px]">{p.headline || p.text}</span>
                   <span

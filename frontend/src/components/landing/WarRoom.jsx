@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RollButton, cx, prefersReducedMotion } from '../sb'
+import { PLATFORM_BRAND, PlatformLogo, RollButton, cx, prefersReducedMotion } from '../sb'
 
 // Party saffron and opposition blue, as on the /write feed (dark-card shades).
 const SIDE = { party: '#F07A1A', opp: '#8FB2EA' }
-const PLATFORM_TILE = {
-  whatsapp: { bg: '#25D366', label: 'W' },
-  facebook: { bg: '#1877F2', label: 'f' },
-  reddit: { bg: '#FF4500', label: 'R' },
-  x: { bg: '#15120E', label: 'X', border: 'rgba(243,238,228,.3)' },
-}
-const PLATFORMS = Object.keys(PLATFORM_TILE)
+// The order of the /write platform picker.
+const PLATFORMS = ['whatsapp', 'facebook', 'reddit', 'x']
 
 // The sample stories: which side, which level (and so which radar ring), where
 // on the ring, and the platform its reply is written for. Text is in the locale.
@@ -241,15 +236,15 @@ export default function WarRoom() {
                   <span className="font-mono text-[12px] tabular-nums text-dark-muted">· {k('seconds', { n: seconds })}</span>
                   <span className="ml-auto flex gap-1.5">
                     {PLATFORMS.map((p) => {
-                      const tile = PLATFORM_TILE[p]
+                      const tile = PLATFORM_BRAND[p]
                       const on = p === row.platform
                       return (
                         <span
                           key={p}
-                          className="wr-tile grid size-7 place-items-center rounded-lg text-[12px] font-bold text-white"
-                          style={{ background: tile.bg, border: tile.border ? `1px solid ${tile.border}` : undefined, opacity: on ? 1 : 0.28, transform: on ? 'translateY(-2px) scale(1.08)' : 'none' }}
+                          className="wr-tile grid size-7 place-items-center rounded-lg text-white"
+                          style={{ background: tile.bg, border: tile.border ? `1px solid ${tile.border}` : undefined, opacity: on ? 1 : 0.4, transform: on ? 'translateY(-2px) scale(1.08)' : 'none' }}
                         >
-                          {tile.label}
+                          <PlatformLogo platform={p} size={15} />
                         </span>
                       )
                     })}
