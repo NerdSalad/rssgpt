@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import AuthSwitchLink from './AuthSwitchLink.jsx'
+import GuestButton from './GuestButton.jsx'
 import * as api from '../../api'
 import { Checkbox, OrDivider, RollButton } from '../sb'
 import ContactForm from './ContactForm'
@@ -86,12 +87,8 @@ export default function Step1Account({ form, update, onSent, onGoogle, headingRe
         {t('auth.sendCode')}
       </RollButton>
 
-      <p className="m-0 text-center text-[15px] text-ink-2">
-        {t('auth.signup.s1.haveAcc')}{' '}
-        <Link to={loginHref} className="font-semibold text-saffron-deep hover:text-ink">
-          {t('auth.signup.s1.logIn')}
-        </Link>
-      </p>
+      <AuthSwitchLink question={t('auth.signup.s1.haveAcc')} label={t('auth.signup.s1.logIn')} to={loginHref} />
+      <GuestButton />
     </form>
   )
 }

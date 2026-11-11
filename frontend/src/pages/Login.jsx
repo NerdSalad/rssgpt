@@ -8,6 +8,8 @@ import ContactForm from '../components/auth/ContactForm.jsx'
 import { authError, isValidEmail, isValidPhone } from '../components/auth/utils.js'
 import AuthError from '../components/auth/AuthError.jsx'
 import GoogleButton from '../components/auth/GoogleButton.jsx'
+import AuthSwitchLink from '../components/auth/AuthSwitchLink.jsx'
+import GuestButton from '../components/auth/GuestButton.jsx'
 import { useLoader } from '../components/sb/TransitionLoader.jsx'
 import OtpStep from '../components/auth/OtpStep.jsx'
 import { Disclaimer, Field, LangToggle, OrDivider, RollButton, TextInput, Wordmark } from '../components/sb'
@@ -149,7 +151,7 @@ export default function Login() {
                 </Field>
                 <AuthError error={error} contact={{ method, value }} />
                 <RollButton type="submit" full loading={busy}>{t('auth.password.submit')}</RollButton>
-                <button type="button" onClick={() => { setError(null); setFieldError(''); setView('contact') }} className="min-h-11 self-center text-[15px] font-semibold text-saffron-deep underline underline-offset-4">
+                <button type="button" onClick={() => { setError(null); setFieldError(''); setView('contact') }} className="min-h-12 self-center rounded-full px-4 text-[17px] font-bold text-saffron-deep underline underline-offset-4 hover:bg-saffron-tint/50">
                   {t('auth.password.useCode')}
                 </button>
               </form>
@@ -186,16 +188,12 @@ export default function Login() {
                 <RollButton type="submit" full loading={busy}>
                   {t('auth.sendCode')}
                 </RollButton>
-                <button type="button" onClick={() => { setError(null); setFieldError(''); setView('password') }} className="min-h-11 self-center text-[15px] font-semibold text-saffron-deep underline underline-offset-4">
+                <button type="button" onClick={() => { setError(null); setFieldError(''); setView('password') }} className="min-h-12 self-center rounded-full px-4 text-[17px] font-bold text-saffron-deep underline underline-offset-4 hover:bg-saffron-tint/50">
                   {t('auth.password.use')}
                 </button>
 
-                <p className="m-0 text-center text-[15px] text-ink-2">
-                  {t('auth.login.newHere')}{' '}
-                  <Link to="/signup" className="font-semibold text-saffron-deep hover:text-ink">
-                    {t('auth.login.createAcc')}
-                  </Link>
-                </p>
+                <AuthSwitchLink question={t('auth.login.newHere')} label={t('auth.login.createAcc')} to="/signup" />
+                <GuestButton />
               </form>
             ) : (
               <OtpStep

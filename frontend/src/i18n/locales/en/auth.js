@@ -138,4 +138,9 @@ export default {
       create: 'Create account',
     },
   },
+  guest: {
+    button: 'Continue as a BJP guest',
+    note: 'No account: read the news, write 5 posts a day',
+    tooMany: 'Too many guest accounts from this network today. Sign up free to continue.',
+  },
 }

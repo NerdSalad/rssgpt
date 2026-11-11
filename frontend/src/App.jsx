@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { useLoader } from './components/sb/TransitionLoader.jsx'
-import { RequireAuth } from './auth/AuthContext.jsx'
+import { NotForGuest, RequireAuth } from './auth/AuthContext.jsx'
 
 const Landing = lazy(() => import('./pages/Landing.jsx'))
 const Login = lazy(() => import('./pages/Login.jsx'))
@@ -51,8 +51,8 @@ export default function App() {
         <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
           <Route path="/write" element={<Write />} />
           <Route path="/posts" element={<Posts />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/welcome" element={<Welcome />} />
+          <Route path="/settings" element={<NotForGuest><Settings /></NotForGuest>} />
+          <Route path="/welcome" element={<NotForGuest><Welcome /></NotForGuest>} />
         </Route>
         {SbKit && <Route path="/sb-kit" element={<SbKit />} />}
         {REMOVED.map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}

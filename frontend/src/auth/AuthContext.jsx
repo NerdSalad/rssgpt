@@ -82,3 +82,10 @@ export function RequireAuth({ children }) {
   if (!user.profileComplete) return <Navigate to="/signup?step=3" replace />
   return children
 }
+
+/** A page a guest account has no use for (its profile is ready-made): back to the news. */
+export function NotForGuest({ children }) {
+  const { user } = useAuth()
+  if (user?.isGuest) return <Navigate to="/write" replace />
+  return children
+}

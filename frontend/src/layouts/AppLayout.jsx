@@ -5,6 +5,7 @@ import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { cx, Icons, LangToggle, Wordmark } from '../components/sb'
 import Popover, { menuItemCls } from '../components/app/Popover.jsx'
+import { GuestStrip, useGuestSignUp } from '../components/app/GuestLock.jsx'
 import QuotaPill from '../components/app/QuotaPill.jsx'
 import SiteFooter from '../components/app/SiteFooter.jsx'
 import '../pages/app.css'
@@ -15,10 +16,17 @@ const NAV = [
   { to: '/settings', key: 'settings', Icon: Icons.Gear },
 ]
 
+/** A guest has no profile or settings of its own. */
+function useNav() {
+  const { user } = useAuth()
+  return user?.isGuest ? NAV.filter((n) => n.key !== 'settings') : NAV
+}
+
 /** Centred pill nav; the ink selection and its saffron dot slide between items (M14). */
 function TopNav() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
+  const NAV = useNav()
   const refs = useRef([])
   const [ind, setInd] = useState(null)
   const idx = NAV.findIndex((n) => pathname.startsWith(n.to))
@@ -67,6 +75,7 @@ function TopNav() {
 /** Mobile bottom tab bar, above the safe-area inset. */
 function TabBar() {
   const { t } = useTranslation()
+  const NAV = useNav()
   return (
     <nav
       aria-label={t('app.nav.label')}
@@ -101,7 +110,8 @@ function AccountMenu() {
   const { t } = useTranslation()
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
-  const initial = (user?.name || user?.email || user?.phone || 'R').trim().slice(0, 1).toUpperCase()
+  const guestSignUp = useGuestSignUp()
+  const initial = user?.isGuest ? t('app.guest.initial') : (user?.name || user?.email || user?.phone || 'R').trim().slice(0, 1).toUpperCase()
   return (
     <Popover
       label={t('app.account')}
@@ -110,10 +120,17 @@ function AccountMenu() {
     >
       {(close) => (
         <>
-          <Link role="menuitem" to="/settings" onClick={close} className={menuItemCls}>
-            <Icons.Gear size={18} />
-            {t('app.nav.settings')}
-          </Link>
+          {user?.isGuest ? (
+            <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); guestSignUp() }}>
+              <Icons.Pen size={18} />
+              {t('app.guest.signUp')}
+            </button>
+          ) : (
+            <Link role="menuitem" to="/settings" onClick={close} className={menuItemCls}>
+              <Icons.Gear size={18} />
+              {t('app.nav.settings')}
+            </Link>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -134,6 +151,7 @@ function AccountMenu() {
 }
 
 export default function AppLayout() {
+  const { user } = useAuth()
   const [quota, setQuota] = useState(null)
   // On the /write feed the quota lives in the rail (desktop), not the header.
   const { pathname, search } = useLocation()
@@ -163,6 +181,7 @@ export default function AppLayout() {
         </div>
       </header>
 
+      {user?.isGuest && <GuestStrip />}
       <div className="flex flex-1 flex-col">
         <Outlet context={{ quota, refreshQuota }} />
       </div>

@@ -321,4 +321,17 @@ export default {
     errMessage: 'Write a message of at least 10 characters.',
     errTooMany: 'Too many messages from here. Please try again in a few minutes.',
   },
+  guest: {
+    name: 'Guest',
+    initial: 'G',
+    strip: 'You are a BJP guest',
+    stripNote: 'Read and write 5 posts a day; sign up free to copy and share.',
+    signUp: 'Sign up free',
+    preview: 'Guest preview',
+    previewBody: 'This post was written for you. Sign up free to copy, share, translate or refine it.',
+    useThis: 'Sign up to use this post',
+    limit: 'A guest can write 5 posts a day. Sign up free to write more.',
+    locked: 'This is for signed-up accounts. Sign up free.',
+    quota: '{{n}} of {{limit}} posts left to write today',
+  },
 }

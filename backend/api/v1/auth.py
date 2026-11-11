@@ -7,6 +7,7 @@ from fastapi import APIRouter, Header, HTTPException, Request, status
 from backend.schemas.auth import (
     AuthResponse,
     GoogleSigninRequest,
+    GuestLoginRequest,
     LoginRequest,
     LogoutRequest,
     MessageResponse,
@@ -108,6 +109,13 @@ def login(payload: LoginRequest, request: Request) -> AuthResponse:
 def google(payload: GoogleSigninRequest, request: Request) -> AuthResponse:
     _check_rate_limit(_ip(request), "google")
     return service.google_signin(payload.credential, payload.access_token)
+
+
+@router.post("/guest", response_model=AuthResponse, responses={429: {"model": ErrorResponse}})
+def guest_login(payload: GuestLoginRequest, request: Request) -> AuthResponse:
+    """"Continue as a BJP guest": a ready-made account, no sign-up."""
+    _check_rate_limit(_ip(request), "guest")
+    return service.guest_login(payload.device_id, _ip(request))
 
 
 @router.post("/refresh", response_model=AuthResponse, responses={401: {"model": ErrorResponse}})

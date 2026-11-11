@@ -6,7 +6,7 @@ import { roleLabel } from '../../data/partyRoles'
 export default function Greeting({ compact = false }) {
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
-  const first = (user?.name || '').trim().split(/\s+/)[0]
+  const first = user?.isGuest ? t('app.guest.name') : (user?.name || '').trim().split(/\s+/)[0]
   const role = roleLabel(user?.role, i18n.language, user?.morchaPost)
   if (!first && !role) return null
   const initial = (first || 'R').slice(0, 1).toUpperCase()

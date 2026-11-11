@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import * as api from '../../api'
 import { charCount, cx, Icons, PLATFORM_LIMITS, PostCard, RollButton } from '../sb'
 import useCopy, { postText, shareTarget, withoutHashtags } from './useCopy'
+import { GuestPanel, noCopy } from './GuestLock.jsx'
 
 function Skeleton({ label }) {
   return (
@@ -36,7 +37,7 @@ const iconBtn =
  */
 export default function PreviewPanel({
   post, platform, generating, refining, error, notice, animateKey, name,
-  canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion,
+  canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion, guest = false,
 }) {
   const { t } = useTranslation()
   const [copied, copy] = useCopy()
@@ -136,7 +137,7 @@ export default function PreviewPanel({
       {busy ? (
         <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
       ) : post ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2" {...(guest ? noCopy : {})}>
           <PostCard
             key={animateKey}
             animateKey={animateKey}
@@ -161,7 +162,9 @@ export default function PreviewPanel({
         </div>
       )}
 
-      {post && (
+      {post && guest && !busy && <GuestPanel />}
+
+      {post && !guest && (
         <>
           <div className="flex flex-wrap items-center gap-2.5">
             <RollButton onClick={mainAction} disabled={busy} className="min-w-0 flex-[1_1_200px]">

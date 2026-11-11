@@ -17,6 +17,8 @@ import useMediaQuery from '../components/app/useMediaQuery.js'
 import './app.css'
 
 function errorMessage(err, t) {
+  if (err?.code === 'guest_limit') return t('app.guest.limit')
+  if (err?.code === 'guest_locked') return t('app.guest.locked')
   if (err?.status === 429 || err?.code === 'quota_exceeded') return t('app.write.quotaExceeded')
   if (err?.code === 'network') return t('common.errors.network')
   if (err?.code && t(`common.errors.${err.code}`, { defaultValue: '' })) return t(`common.errors.${err.code}`)
@@ -361,6 +363,7 @@ export default function Write() {
       onRegenerate={regenerate}
       onRefine={refine}
       onToggleVersion={toggleVersion}
+      guest={Boolean(user?.isGuest)}
     />
   )
 

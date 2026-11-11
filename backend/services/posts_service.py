@@ -320,6 +320,8 @@ class PostsService:
             position_answers=raw_settings["position_answers"],
         )
         created_day = today_day_key()
+        # Before anything else that is unlimited: a guest has a daily cap.
+        self._check_guest_limit(user_id)
         # A test account writes the same story as often as the team needs it to.
         # Its posts are stamped with a different origin, which is what actually
         # keeps them out: both unique indexes and both checks below are partial
@@ -450,6 +452,23 @@ class PostsService:
             retrieval_snapshot_id=snapshot_id,
             retrieval_reused=False,
         )
+
+    def _check_guest_limit(self, user_id: str) -> None:
+        """A 429 once a guest account has written its posts for today.
+
+        Applies even with settings.unlimited_posts: a guest needs no sign-up,
+        so without this a script could spend model calls without limit.
+        """
+        from backend.services.guest_service import GUEST_POSTS_PER_DAY, is_guest_account
+
+        if is_guest_account(user_id) and self.repo.count_today(user_id) >= GUEST_POSTS_PER_DAY:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail={
+                    "code": "guest_limit",
+                    "message": f"A guest can write {GUEST_POSTS_PER_DAY} posts a day. Sign up free to write more.",
+                },
+            )
 
     def _is_test_account(self, user_id: str) -> bool:
         """
@@ -701,6 +720,24 @@ class PostsService:
         now = datetime.now(timezone.utc)
         next_midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
         streak = self.streak_repo.get_streak_info(user_id)
+        from backend.services.guest_service import GUEST_POSTS_PER_DAY, is_guest_account
+
+        if is_guest_account(user_id):
+            # A guest's limit is on writing, not publishing (it cannot publish).
+            written = self.repo.count_today(user_id)
+            return DailyQuotaResponse(
+                unlimited=False,
+                daily_used=written,
+                daily_limit=GUEST_POSTS_PER_DAY,
+                daily_remaining=max(0, GUEST_POSTS_PER_DAY - written),
+                reset_at=next_midnight,
+                total_posts=total,
+                streak_days=streak["streak_days"],
+                streak_start_date=streak["streak_start_date"],
+                total_streak_posts=streak["total_streak_posts"],
+                streak_at_risk=streak["streak_at_risk"],
+                streak_broken=streak["streak_broken"],
+            )
         return DailyQuotaResponse(
             unlimited=settings.unlimited_posts,
             daily_used=daily_used,

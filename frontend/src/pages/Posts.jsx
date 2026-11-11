@@ -5,6 +5,8 @@ import * as api from '../api'
 import { cx, Icons, PillGroup, RollButton } from '../components/sb'
 import Popover, { menuItemCls } from '../components/app/Popover.jsx'
 import useCopy, { postText, shareTarget, withoutHashtags } from '../components/app/useCopy.js'
+import { noCopy, useGuestSignUp } from '../components/app/GuestLock.jsx'
+import { useAuth } from '../auth/AuthContext.jsx'
 import { charCount, PLATFORM_LIMITS } from '../components/sb'
 import './app.css'
 
@@ -34,6 +36,9 @@ function PostItem({ post, lang, onChange, onDelete }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [copied, copy] = useCopy()
+  const { user } = useAuth()
+  const guest = Boolean(user?.isGuest)
+  const guestSignUp = useGuestSignUp()
   const [confirming, setConfirming] = useState(false)
   // Reddit takes no hashtags.
   const text = postText(post.platform === 'reddit' ? withoutHashtags(post) : post)
@@ -80,7 +85,7 @@ function PostItem({ post, lang, onChange, onDelete }) {
         <span className="ml-auto font-mono text-[12px] text-muted">{time}</span>
       </div>
 
-      <p className="m-0 font-serif text-[15px] leading-[1.6] whitespace-pre-line">
+      <p className="m-0 font-serif text-[15px] leading-[1.6] whitespace-pre-line" {...(guest ? noCopy : {})}>
         {post.text}
         {post.tags?.length > 0 && <span className="font-bold text-saffron-deep"> {post.tags.join(' ')}</span>}
       </p>
@@ -97,6 +102,11 @@ function PostItem({ post, lang, onChange, onDelete }) {
         </div>
       ) : (
         <div className="flex items-center gap-2 border-t border-line pt-2.5">
+          {guest ? (
+            <button type="button" onClick={guestSignUp} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-saffron px-4 text-[14px] font-semibold text-ink">
+              {t('app.guest.useThis')}
+            </button>
+          ) : (
           <button
             type="button"
             onClick={main}
@@ -105,6 +115,7 @@ function PostItem({ post, lang, onChange, onDelete }) {
             {url ? <Icons.Send size={16} /> : copied ? <Icons.Check size={16} /> : <Icons.Copy size={16} />}
             {url ? (post.platform === 'x' ? t('app.posts.post') : t('app.posts.share')) : copied ? t('app.posts.copied') : t('app.posts.copy')}
           </button>
+          )}
           <span className="sr-only-sb" aria-live="polite">{copied ? t('app.posts.copied') : ''}</span>
           <div className="ml-auto">
             <Popover
@@ -114,9 +125,11 @@ function PostItem({ post, lang, onChange, onDelete }) {
             >
               {(close) => (
                 <>
-                  <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); copy(text) }}>
-                    <Icons.Copy size={18} /> {t('app.posts.copy')}
-                  </button>
+                  {!guest && (
+                    <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); copy(text) }}>
+                      <Icons.Copy size={18} /> {t('app.posts.copy')}
+                    </button>
+                  )}
                   <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); regenerate() }}>
                     <Icons.Refresh size={18} /> {t('app.posts.regenerate')}
                   </button>

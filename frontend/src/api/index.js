@@ -34,6 +34,8 @@ function toUser(u) {
     uiLang: u.ui_lang || '',
     preset: u.preset || '',
     profileComplete: Boolean(u.profile_complete),
+    // "Continue as a BJP guest": reads and writes, but cannot copy or share.
+    isGuest: Boolean(u.is_guest),
   }
 }
 
@@ -274,6 +276,10 @@ const real = {
     const r = await request('/auth/login', { method: 'POST', auth: false, body: { identifier, password } })
     return { tokens: r.tokens, user: toUser(r.user) }
   },
+  async guestLogin({ deviceId }) {
+    const r = await request('/auth/guest', { method: 'POST', auth: false, body: { device_id: deviceId } })
+    return { tokens: r.tokens, user: toUser(r.user) }
+  },
   async googleLogin({ credential }) {
     const r = await request('/auth/google', { method: 'POST', auth: false, body: { credential } })
     return { tokens: r.tokens, user: toUser(r.user) }
@@ -392,6 +398,9 @@ const mockImpl = {
   passwordLogin: async () => {
     throw new Error('not supported in mock')
   },
+  guestLogin: async () => {
+    throw new Error('not supported in mock')
+  },
   logout: async () => {},
 }
 
@@ -415,6 +424,28 @@ export async function verifyOtp(body) {
 /** Email or mobile and a password: only for accounts given a password by hand. */
 export async function passwordLogin(body) {
   const res = await impl.passwordLogin(body)
+  setToken(res.tokens || res.token)
+  return res
+}
+
+const DEVICE_KEY = 'rssgpt.device'
+/** A random id this browser keeps, so it gets the same guest account back. */
+function deviceId() {
+  try {
+    let id = localStorage.getItem(DEVICE_KEY)
+    if (!id) {
+      id = (crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
+      localStorage.setItem(DEVICE_KEY, id)
+    }
+    return id
+  } catch {
+    return `tmp${Date.now()}${Math.random().toString(36).slice(2, 10)}`
+  }
+}
+
+/** "Continue as a BJP guest": the ready-made guest account for this browser. */
+export async function guestLogin() {
+  const res = await impl.guestLogin({ deviceId: deviceId() })
   setToken(res.tokens || res.token)
   return res
 }

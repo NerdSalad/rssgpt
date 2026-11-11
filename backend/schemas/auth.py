@@ -118,10 +118,18 @@ class UserPublic(BaseModel):
     preset: Optional[str] = None
     # Party, role, state and city are set: the app can be used.
     profile_complete: bool = False
+    # A guest account ("Continue as a BJP guest"): the app shows it as a guest.
+    is_guest: bool = False
     is_email_verified: bool
     is_phone_verified: bool
     auth_providers: list[str]
     created_at: datetime
+
+
+class GuestLoginRequest(BaseModel):
+    # A random id the browser keeps, so the same browser gets the same guest
+    # account back instead of a new one on every visit.
+    device_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 class UpdateProfileRequest(BaseModel):

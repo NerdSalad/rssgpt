@@ -91,7 +91,7 @@ export default function OtpStep({ method, value, meta, onMeta, purpose, onVerifi
             components={[<span key="to" className="font-mono font-semibold whitespace-nowrap text-ink" />]}
           />
           {' · '}
-          <button type="button" onClick={onChange} className="font-semibold text-saffron-deep underline underline-offset-2 hover:text-ink">
+          <button type="button" onClick={onChange} className="min-h-11 rounded-full px-2 text-[17px] font-bold text-saffron-deep underline underline-offset-4 hover:bg-saffron-tint/50 hover:text-ink">
             {t('auth.otp.change')}
           </button>
         </p>
@@ -137,7 +137,7 @@ export default function OtpStep({ method, value, meta, onMeta, purpose, onVerifi
             </span>
           </>
         ) : (
-          <button type="button" onClick={resend} className="min-h-11 font-semibold text-saffron-deep underline underline-offset-2 hover:text-ink">
+          <button type="button" onClick={resend} className="inline-flex min-h-14 w-full items-center justify-center rounded-full border-[1.5px] border-ink bg-card px-6 text-[17px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper">
             {t(isCall ? 'auth.otp.callAgain' : 'auth.otp.resend')}
           </button>
         )}

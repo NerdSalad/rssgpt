@@ -50,7 +50,8 @@ function fakeBackend() {
     area: state.user.area ?? null,
     ui_lang: state.user.ui_lang ?? null,
     // As the backend: a role, a place, and a name, email and phone.
-    profile_complete: Boolean(
+    is_guest: Boolean(state.user.is_guest),
+    profile_complete: Boolean(state.user.is_guest) || Boolean(
       state.user.party_position && state.user.state && state.user.city &&
       state.user.full_name?.trim() && state.user.email && ('phone' in state.user ? state.user.phone : true),
     ),
@@ -115,6 +116,11 @@ function fakeBackend() {
       return json(userPublic())
     }
     if (path === '/auth/logout') return json({ message: 'ok' })
+    if (path === '/auth/guest') {
+      state.guestBodies = [...(state.guestBodies || []), body]
+      state.user = { is_guest: true, party_position: 'rashtriya_pravakta', party_level: 'national', phone: null }
+      return json({ user: userPublic(), tokens: tokens() })
+    }
     if (path === '/news/') return json(state.news || news)
     if (path === '/posts/daily-quota') {
       const used = state.posts.filter((p) => p.status === 'published').length
@@ -737,4 +743,43 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   await expect(sheet.getByRole('button', { name: /Show \d+ stor/ })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
+})
+
+test('continue as a BJP guest: read, write, but no copy, share or settings', async ({ page }) => {
+  const api = fakeBackend()
+  await setLang(page, 'en')
+  await page.route('**/api/v1/**', api.handle)
+  const errors = watchConsole(page)
+
+  await page.goto('/login')
+  // The way to sign up is a full-width button now, not a small link.
+  await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible()
+  await page.getByRole('button', { name: /Continue as a BJP guest/ }).click()
+  await expect(page).toHaveURL(/\/write/)
+  // One id per browser, kept for next time.
+  expect(api.state.guestBodies[0].device_id).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
+  const kept = await page.evaluate(() => localStorage.getItem('rssgpt.device'))
+  expect(kept).toBe(api.state.guestBodies[0].device_id)
+
+  await expect(page.getByText('You are a BJP guest')).toBeVisible()
+  await expect(page.getByText('Welcome, Guest').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0)
+
+  // Writing works; using the post needs an account.
+  await page.getByRole('button', { name: /Write post/ }).first().click()
+  await page.getByRole('button', { name: /^Write/ }).last().click()
+  await expect(page.getByText('Guest preview')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Copy/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Post to|Share on/ })).toHaveCount(0)
+  await expect(page.getByLabel(/Change the post/)).toHaveCount(0)
+
+  // Settings is not for a guest.
+  await page.goto('/settings')
+  await expect(page).toHaveURL(/\/write/)
+
+  // Sign up ends the guest session first.
+  await page.getByRole('button', { name: 'Sign up free' }).first().click()
+  await expect(page).toHaveURL(/\/signup/)
+  expect(await page.evaluate(() => localStorage.getItem('rssgpt.token'))).toBeNull()
+  expect(errors).toEqual([])
 })
