@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PLATFORM_BRAND, PlatformLogo, RollButton, cx, prefersReducedMotion } from '../sb'
+import WarRoomContact from './WarRoomContact.jsx'
 
 // Party saffron and opposition blue, as on the /write feed (dark-card shades).
 const SIDE = { party: '#F07A1A', opp: '#8FB2EA' }
@@ -75,6 +76,7 @@ export default function WarRoom() {
   const visible = useOnScreen(ref)
   const still = prefersReducedMotion()
 
+  const [contactOpen, setContactOpen] = useState(false)
   const [active, setActive] = useState(0)
   const [words, setWords] = useState(still ? Infinity : 0)
   const reply = k(`reply${active + 1}`).split(' ')
@@ -152,7 +154,7 @@ export default function WarRoom() {
             </ol>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-              <RollButton to="/signup" variant="accent" size="lg">{k('cta')}</RollButton>
+              <RollButton onClick={() => setContactOpen(true)} variant="accent" size="lg" aria-haspopup="dialog">{k('cta')}</RollButton>
               <span className="text-[15px] text-dark-muted">{k('note')}</span>
             </div>
           </div>
@@ -264,6 +266,7 @@ export default function WarRoom() {
           </div>
         </div>
       </div>
+      <WarRoomContact open={contactOpen} onClose={() => setContactOpen(false)} />
     </section>
   )
 }
