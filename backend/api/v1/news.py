@@ -55,6 +55,30 @@ def list_news(
     )
 
 
+@router.get("/sangh", response_model=list[NewsResponse])
+def list_sangh_news(limit: int = Query(default=100, ge=1, le=300)) -> list[NewsResponse]:
+    """
+    Stories made from the Sarsanghchalak's speeches, for a swayamsevak's feed.
+
+    RSS-GPT's own store (rssgpt.sangh_news), written by its own pipeline, never
+    AmbedkarGPT's news database. The last RSSGPT_NEWS_DAYS days (default 3),
+    newest first. Declared before /{news_id} so "sangh" is not read as an id.
+    """
+    import os
+    from datetime import datetime, timedelta, timezone
+
+    from backend.db.mongo import db
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=int(os.getenv("RSSGPT_NEWS_DAYS") or 3))
+    docs = (
+        db["sangh_news"]
+        .find({"hidden_from_ui": {"$ne": True}, "published_at": {"$gte": cutoff}}, {"research": 0})
+        .sort("published_at", -1)
+        .limit(limit)
+    )
+    return [service._to_response(d) for d in docs]
+
+
 @router.get("/by-news-id/{news_id}", response_model=NewsResponse)
 def get_news_by_custom_news_id(news_id: str) -> NewsResponse:
     return service.get_by_custom_news_id(news_id)

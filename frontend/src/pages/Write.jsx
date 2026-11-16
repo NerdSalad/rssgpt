@@ -12,6 +12,7 @@ import { PlatformPicker, TONES, VoiceOptions } from '../components/app/VoicePane
 import PreviewPanel from '../components/app/PreviewPanel.jsx'
 import RoleVoice from '../components/app/RoleVoice.jsx'
 import StoryDetail from '../components/app/StoryDetail.jsx'
+import SanghFeed from '../components/app/SanghFeed.jsx'
 import usePreferences from '../components/app/usePreferences.js'
 import useMediaQuery from '../components/app/useMediaQuery.js'
 import './app.css'
@@ -38,7 +39,7 @@ export default function Write() {
   const { t, i18n } = useTranslation()
   const uiLang = i18n.language
   const { user } = useAuth()
-  const { quota, refreshQuota } = useOutletContext() || {}
+  const { quota, refreshQuota, audience = 'neta', askAudience } = useOutletContext() || {}
   const [params, setParams] = useSearchParams()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
 
@@ -170,7 +171,22 @@ export default function Write() {
     }
   }, [uiLang, t])
 
-  const selected = stories.find((s) => s.id === selectedId) || null
+  // A swayamsevak's feed: stories from the Sarsanghchalak's speeches.
+  const [sangh, setSangh] = useState({ stories: [], loading: true, error: '' })
+  useEffect(() => {
+    if (audience !== 'sangh') return undefined
+    let alive = true
+    setSangh((s) => ({ ...s, loading: true, error: '' }))
+    api
+      .getSanghStories({ lang: uiLang })
+      .then((list) => alive && setSangh({ stories: list, loading: false, error: '' }))
+      .catch((err) => alive && setSangh({ stories: [], loading: false, error: errorMessage(err, t) }))
+    return () => {
+      alive = false
+    }
+  }, [audience, uiLang, t])
+
+  const selected = stories.find((s) => s.id === selectedId) || sangh.stories.find((s) => s.id === selectedId) || null
 
   // The picked story's full context (summary, kind, source video), fetched on
   // pick and kept, so going back to a story doesn't load it again.
@@ -382,6 +398,13 @@ export default function Write() {
 
   // Page one: the rail and every story (Addendum 3 A).
   if (!selectedId) {
+    if (audience === 'sangh') {
+      return (
+        <main className="flex flex-1 flex-col">
+          <SanghFeed stories={sangh.stories} loading={sangh.loading} error={sangh.error} onSelect={openStory} onSwitch={askAudience} />
+        </main>
+      )
+    }
     return <main className="flex flex-1 flex-col">{feed}</main>
   }
 

@@ -311,6 +311,11 @@ const real = {
       .filter(({ n }) => !issue || matchesIssue(n, issue))
       .map(({ s }) => s)
   },
+  async getSanghStories({ lang = 'hi' } = {}) {
+    // The last three days, from RSS-GPT's own store (GET /news/sangh).
+    const rows = await request('/news/sangh', { query: { limit: 100 } })
+    return rows.map((n) => ({ ...toStory(n, lang), category: 'sangh', source: n.source_name || toStory(n, lang).source }))
+  },
   async generatePost({ storyId, platform, tone, voice, language, profileOverrides }) {
     const r = await request('/posts/generate', {
       method: 'POST',
@@ -449,6 +454,9 @@ export async function guestLogin() {
   setToken(res.tokens || res.token)
   return res
 }
+
+/** Stories from the Sarsanghchalak's speeches, last three days, newest first. */
+export const getSanghStories = (query) => (impl.getSanghStories ? impl.getSanghStories(query) : Promise.resolve([]))
 
 /** @param {{credential: string}} body Google ID token from Google Identity Services. */
 export async function googleLogin(body) {

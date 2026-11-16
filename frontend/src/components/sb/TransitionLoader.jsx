@@ -135,7 +135,8 @@ export function LoaderProvider({ children }) {
     return () => clearTimeout(id)
   }, [toast])
 
-  const value = useMemo(() => ({ run, hold }), [run, hold])
+  // up: a curtain is on screen, so a pop-up waits for it to lift.
+  const value = useMemo(() => ({ run, hold, up: Boolean(curtain) }), [run, hold, curtain])
 
   return (
     <LoaderContext.Provider value={value}>

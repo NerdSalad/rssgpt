@@ -149,3 +149,19 @@
   .level-drop, .level-chip { animation: none; }
 }
 .level-thumb.is-small { top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; box-shadow: 0 8px 18px -10px rgba(21, 18, 14, .7), inset 0 -2px 0 var(--color-saffron); }
+
+/* Sangh feed: a slow sunburst behind the banner, and the empty state's flag. */
+.sangh-rays {
+  background: repeating-conic-gradient(from 0deg, #F07A1A 0deg 6deg, transparent 6deg 18deg);
+  border-radius: 999px;
+  mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  animation: sangh-spin 60s linear infinite;
+}
+@keyframes sangh-spin { to { transform: rotate(360deg); } }
+.sangh-flag svg path:last-child { transform-origin: 9px 9px; animation: sangh-wave 2.6s ease-in-out infinite; }
+@keyframes sangh-wave { 50% { transform: skewY(-4deg) scaleX(.96); } }
+.sangh-banner { animation: feed-rise .6s cubic-bezier(.2, .8, .2, 1) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .sangh-rays, .sangh-flag svg path:last-child, .sangh-banner { animation: none; }
+}

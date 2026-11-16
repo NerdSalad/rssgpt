@@ -6,6 +6,9 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { cx, Icons, LangToggle, Wordmark } from '../components/sb'
 import Popover, { menuItemCls } from '../components/app/Popover.jsx'
 import { GuestStrip, useGuestSignUp } from '../components/app/GuestLock.jsx'
+import AudiencePopup from '../components/app/AudiencePopup.jsx'
+import { peekAskAudience, readAudience, saveAudience, takeAskAudience } from '../components/app/audience.js'
+import { useLoader } from '../components/sb/TransitionLoader.jsx'
 import QuotaPill from '../components/app/QuotaPill.jsx'
 import SiteFooter from '../components/app/SiteFooter.jsx'
 import '../pages/app.css'
@@ -106,7 +109,7 @@ function TabBar() {
   )
 }
 
-function AccountMenu() {
+function AccountMenu({ onAudience }) {
   const { t } = useTranslation()
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
@@ -120,6 +123,10 @@ function AccountMenu() {
     >
       {(close) => (
         <>
+          <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); onAudience() }}>
+            <Icons.Refresh size={18} />
+            {t('app.audience.menu')}
+          </button>
           {user?.isGuest ? (
             <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); guestSignUp() }}>
               <Icons.Pen size={18} />
@@ -152,7 +159,26 @@ function AccountMenu() {
 
 export default function AppLayout() {
   const { user } = useAuth()
+  const loader = useLoader()
   const [quota, setQuota] = useState(null)
+  // Neta or swayamsevak: asked after every sign-in, once the curtain lifts.
+  const [audience, setAudienceState] = useState(readAudience)
+  const [asking, setAsking] = useState(false)
+  const { pathname: path } = useLocation()
+  useEffect(() => {
+    // On /write only: a new account answers its questions on /welcome first,
+    // and the ask comes after the diya, as the news opens.
+    if (loader.up || !path.startsWith('/write') || !peekAskAudience()) return
+    takeAskAudience()
+    setAsking(true)
+  }, [loader.up, path])
+  const chooseAudience = useCallback((v) => {
+    saveAudience(v)
+    setAudienceState(v)
+    setAsking(false)
+    window.scrollTo({ top: 0 })
+  }, [])
+  const askAudience = useCallback(() => setAsking(true), [])
   // On the /write feed the quota lives in the rail (desktop), not the header.
   const { pathname, search } = useLocation()
   const railQuota = pathname.startsWith('/write') && !new URLSearchParams(search).get('story')
@@ -177,17 +203,18 @@ export default function AppLayout() {
           {!railQuota && <span className="hidden lg:contents"><QuotaPill quota={quota} /></span>}
           <span className="contents lg:hidden"><QuotaPill quota={quota} short /></span>
           <LangToggle />
-          <AccountMenu />
+          <AccountMenu onAudience={askAudience} />
         </div>
       </header>
 
       {user?.isGuest && <GuestStrip />}
       <div className="flex flex-1 flex-col">
-        <Outlet context={{ quota, refreshQuota }} />
+        <Outlet context={{ quota, refreshQuota, audience, askAudience }} />
       </div>
 
       <SiteFooter className="mb-[calc(72px+max(10px,env(safe-area-inset-bottom)))] md:mb-0" />
       <TabBar />
+      <AudiencePopup open={asking} current={audience} onChoose={chooseAudience} />
     </div>
   )
 }

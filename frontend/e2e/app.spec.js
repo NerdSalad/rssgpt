@@ -122,6 +122,7 @@ function fakeBackend() {
       return json({ user: userPublic(), tokens: tokens() })
     }
     if (path === '/news/') return json(state.news || news)
+    if (path === '/news/sangh') return json(state.sangh || [])
     if (path === '/posts/daily-quota') {
       const used = state.posts.filter((p) => p.status === 'published').length
       return json({ daily_used: used, daily_limit: 5, daily_remaining: 5 - used, reset_at: NOW(), total_posts: state.posts.length })
@@ -253,6 +254,8 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await page.getByRole('button', { name: 'Save and start writing' }).first().click()
   expect(api.state.answerPuts.length).toBe(1)
   await expect(page).toHaveURL(/\/write\?voice=modi/)
+  // After the diya: neta or swayamsevak. A politician, as before.
+  await page.getByRole('dialog', { name: 'How will you write?' }).getByRole('button', { name: 'Continue' }).click()
   const patch = api.state.patches.at(-1)
   expect(patch).toMatchObject({ political_party: 'bjp', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya' })
   expect(patch.party_position).toMatch(/^mandal_/)
@@ -756,6 +759,7 @@ test('continue as a BJP guest: read, write, but no copy, share or settings', asy
   await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible()
   await page.getByRole('button', { name: /Continue as a BJP guest/ }).click()
   await expect(page).toHaveURL(/\/write/)
+  await page.getByRole('dialog', { name: 'How will you write?' }).getByRole('button', { name: 'Continue' }).click()
   // One id per browser, kept for next time.
   expect(api.state.guestBodies[0].device_id).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
   const kept = await page.evaluate(() => localStorage.getItem('rssgpt.device'))
@@ -782,4 +786,37 @@ test('continue as a BJP guest: read, write, but no copy, share or settings', asy
   await expect(page).toHaveURL(/\/signup/)
   expect(await page.evaluate(() => localStorage.getItem('rssgpt.token'))).toBeNull()
   expect(errors).toEqual([])
+})
+
+test('after signing in: neta or swayamsevak; a swayamsevak sees the Sarsanghchalak feed', async ({ page }) => {
+  const api = fakeBackend()
+  api.state.user = { party_position: 'mandal_adhyaksh', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya', full_name: 'Ramesh Kumar', email: 'r@example.com' }
+  const now = new Date().toISOString().replace('Z', '')
+  api.state.sangh = [{ id: 'g1', news_id: 'g1', headline: 'Sarsanghchalak on samajik samrasta', description: 'd', summary: '', source_name: 'Vishwa Samvad Kendra', source_url: null, published_at: now, language: null, tags: [], embedding_ref: null, tenant_id: 0, tenant_slug: 'rss', content_type: 'news', created_at: now, updated_at: now }]
+  await setLang(page, 'en')
+  await page.route('**/api/v1/**', api.handle)
+
+  await page.goto('/login')
+  await page.getByLabel('Mobile number').fill('9876543210')
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await page.getByLabel('Digit 1').pressSequentially('123456')
+  const dialog = page.getByRole('dialog', { name: 'How will you write?' })
+  await expect(dialog).toBeVisible({ timeout: 15000 })
+  await expect(dialog.getByRole('radio', { name: /Politician/ })).toHaveAttribute('aria-checked', 'true')
+  await dialog.getByRole('radio', { name: /Swayamsevak/ }).click()
+  await dialog.getByRole('button', { name: 'Continue' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Sarsanghchalak on samajik samrasta')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('rss.audience'))).toBe('sangh')
+
+  // Back to the party news from the feed, through the same pop-up.
+  await page.getByRole('button', { name: 'Switch neta / swayamsevak' }).click()
+  await dialog.getByRole('radio', { name: /Politician/ }).click()
+  await dialog.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('radio', { name: /Party news/ })).toBeVisible()
+
+  // Not asked again on a reload: only after a sign-in.
+  await page.reload()
+  await expect(page.getByRole('radio', { name: /Party news/ })).toBeVisible()
+  await expect(dialog).toHaveCount(0)
 })
