@@ -18,15 +18,30 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
   const dayFmt = new Intl.DateTimeFormat(i18n.language === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' })
 
   return (
-    <section aria-labelledby="sangh-h" className="flex flex-col gap-6 px-4 pt-4 pb-28 sm:px-8 lg:pb-12">
-      {/* Heading on the left, as on the neta feed. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
-        <h1 id="sangh-h" className="hd m-0 text-[30px] leading-none sm:text-[34px] min-[1280px]:text-[42px]">
-          {t('app.sangh.title1')} <span className="text-saffron">{t('app.sangh.title2')}</span>
-        </h1>
-        <span className="ml-auto font-mono text-[13px] text-muted">{dateline}</span>
-      </div>
+    <section
+      aria-labelledby="sangh-h"
+      className="flex flex-col gap-6 px-4 pt-4 pb-28 sm:px-8 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:pt-3 lg:pb-12 min-[1280px]:grid-cols-[340px_minmax(0,1fr)]"
+    >
+      {/* The glowing banner: on top on a phone, the left panel on a desktop (like the neta rail). */}
+      <aside className="sangh-banner relative overflow-hidden rounded-[28px] bg-ink p-6 text-paper sm:p-9 lg:sticky lg:top-[84px] lg:flex lg:min-h-[calc(100dvh-100px)] lg:flex-col lg:rounded-[24px] lg:p-7">
+        <div aria-hidden="true" className="absolute -top-32 -right-24 size-[420px] rounded-full bg-[#E2611C]/25 blur-[110px]" />
+        <div aria-hidden="true" className="sangh-rays absolute -right-10 -bottom-24 size-[360px] opacity-[.14] lg:-right-32 lg:-bottom-20 lg:size-[440px] lg:opacity-[.2]" />
+        <div className="relative flex flex-col gap-4 lg:gap-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#E2611C]/50 bg-[#E2611C]/12 px-3 py-1 font-mono text-[12.5px] font-semibold tracking-[.08em] text-[#F5C49A] uppercase">
+              <span className="text-paper"><Dhwaj size={16} /></span>
+              {t('app.sangh.eyebrow')}
+            </span>
+            <span className="ml-auto font-mono text-[13px] text-dark-muted lg:ml-0 lg:w-full">{dateline}</span>
+          </div>
+          <h1 id="sangh-h" className="hd m-0 text-[clamp(38px,5.4vw,64px)] leading-[1] lg:text-[44px] min-[1280px]:text-[50px]">
+            {t('app.sangh.title1')} <span className="text-saffron">{t('app.sangh.title2')}</span>
+          </h1>
+          <p className="m-0 max-w-[680px] text-[17px] leading-relaxed text-dark-muted sm:text-[18.5px] lg:text-[16.5px]">{t('app.sangh.sub')}</p>
+        </div>
+      </aside>
 
+      <div className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="hd m-0 text-[26px] leading-none text-saffron-deep sm:text-[30px]">{t('app.sangh.head')}</h2>
         {!loading && !error && (
@@ -45,7 +60,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
       </div>
 
       {loading ? (
-        <ul aria-busy="true" className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 md:grid-cols-2 xl:grid-cols-3">
+        <ul aria-busy="true" className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 md:grid-cols-2">
           {Array.from({ length: 3 }, (_, i) => (
             <li key={i} className="app-shimmer flex h-[200px] flex-col gap-4 rounded-[22px] border border-line bg-card p-5">
               <span className="h-5 w-1/3 rounded-full bg-paper-2" />
@@ -63,7 +78,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
           <p className="m-0 max-w-[520px] text-[16.5px] leading-relaxed text-ink-2">{t('app.sangh.emptyBody')}</p>
         </div>
       ) : (
-        <ul className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 md:grid-cols-2">
           {stories.map((s, i) => (
             <li
               key={s.id}
@@ -93,6 +108,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
           ))}
         </ul>
       )}
+      </div>
     </section>
   )
 }
