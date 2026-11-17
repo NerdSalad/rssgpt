@@ -1,9 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { cx, Icons } from '../sb'
 
-// Where the Sarsanghchalak's speeches are taken from (backend: sangh pipeline).
-const SOURCES = ['rss', 'vsk', 'panchjanya', 'organiser']
-
 const Dhwaj = ({ size = 22 }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 32 32">
     <path d="M8 3v27" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
@@ -22,29 +19,12 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
 
   return (
     <section aria-labelledby="sangh-h" className="flex flex-col gap-6 px-4 pt-4 pb-28 sm:px-8 lg:pb-12">
-      {/* Banner */}
-      <div className="sangh-banner relative overflow-hidden rounded-[28px] bg-ink p-6 text-paper sm:p-9">
-        <div aria-hidden="true" className="absolute -top-32 -right-24 size-[420px] rounded-full bg-[#E2611C]/25 blur-[110px]" />
-        <div aria-hidden="true" className="sangh-rays absolute -right-10 -bottom-24 size-[360px] opacity-[.14]" />
-        <div className="relative flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#E2611C]/50 bg-[#E2611C]/12 px-3 py-1 font-mono text-[12.5px] font-semibold tracking-[.08em] text-[#F5C49A] uppercase">
-              <span className="text-paper"><Dhwaj size={16} /></span>
-              {t('app.sangh.eyebrow')}
-            </span>
-            <span className="ml-auto font-mono text-[13px] text-dark-muted">{dateline}</span>
-          </div>
-          <h1 id="sangh-h" className="hd m-0 text-[clamp(38px,5.4vw,64px)] leading-[1]">
-            {t('app.sangh.title1')} <span className="text-saffron">{t('app.sangh.title2')}</span>
-          </h1>
-          <p className="m-0 max-w-[680px] text-[17px] leading-relaxed text-dark-muted sm:text-[18.5px]">{t('app.sangh.sub')}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13.5px] text-dark-muted">{t('app.sangh.sourcesLabel')}</span>
-            {SOURCES.map((s) => (
-              <span key={s} className="rounded-full border border-dark-line px-3 py-1 text-[13.5px] font-semibold text-paper">{t(`app.sangh.sources.${s}`)}</span>
-            ))}
-          </div>
-        </div>
+      {/* Heading on the left, as on the neta feed. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
+        <h1 id="sangh-h" className="hd m-0 text-[30px] leading-none sm:text-[34px] min-[1280px]:text-[42px]">
+          {t('app.sangh.title1')} <span className="text-saffron">{t('app.sangh.title2')}</span>
+        </h1>
+        <span className="ml-auto font-mono text-[13px] text-muted">{dateline}</span>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
