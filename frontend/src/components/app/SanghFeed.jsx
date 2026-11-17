@@ -25,17 +25,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
       {/* The glowing banner: on top on a phone, the left panel on a desktop (like the neta rail). */}
       <aside className="sangh-banner relative overflow-hidden rounded-[28px] bg-ink p-6 text-paper sm:p-9 lg:sticky lg:top-[84px] lg:flex lg:min-h-[calc(100dvh-100px)] lg:flex-col lg:rounded-[24px] lg:p-7">
         <div aria-hidden="true" className="absolute -top-32 -right-24 size-[420px] rounded-full bg-[#E2611C]/25 blur-[110px]" />
-        <div aria-hidden="true" className="sangh-rays absolute -right-24 -bottom-28 size-[380px] opacity-[.2] lg:right-auto lg:bottom-[14%] lg:left-1/2 lg:size-[440px] lg:-translate-x-1/2 lg:translate-y-1/2 lg:opacity-[.24]" />
-        {/* Param Pujya Sarsanghchalak: rays behind, fading into the panel at the foot. */}
-        <img
-          src="/brand/sarsanghchalak.webp"
-          alt=""
-          aria-hidden="true"
-          width="640"
-          height="816"
-          className="pointer-events-none absolute right-[-12px] bottom-0 h-[92%] w-auto max-w-[44%] object-contain object-right-bottom drop-shadow-[0_0_28px_rgba(240,122,26,.35)] sm:max-w-[38%] lg:right-0 lg:left-0 lg:mx-auto lg:h-auto lg:max-h-[52%] lg:w-[92%] lg:max-w-none lg:object-bottom"
-          style={{ maskImage: 'linear-gradient(to bottom, #000 78%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, #000 78%, transparent)' }}
-        />
+        <div aria-hidden="true" className="sangh-rays absolute -right-10 -bottom-24 size-[360px] opacity-[.14] lg:-right-32 lg:-bottom-20 lg:size-[440px] lg:opacity-[.2]" />
         <div className="relative flex flex-col gap-4 lg:gap-5">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#E2611C]/50 bg-[#E2611C]/12 px-3 py-1 font-mono text-[12.5px] font-semibold tracking-[.08em] text-[#F5C49A] uppercase">
@@ -44,10 +34,10 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
             </span>
             <span className="ml-auto font-mono text-[13px] text-dark-muted lg:ml-0 lg:w-full">{dateline}</span>
           </div>
-          <h1 id="sangh-h" className="hd m-0 max-w-[60%] text-[clamp(34px,5.4vw,64px)] leading-[1] sm:max-w-[62%] lg:max-w-none lg:text-[44px] min-[1280px]:text-[50px]">
+          <h1 id="sangh-h" className="hd m-0 text-[clamp(38px,5.4vw,64px)] leading-[1] lg:text-[44px] min-[1280px]:text-[50px]">
             {t('app.sangh.title1')} <span className="text-saffron">{t('app.sangh.title2')}</span>
           </h1>
-          <p className="m-0 max-w-[58%] text-[15.5px] leading-relaxed text-dark-muted sm:max-w-[60%] sm:text-[18.5px] lg:max-w-none lg:text-[16.5px]">{t('app.sangh.sub')}</p>
+          <p className="m-0 max-w-[680px] text-[17px] leading-relaxed text-dark-muted sm:text-[18.5px] lg:text-[16.5px]">{t('app.sangh.sub')}</p>
         </div>
       </aside>
 
