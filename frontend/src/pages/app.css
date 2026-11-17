@@ -165,3 +165,15 @@
 @media (prefers-reduced-motion: reduce) {
   .sangh-rays, .sangh-flag svg path:last-child, .sangh-banner { animation: none; }
 }
+
+/* Sangh story cards: the archer silhouette, tinted saffron, faint. */
+.sangh-mark {
+  aspect-ratio: 360 / 518;
+  background: #C2501A;
+  mask: url('/brand/ram-archer.webp') no-repeat right bottom / contain;
+  -webkit-mask: url('/brand/ram-archer.webp') no-repeat right bottom / contain;
+  opacity: .11;
+  transition: opacity .3s ease;
+}
+.feed-card:hover .sangh-mark, .feed-card:focus-within .sangh-mark { opacity: .2; }
+@media (prefers-reduced-motion: reduce) { .sangh-mark { transition: none; } }

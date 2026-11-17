@@ -86,7 +86,9 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
               style={{ '--i': i, '--cat': '#E2611C', '--cat-deep': '#A23D0A' }}
             >
               <span aria-hidden="true" className="feed-bar h-1.5 shrink-0 bg-[linear-gradient(90deg,#E2611C,#F5A524)]" />
-              <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
+              {/* Prabhu Shri Ram, faint in the corner (as the party mark is on AmbedkarGPT's cards). */}
+              <span aria-hidden="true" className="sangh-mark pointer-events-none absolute right-3 bottom-0 h-[76%] max-h-[210px] w-auto" />
+              <div className="relative flex min-h-0 flex-1 flex-col gap-3 p-5">
                 <span className="flex items-center gap-2 text-[14px] text-muted">
                   <span className="rounded-full bg-saffron-tint px-2.5 py-0.5 text-[12.5px] font-semibold text-saffron-deep">{t('app.sangh.tag')}</span>
                   <span className="truncate">{s.source}</span>
