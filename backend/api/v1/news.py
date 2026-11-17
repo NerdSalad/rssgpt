@@ -56,23 +56,20 @@ def list_news(
 
 
 @router.get("/sangh", response_model=list[NewsResponse])
-def list_sangh_news(limit: int = Query(default=100, ge=1, le=300)) -> list[NewsResponse]:
+def list_sangh_news(limit: int = Query(default=500, ge=1, le=1000)) -> list[NewsResponse]:
     """
-    Stories made from the Sarsanghchalak's speeches, for a swayamsevak's feed.
+    Stories made from Sangh speeches, for a swayamsevak's feed.
 
     RSS-GPT's own store (rssgpt.sangh_news), written by its own pipeline, never
-    AmbedkarGPT's news database. The last RSSGPT_NEWS_DAYS days (default 3),
-    newest first. Declared before /{news_id} so "sangh" is not read as an id.
+    AmbedkarGPT's news database. All of it, archive included (no day window,
+    unlike the party feed), newest first. Declared before /{news_id} so "sangh"
+    is not read as an id.
     """
-    import os
-    from datetime import datetime, timedelta, timezone
-
     from backend.db.mongo import db
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=int(os.getenv("RSSGPT_NEWS_DAYS") or 3))
     docs = (
         db["sangh_news"]
-        .find({"hidden_from_ui": {"$ne": True}, "published_at": {"$gte": cutoff}}, {"research": 0})
+        .find({"hidden_from_ui": {"$ne": True}}, {"research": 0})
         .sort("published_at", -1)
         .limit(limit)
     )

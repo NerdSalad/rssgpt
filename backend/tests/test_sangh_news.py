@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 
-def test_sangh_feed_is_the_last_three_days_from_rssgpts_own_store(monkeypatch):
+def test_sangh_feed_is_all_of_rssgpts_own_store_newest_first(monkeypatch):
     import backend.db.mongo as mongo
     from backend.api.v1 import news as news_api
 
@@ -21,4 +21,4 @@ def test_sangh_feed_is_the_last_three_days_from_rssgpts_own_store(monkeypatch):
     app = FastAPI()
     app.include_router(news_api.router)
     rows = TestClient(app).get("/news/sangh").json()
-    assert [r["headline"] for r in rows] == ["Fresh speech"]
+    assert [r["headline"] for r in rows] == ["Fresh speech", "Old speech"]

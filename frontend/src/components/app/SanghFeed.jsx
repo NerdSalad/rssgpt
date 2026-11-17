@@ -12,8 +12,8 @@ const Dhwaj = ({ size = 22 }) => (
 )
 
 /**
- * /write for a swayamsevak: stories made from Dr Mohan Bhagwat's speeches in
- * the last three days, newest first. Each opens the writer like a party story.
+ * /write for a swayamsevak: stories made from Sangh speeches, all of them
+ * (no day window), newest first. Each opens the writer like a party story.
  */
 export default function SanghFeed({ stories, loading, error, onSelect, onSwitch }) {
   const { t, i18n } = useTranslation()

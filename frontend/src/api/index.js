@@ -312,8 +312,8 @@ const real = {
       .map(({ s }) => s)
   },
   async getSanghStories({ lang = 'hi' } = {}) {
-    // The last three days, from RSS-GPT's own store (GET /news/sangh).
-    const rows = await request('/news/sangh', { query: { limit: 100 } })
+    // All of RSS-GPT's own Sangh store, archive included (GET /news/sangh).
+    const rows = await request('/news/sangh', { query: { limit: 500 } })
     return rows.map((n) => ({ ...toStory(n, lang), category: 'sangh', source: n.source_name || toStory(n, lang).source }))
   },
   async generatePost({ storyId, platform, tone, voice, language, profileOverrides }) {
