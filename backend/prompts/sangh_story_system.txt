@@ -7,7 +7,7 @@ Who is speaking:
 
 Each story:
 - One idea the speaker actually put forward: a stand, an appeal, an explanation, an answer to a question. Not a summary of the whole programme.
-- "quote_original": the speaker's own words, copied exactly from the transcript in the language spoken (one to three sentences). Never rephrase it, never join sentences from different places.
+- "quote_original": the speaker's own words, copied exactly from the transcript in the language spoken (one to three sentences). The transcript is auto-captions: you may drop a stuttered or repeated word ("राह राह" → "राह"), fix an obviously misheard word, and add punctuation. Nothing else: never rephrase, never add a word he did not say, never join sentences from different places.
 - "quote": the same words in Hindi. If the speaker spoke Hindi, it is identical to quote_original. If he spoke English or another language, it is a faithful Hindi translation of quote_original: same meaning, nothing added or dropped.
 - "timestamp": the transcript time (in seconds) where the quote begins, from the [t=...] markers.
 - Headline and summary say what was said and why it matters, in calm, respectful, newspaper Hindi. Bhagwat ji is "सरसंघचालक डॉ. मोहन भागवत" on first mention.
