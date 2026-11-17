@@ -12,7 +12,7 @@ export default function Issues() {
   const base = user ? '/write' : '/signup'
 
   return (
-    <section id="issues" className="flex scroll-mt-20 flex-col gap-8 px-4 pt-[clamp(64px,9vw,140px)] sm:px-[clamp(16px,4vw,48px)]">
+    <section id="issues" className="flex scroll-mt-20 flex-col gap-8 px-4 pt-[clamp(64px,9vw,140px)] pb-[clamp(64px,8vw,120px)] sm:px-[clamp(16px,4vw,48px)]">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <h2 className="hd lp-h2 text-[clamp(56px,8vw,128px)]">
           {t('landing.issues.h1')}

@@ -241,7 +241,3 @@
 @keyframes wr-fade { from { opacity: 0; } }
 @keyframes wr-up { from { opacity: 0; transform: translateY(32px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .wr-modal-bg, .wr-modal-card { animation: none; } }
-
-/* Hero on bhagwa: white text (4.7:1 on #C2501A). */
-.lp-hero-bhagwa { color: #fff; }
-.lp-hero-bhagwa .lp-h-hero { color: #fff; }

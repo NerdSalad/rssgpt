@@ -3,7 +3,7 @@ export default {
   brand: 'RSS-GPT',
   greet: 'Jai Shree Ram',
   bmkj: 'Bharat Mata ki Jai',
-  values: 'Nation (Rashtra) · Common race (Jati) · Common culture or civilisation (Sanskriti)',
+  values: 'Nation · Common race · Common culture or civilisation',
   valuesCaps: 'RASHTRA · JATI · SANSKRITI',
   disclaimer: 'An independent platform. Not run by, or officially affiliated with, the RSS or the BJP.',
   rights: 'RSS-GPT. All rights reserved.',

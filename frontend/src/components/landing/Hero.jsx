@@ -31,7 +31,7 @@ export default function Hero() {
   return (
     <section
       id="top"
-      className="lp-hero-bhagwa relative flex flex-wrap items-center gap-[clamp(32px,4vw,64px)] bg-[#C2501A] px-4 pt-[clamp(32px,5vw,64px)] pb-14 sm:px-[clamp(16px,4vw,48px)] lg:min-h-[820px]"
+      className="relative flex flex-wrap items-center gap-[clamp(32px,4vw,64px)] px-4 pt-[clamp(32px,5vw,64px)] pb-14 sm:px-[clamp(16px,4vw,48px)] lg:min-h-[820px]"
     >
       {/* Phones: the flag and the Ram Mandir sit behind the text, as the
           portrait does on AmbedkarGPT, rather than as a panel a screen
@@ -42,33 +42,30 @@ export default function Hero() {
         <DhwajScene label="" className="h-full w-full" />
       </div>
       <div className="relative flex min-w-0 flex-[1.15_1_520px] flex-col gap-[26px]">
-        <span className="sb-fade-in inline-flex flex-col items-start gap-0.5 self-start rounded-[22px] border-[1.5px] border-white px-[18px] py-2 text-[15px] font-semibold sm:text-[16px]">
-          <span className="inline-flex items-center gap-2.5">
-            <span aria-hidden="true" className="size-2 rounded-full bg-white" />
-            <span className="font-serif font-bold">{t('common.greet')}</span>
-          </span>
+        <span className="sb-fade-in inline-flex flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-full border-[1.5px] border-ink px-[18px] py-1.5 text-[15px] font-semibold sm:text-[16px]">
+          <span aria-hidden="true" className="size-2 rounded-full bg-saffron" />
+          <span className="font-serif font-bold text-saffron-deep">{t('common.greet')}</span>
+          <span aria-hidden="true">·</span>
           <span>{t('common.values')}</span>
         </span>
 
         <LineReveal
           className="lp-h-hero m-0 text-[clamp(52px,8.4vw,136px)]"
           lines={[t('landing.hero.l1'), t('landing.hero.l2'), t('landing.hero.l3')]}
-          accentClassName="text-ink"
           step={100}
         />
 
-        <p className="sb-fade-in hd lp-hero-line m-0 text-[clamp(24px,2.4vw,34px)] text-white">{t('landing.hero.line')}</p>
-        <p className="sb-fade-in bd m-0 max-w-[600px] text-[18px] leading-[1.7] text-white sm:text-[20px]">{t('landing.hero.sub')}</p>
+        <p className="sb-fade-in hd lp-hero-line m-0 text-[clamp(24px,2.4vw,34px)] text-ink-2">{t('landing.hero.line')}</p>
+        <p className="sb-fade-in bd m-0 max-w-[600px] text-[18px] leading-[1.7] text-ink-2 sm:text-[20px]">{t('landing.hero.sub')}</p>
 
         <div className="sb-fade-in flex flex-wrap gap-3">
-          <RollButton to="/signup" variant="primary" size="lg">
+          <RollButton to="/signup" variant="accent" size="lg">
             {t('landing.hero.ctaStart')}
           </RollButton>
           <RollButton
             href="#how"
-            variant="ghost"
+            variant="secondary"
             size="lg"
-            className="border-white text-white hover:bg-white/10"
             onClick={(e) => {
               e.preventDefault()
               scrollTo('#how')
@@ -78,10 +75,10 @@ export default function Hero() {
           </RollButton>
         </div>
 
-        <ul className="sb-fade-in m-0 flex list-none flex-wrap items-center gap-x-[22px] gap-y-2.5 p-0 pt-1.5 text-[16px] text-white">
+        <ul className="sb-fade-in m-0 flex list-none flex-wrap items-center gap-x-[22px] gap-y-2.5 p-0 pt-1.5 text-[16px] text-ink-2">
           {['check1', 'check2', 'check3'].map((k) => (
             <li key={k} className="inline-flex items-center gap-2">
-              <Icons.Check size={18} className="text-white" strokeWidth={2.6} />
+              <Icons.Check size={18} className="text-saffron-deep" strokeWidth={2.6} />
               {t(`landing.hero.${k}`)}
             </li>
           ))}
