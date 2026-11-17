@@ -69,7 +69,7 @@ def list_sangh_news(limit: int = Query(default=500, ge=1, le=1000)) -> list[News
 
     docs = (
         db["sangh_news"]
-        .find({"hidden_from_ui": {"$ne": True}}, {"research": 0})
+        .find({"hidden_from_ui": {"$ne": True}}, {"research": 0, "context": 0})
         .sort("published_at", -1)
         .limit(limit)
     )

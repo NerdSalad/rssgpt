@@ -268,6 +268,14 @@ class PostsService:
         platform: str | None = None,
         voice: str | None = None,
     ) -> PostGenerateResponse:
+        # A Sangh story (the swayamsevak feed) has its own, non-political
+        # writer: no party corpus, no party prompts, no leader voices.
+        sangh_doc = self._sangh_doc(news_id)
+        if sangh_doc is not None:
+            return self._generate_sangh_post(
+                user_id=user_id, news_doc=sangh_doc, tone=tone, temperature=temperature,
+                language=language, platform=platform,
+            )
         self._validate_references(user_id, news_id)
         language = (language or DEFAULT_LANGUAGE).strip().lower()
 
@@ -569,6 +577,8 @@ class PostsService:
             )
 
         meta = source_doc.get("generation_meta") or {}
+        if meta.get("sangh"):
+            return self._refine_sangh_post(source_doc, current_user_id, payload)
         retrieval_snapshot = meta.get("retrieval_snapshot") or {}
         snapshot_id = str(retrieval_snapshot.get("snapshot_id") or "").strip()
         chunks = retrieval_snapshot.get("chunks") or []
@@ -871,8 +881,164 @@ class PostsService:
         self._ensure_object_id(news_id, "news_id")
         if not db["users"].find_one({"_id": ObjectId(user_id)}):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
-        if not self.news_repo.get_by_id(news_id):
+        if not self.news_repo.get_by_id(news_id) and self._sangh_doc(news_id) is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="News not found.")
+
+    @staticmethod
+    def _sangh_doc(news_id: str) -> dict | None:
+        """The Sangh story with this id (rssgpt.sangh_news), or None."""
+        if not ObjectId.is_valid(str(news_id or "")):
+            return None
+        return db["sangh_news"].find_one({"_id": ObjectId(news_id), "hidden_from_ui": {"$ne": True}})
+
+    def _sangh_profile(self, user_id: str, *, tone: str | None, platform: str | None, language: str) -> dict[str, Any]:
+        """What the Sangh writer is told about the post: platform, tone, length.
+        Nothing about a party or a party position."""
+        from backend.rssgpt import DEFAULT_PROFILE
+
+        user_doc = db["users"].find_one({"_id": ObjectId(user_id)}) or {}
+        place = ", ".join(p for p in (user_doc.get("area"), user_doc.get("city"), user_doc.get("state")) if p)
+        return {
+            "user_role": "Swayamsevak",
+            "tone": TONES.get((tone or "").strip().lower(), (tone or "").strip()) or "Warm, proud and calm",
+            "target_audience": "Swayamsevaks, their families and society at large, many reading in Hindi first",
+            "target_platform": PLATFORMS.get((platform or "").strip().lower(), (platform or "").strip()) or DEFAULT_PROFILE["target_platform"],
+            "content_length": DEFAULT_PROFILE["content_length"],
+            "formality_level": DEFAULT_PROFILE["formality_level"],
+            "hashtags": DEFAULT_PROFILE["hashtags"],
+            "regional_context": place or "National (India)",
+            "language": "English" if language == "en" else "Hindi",
+        }
+
+    def _write_sangh(self, news_doc: dict, profile: dict[str, Any], *, language: str, temperature: float | None,
+                     refinement_note: str | None = None, previous_post: str | None = None) -> str:
+        from backend.pipeline.sangh_post import generate_sangh_post
+
+        if not settings.deepseek_api_key:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="DEEPSEEK_API_KEY is not set for post generation.")
+        client = OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
+        try:
+            text = generate_sangh_post(
+                client=client,
+                model=self._current_generation_model(),
+                prompts_dir=Path(__file__).resolve().parent.parent / "prompts",
+                story=news_doc,
+                profile=profile,
+                language=language,
+                temperature=temperature if temperature is not None else 0.7,
+                refinement_note=refinement_note,
+                previous_post=previous_post,
+            )
+        except OpenAIRateLimitError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Post generation is temporarily unavailable due to high demand. Please try again shortly.",
+            ) from exc
+        except Exception as exc:  # noqa: BLE001
+            import logging as _logging
+
+            _logging.getLogger(__name__).error("Sangh post generation failed: %s", exc, exc_info=True)
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Post generation failed. Please try again.") from exc
+        if not text:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Post generation failed. Please try again.")
+        return self._fit_platform(text, profile.get("target_platform"))
+
+    def _sangh_meta(self, profile: dict[str, Any], news_doc: dict, parent_post_id: str | None) -> dict[str, Any]:
+        return {
+            "pipeline_version": "sangh_post_v1",
+            "sangh": True,
+            "model": self._current_generation_model(),
+            "prompt_version": "sangh_post_system.txt",
+            "profile_used": profile,
+            "story_speaker": news_doc.get("speaker"),
+            "parent_post_id": parent_post_id,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+    def _generate_sangh_post(
+        self, *, user_id: str, news_doc: dict, tone: str | None, temperature: float | None,
+        language: str | None, platform: str | None,
+    ) -> PostGenerateResponse:
+        self._ensure_object_id(user_id, "user_id")
+        if not db["users"].find_one({"_id": ObjectId(user_id)}):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+        news_id = str(news_doc["_id"])
+        language = (language or DEFAULT_LANGUAGE).strip().lower()
+        profile = self._sangh_profile(user_id, tone=tone, platform=platform, language=language)
+        fingerprint, fingerprint_input = build_fingerprint(
+            news_id=news_id, user_id=user_id, profile=profile,
+            party_position_id="", party_answers={}, position_answers={},
+        )
+        created_day = today_day_key()
+        self._check_guest_limit(user_id)
+        unrestricted = self._is_test_account(user_id)
+        if not unrestricted:
+            self._refuse_duplicate_generation(
+                user_id=user_id, news_id=news_id, created_day=created_day, fingerprint=fingerprint
+            )
+        post_text = self._write_sangh(news_doc, profile, language=language, temperature=temperature)
+        meta = self._sangh_meta(profile, news_doc, None)
+        meta["fingerprint"] = fingerprint
+        meta["fingerprint_input"] = fingerprint_input
+        try:
+            doc = self.repo.create(
+                {
+                    "user_id": user_id,
+                    "news_id": news_id,
+                    "content": post_text,
+                    "hashtags": [],
+                    "status": "draft",
+                    "generation_meta": meta,
+                    "origin": ("unlimited" if settings.unlimited_posts else "test") if unrestricted else "generate",
+                    "created_day": created_day,
+                    "fingerprint": fingerprint,
+                }
+            )
+        except DuplicateKeyError:
+            raise self._duplicate_day_error(created_day)
+        return PostGenerateResponse(
+            post=self._to_response(doc), references=[], retrieval_snapshot_id=f"sangh_{uuid4().hex}", retrieval_reused=False
+        )
+
+    def _refine_sangh_post(self, source_doc: dict, current_user_id: str, payload: PostRegenerateRequest) -> PostGenerateResponse:
+        news_doc = self._sangh_doc(str(source_doc["news_id"]))
+        if news_doc is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="News not found.")
+        meta = source_doc.get("generation_meta") or {}
+        profile = dict(meta.get("profile_used") or {}) or self._sangh_profile(
+            current_user_id, tone=None, platform=None, language=DEFAULT_LANGUAGE
+        )
+        language = (payload.language or ("en" if profile.get("language") == "English" else DEFAULT_LANGUAGE)).strip().lower()
+        profile["language"] = "English" if language == "en" else "Hindi"
+        post_text = self._write_sangh(
+            news_doc, profile, language=language, temperature=payload.temperature,
+            refinement_note=payload.refinement_note, previous_post=source_doc.get("content") or "",
+        )
+        new_meta = self._sangh_meta(profile, news_doc, str(source_doc["_id"]))
+        new_meta["regenerated_from_post_id"] = str(source_doc["_id"])
+        new_meta["refinement_note"] = payload.refinement_note
+        stored_input = meta.get("fingerprint_input") or {}
+        fingerprint, fingerprint_input = build_fingerprint(
+            news_id=str(news_doc["_id"]), user_id=current_user_id, profile=profile,
+            party_position_id=stored_input.get("party_position") or "",
+            party_answers=stored_input.get("party_answers") or {},
+            position_answers=stored_input.get("position_answers") or {},
+            refinement_note=payload.refinement_note,
+        )
+        new_meta["fingerprint"] = fingerprint
+        new_meta["fingerprint_input"] = fingerprint_input
+        doc = self.repo.refine_in_place(
+            str(source_doc["_id"]),
+            content=post_text,
+            fingerprint=fingerprint,
+            generation_meta=new_meta,
+            allow_repeat=self._is_test_account(current_user_id),
+        )
+        if not doc:
+            raise self._already_refined_error()
+        return PostGenerateResponse(
+            post=self._to_response(doc), references=[], retrieval_snapshot_id=f"sangh_{uuid4().hex}", retrieval_reused=True
+        )
 
     def _ensure_object_id(self, value: str, field_name: str) -> None:
         if not ObjectId.is_valid(value):

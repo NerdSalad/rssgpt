@@ -186,7 +186,10 @@ export default function Write() {
     }
   }, [audience, uiLang, t])
 
-  const selected = stories.find((s) => s.id === selectedId) || sangh.stories.find((s) => s.id === selectedId) || null
+  const sanghStory = sangh.stories.find((s) => s.id === selectedId) || null
+  const selected = stories.find((s) => s.id === selectedId) || sanghStory
+  // A Sangh story is written as a swayamsevak: no party role or party questions.
+  const isSangh = Boolean(sanghStory) || (audience === 'sangh' && !stories.some((s) => s.id === selectedId))
 
   // The picked story's full context (summary, kind, source video), fetched on
   // pick and kept, so going back to a story doesn't load it again.
@@ -286,7 +289,7 @@ export default function Write() {
   // answers): each press is a new post. Earlier drafts stay in My posts.
   const writeOrRefine = generate
 
-  const myRole = roleLabel(user?.role, uiLang, user?.morchaPost)
+  const myRole = isSangh ? t('app.audience.sangh') : roleLabel(user?.role, uiLang, user?.morchaPost)
   const summary = useMemo(
     () => [
       t(`app.write.tones.${TONES.includes(tone) ? tone : 'inspiring'}`),
@@ -300,7 +303,7 @@ export default function Write() {
   const previewMeta = [t(`common.platforms.${platform}`), summary[0], shownLang === 'hi' ? 'हिंदी' : 'English'].join(' · ')
   const dateline = new Intl.DateTimeFormat(uiLang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())
 
-  const roleVoice = <RoleVoice user={user} prefs={prefs} overrides={overrides} onChange={setOverrides} />
+  const roleVoice = isSangh ? null : <RoleVoice user={user} prefs={prefs} overrides={overrides} onChange={setOverrides} />
 
   const options = (
     <VoiceOptions

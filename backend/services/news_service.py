@@ -84,6 +84,16 @@ class NewsService:
     def get(self, news_id: str) -> NewsResponse:
         doc = self.repo.get_by_id(news_id)
         if not doc:
+            # A Sangh story (RSS-GPT's own store), opened from the swayamsevak feed.
+            from bson import ObjectId
+
+            from backend.db.mongo import db
+
+            if ObjectId.is_valid(str(news_id)):
+                doc = db["sangh_news"].find_one(
+                    {"_id": ObjectId(news_id), "hidden_from_ui": {"$ne": True}}, {"research": 0, "context": 0}
+                )
+        if not doc:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="News not found.")
         return self._to_response(doc)
 

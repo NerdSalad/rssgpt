@@ -178,7 +178,13 @@ def check(story: dict, blocks) -> str | None:
     return None
 
 
-def to_doc(rec: dict, story: dict, idx: int, published: datetime, model: str) -> dict:
+def context_around(blocks: list[tuple[float, str]], ts: float) -> str:
+    """The speech from about 2.5 minutes before the quote to 3.5 after: what the
+    post writer is grounded in (Lambda has no transcripts)."""
+    return " ".join(txt for t, txt in blocks if ts - 150 <= t <= ts + 210)[:6000]
+
+
+def to_doc(rec: dict, story: dict, idx: int, published: datetime, model: str, blocks: list[tuple[float, str]]) -> dict:
     now = datetime.now(timezone.utc)
     ts = int(float(story.get("timestamp") or 0))
     speaker = SPEAKER_ALIASES.get(story["speaker"].strip(), story["speaker"].strip())
@@ -205,6 +211,7 @@ def to_doc(rec: dict, story: dict, idx: int, published: datetime, model: str) ->
         "quote": story["quote"].strip(),
         "quote_original": story["quote_original"].strip(),
         "timestamp": ts,
+        "context": context_around(blocks, ts),
         "kind": kind,
         "video_id": rec["id"],
         "video_title": rec["title"],
@@ -278,7 +285,7 @@ def main() -> None:
             if not why and len(kept) >= n_total:
                 why = "over the story limit"
             (dropped if why else kept).append((s, why))
-        docs = [to_doc(rec, s, i, published, model) for i, (s, _) in enumerate(kept, 1)]
+        docs = [to_doc(rec, s, i, published, model, blocks) for i, (s, _) in enumerate(kept, 1)]
         kept_all += len(docs)
         dropped_all += len(dropped)
         print(f"{rec['id']} {published:%Y-%m-%d} {words}w: {len(docs)} kept, {len(dropped)} dropped"
@@ -287,7 +294,7 @@ def main() -> None:
             coll.delete_many({"video_id": rec["id"]})
             if docs:
                 coll.insert_many(docs)
-        preview.append({"video": rec["id"], "title": rec["title"], "kept": [{k: v for k, v in d.items() if k not in ("created_at", "updated_at")} for d in docs],
+        preview.append({"video": rec["id"], "title": rec["title"], "kept": [{k: v for k, v in d.items() if k not in ("created_at", "updated_at", "context")} for d in docs],
                         "dropped": [{"why": why, **s} for s, why in dropped]})
 
     out = Path(__file__).resolve().parent.parent / "outputs" / "sangh_news_preview.json"

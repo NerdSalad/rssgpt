@@ -1,0 +1,142 @@
+"""
+A swayamsevak's post on one Sangh story (rssgpt.sangh_news).
+
+Separate from the party writer on purpose: no party corpus, no party prompts, no
+leader voices. The model gets the story, the speaker's quote and the stretch of
+the speech around it (the story's stored "context"), and
+prompts/sangh_post_system.txt.
+
+The feed is not political. National questions may be discussed; parties,
+elections and politicians may not. The prompt says so and POLITICAL checks it:
+a draft that names one is asked again once, then refused.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from pathlib import Path
+from typing import Any, Optional
+
+from openai import OpenAI
+
+from backend.pipeline.generator import (
+    _LANGUAGE_INSTRUCTIONS,
+    _danda_normalise,
+    _platform_char_limit,
+    _strip_ai_tells,
+    _strip_special_tokens,
+)
+
+_log = logging.getLogger(__name__)
+
+PROMPT_NAME = "sangh_post_system.txt"
+
+# Parties, elections and politicians. Government, policy and national questions
+# are allowed ("thoda bahut"); these are not.
+POLITICAL = re.compile(
+    r"भाजपा|बीजेपी|भारतीय जनता पार्टी|कांग्रेस|काँग्रेस|समाजवादी पार्टी|बहुजन समाज पार्टी|बसपा|आम आदमी पार्टी|"
+    r"तृणमूल|राजनीतिक दल|राजनैतिक दल|पार्टी|विपक्ष|चुनाव|मतदान|मतदाता|वोट|"
+    r"मोदी|राहुल गांधी|सोनिया|अमित शाह|केजरीवाल|ममता|अखिलेश|मायावती|नीतीश|योगी आदित्यनाथ|"
+    r"\bBJP\b|\bCongress\b|\bAAP\b|\bTMC\b|\bINC\b|election|\bvote|\bparty\b|opposition|Modi|Rahul Gandhi",
+    re.IGNORECASE,
+)
+
+FORMAT_RULES = (
+    "OUTPUT FORMAT: plain text, no labels. First line: a short headline. Blank line. "
+    "The post body. Blank line. One line of Hindi hashtags (none for Reddit). "
+    "No markdown, no quotation of these instructions."
+)
+
+
+def political_words(text: str) -> list[str]:
+    return sorted({m.group(0) for m in POLITICAL.finditer(text or "")})
+
+
+def _system_prompt(prompts_dir: Path, profile: dict[str, Any], language: str, refinement_note: Optional[str]) -> str:
+    system = (prompts_dir / PROMPT_NAME).read_text(encoding="utf-8").strip()
+    system = f"{system}\n\n{FORMAT_RULES}"
+    platform = str(profile.get("target_platform") or "")
+    if platform.strip().lower() == "reddit":
+        system = (
+            "PLATFORM FORMAT - Reddit: the first line is the post's title, under 300 characters. "
+            "Then two to four short paragraphs. No hashtags anywhere.\n\n---\n\n" + system
+        )
+    limit = _platform_char_limit(profile)
+    if limit:
+        system = (
+            f"CRITICAL LENGTH LIMIT - the post goes to {platform}, which accepts at most {limit} "
+            f"characters in total, hashtags included. Stay under {limit}. Never end mid-sentence.\n\n---\n\n" + system
+        )
+    lang = _LANGUAGE_INSTRUCTIONS.get(language or "hi", "")
+    if lang:
+        system = f"CRITICAL LANGUAGE OVERRIDE:\n{lang}\n\n---\n\n{system}"
+    if refinement_note and refinement_note.strip():
+        system += f"\n\n---\n\nREFINEMENT INSTRUCTION: The user wants this change: {refinement_note.strip()}"
+    return system
+
+
+def story_payload(doc: dict[str, Any]) -> dict[str, Any]:
+    published = doc.get("published_at")
+    return {
+        "headline": doc.get("headline") or "",
+        "subheadline": doc.get("description") or "",
+        "summary": doc.get("summary") or "",
+        "speaker": doc.get("speaker") or "",
+        "speaker_role": doc.get("speaker_role") or "",
+        "quote": doc.get("quote") or "",
+        "kind": doc.get("kind") or "",
+        "programme": doc.get("video_title") or "",
+        "date": published.date().isoformat() if hasattr(published, "date") else "",
+    }
+
+
+def generate_sangh_post(
+    *,
+    client: OpenAI,
+    model: str,
+    prompts_dir: Path,
+    story: dict[str, Any],
+    profile: dict[str, Any],
+    language: str = "hi",
+    temperature: float = 0.7,
+    refinement_note: Optional[str] = None,
+    previous_post: Optional[str] = None,
+) -> str:
+    """The post text, or "" if every draft named a party, an election or a politician."""
+    system = _system_prompt(prompts_dir, profile, language, refinement_note)
+    payload: dict[str, Any] = {
+        "settings": profile,
+        "story": story_payload(story),
+        # What was said around the quote, for grounding. Facts come only from here and the story.
+        "speech_excerpt": str(story.get("context") or "")[:6000],
+    }
+    if previous_post:
+        payload["previous_post"] = previous_post
+    messages = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": json.dumps(payload, ensure_ascii=False, default=str)},
+    ]
+    for attempt in range(2):
+        resp = client.chat.completions.create(
+            model=model, messages=messages, temperature=temperature, max_tokens=2000
+        )
+        text = _strip_ai_tells(_strip_special_tokens(resp.choices[0].message.content or "")).strip()
+        if language.startswith("hi"):
+            text = _danda_normalise(text)
+        hits = political_words(text)
+        if text and not hits:
+            return text
+        _log.warning("sangh post attempt %d named %s; asking again", attempt + 1, hits)
+        messages += [
+            {"role": "assistant", "content": text},
+            {
+                "role": "user",
+                "content": (
+                    f"This draft uses {', '.join(hits) or 'nothing usable'}. Rewrite it without any party, "
+                    "election, vote, opposition or politician, in name, hint or hashtag. Keep the rest."
+                ),
+            },
+        ]
+    return ""
