@@ -1,4 +1,4 @@
 // Brand lines (logo kit, design/LOGO-IMPLEMENTATION.md).
 export default {
-  tagline: 'नया सवेरा · आपकी आवाज़',
+  tagline: 'अखंड भारत · आपकी आवाज़',
 }

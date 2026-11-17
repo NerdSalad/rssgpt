@@ -4,7 +4,7 @@ import { Icons, LangToggle, LineReveal, Marquee, RollButton, Wordmark } from '..
 import ContactForm from './ContactForm.jsx'
 import SiteFooter from './SiteFooter.jsx'
 
-const MQ = 'JAI SHREE RAM ✦ जय श्री राम ✦ CHARACTER ✦ CULTURE ✦ NATION ✦ भारत माता की जय ✦'
+const MQ = 'JAI SHREE RAM ✦ जय श्री राम ✦ RASHTRA ✦ JATI ✦ SANSKRITI ✦ भारत माता की जय ✦'
 
 /**
  * Public page with a message and a form (Contact, Join, Donate). `area` is the

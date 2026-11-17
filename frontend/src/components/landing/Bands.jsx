@@ -26,7 +26,7 @@ function Band({ items, label, reverse, duration, className, trackClassName, gap 
 }
 
 // Band 1 is deliberately mixed-language in both modes (§7).
-const BAND_1 = ['Jai Shree Ram', '✦', 'जय श्री राम', '✦', 'Character', '✦', 'Culture', '✦', 'Nation', '✦', 'भारत माता की जय', '✦']
+const BAND_1 = ['Jai Shree Ram', '✦', 'जय श्री राम', '✦', 'Rashtra', '✦', 'Jati', '✦', 'Sanskriti', '✦', 'भारत माता की जय', '✦']
 
 export default function Bands() {
   const { t } = useTranslation()

@@ -9,8 +9,8 @@ import { useLandingScroll } from './scroll'
 const CLOSE_MS = 250
 
 const OPTIONS = [
-  { code: 'hi', name: 'हिंदी', sample: 'राष्ट्र की बात, आपकी आवाज़ में।', recommended: true },
-  { code: 'en', name: 'English', sample: "The nation's cause, in your voice." },
+  { code: 'hi', name: 'हिंदी', sample: 'संगठित हों, हिंदुत्व सशक्त करें, भारत की रक्षा करें।', recommended: true },
+  { code: 'en', name: 'English', sample: 'Unite and strengthen Hindutva to defend Bharat.' },
 ]
 
 /**

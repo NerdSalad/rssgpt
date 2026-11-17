@@ -191,7 +191,7 @@ function Tick() {
   )
 }
 
-const BAND = 'JAI SHREE RAM ✦ जय श्री राम ✦ CHARACTER ✦ CULTURE ✦ NATION ✦ भारत माता की जय ✦'
+const BAND = 'JAI SHREE RAM ✦ जय श्री राम ✦ RASHTRA ✦ JATI ✦ SANSKRITI ✦ भारत माता की जय ✦'
 
 function Curtain({ variant, role, runId, done, out }) {
   const { t } = useTranslation()

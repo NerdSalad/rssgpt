@@ -4,7 +4,7 @@ export default {
   signup: 'स्वागत है!',
   google: 'फिर से स्वागत!',
   page: 'एक पल…',
-  landing: 'नया सवेरा',
+  landing: 'अखंड भारत',
   ready: 'चलिए, शुरू करें',
   s: {
     created: 'खाता बन गया',

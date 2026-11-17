@@ -1,6 +1,6 @@
 // Log in and the 4-step sign-up wizard.
 export default {
-  marqSr: 'Jai Shree Ram. Character. Culture. Nation. Bharat Mata ki Jai.',
+  marqSr: 'Jai Shree Ram. Rashtra. Jati. Sanskriti. Bharat Mata ki Jai.',
   steer: {
     noAccount: 'No account with this number or email yet.',
     createInstead: 'Create an account',
@@ -25,7 +25,7 @@ export default {
 
   login: {
     eyebrow: 'Jai Shree Ram · For every karyakarta',
-    panel: ["The nation's cause,", 'in your voice.', 'Every day.'],
+    panel: ['Unite and strengthen', 'Hindutva to', 'defend Bharat.'],
     panelSub: "Pick the day's big story, pick your tone, and get a proud post for WhatsApp, Facebook, Reddit or X. In Hindi or English.",
     card1Name: '[Sample] Your name',
     card1Text: '[Sample] Tonight Ayodhya glows with countless diyas. Every lamp is a prayer for Bharat. Jai Shree Ram.',

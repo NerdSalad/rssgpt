@@ -4,7 +4,7 @@ export default {
   signup: 'Welcome!',
   google: 'Welcome back!',
   page: 'One moment…',
-  landing: 'A new dawn',
+  landing: 'Akhand Bharat',
   ready: "Let's begin",
   s: {
     created: 'Account created',

@@ -7,7 +7,7 @@ import {
   PillGroup, PostCard, ProgressSegments, Reveal, RollButton, ScrollFill, Select, StepRail, TextInput, Wordmark,
 } from '../components/sb'
 
-const MQ = 'JAI SHREE RAM ✦ जय श्री राम ✦ CHARACTER ✦ CULTURE ✦ NATION ✦ भारत माता की जय ✦'
+const MQ = 'JAI SHREE RAM ✦ जय श्री राम ✦ RASHTRA ✦ JATI ✦ SANSKRITI ✦ भारत माता की जय ✦'
 
 function Section({ title, children, dark }) {
   return (
@@ -37,7 +37,7 @@ export default function SbKit() {
       </header>
 
       <Section title="LineReveal">
-        <LineReveal className="m-0 text-[clamp(56px,8vw,112px)]" lines={lang === 'hi' ? ['राष्ट्र की बात,', 'आपकी आवाज़', 'में।'] : ["The nation's cause,", 'in your', 'voice.']} />
+        <LineReveal className="m-0 text-[clamp(56px,8vw,112px)]" lines={lang === 'hi' ? ['संगठित हों,', 'हिंदुत्व सशक्त करें,', 'भारत की रक्षा करें।'] : ['Unite and strengthen', 'Hindutva to', 'defend Bharat.']} />
       </Section>
 
       <Section title="RollButton">

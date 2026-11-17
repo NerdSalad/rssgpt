@@ -38,7 +38,6 @@ export default function Closing() {
           <Disclaimer dark className="max-w-[460px]" />
           <nav aria-label={t('landing.nav.footer')} className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
             <AnchorLink id="how" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.how')}</AnchorLink>
-            <AnchorLink id="try" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.try')}</AnchorLink>
             <AnchorLink id="faq" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.faq')}</AnchorLink>
             <Link to="/contact" className="sb-ul py-2.5 text-dark-text">{t('landing.footer.contact')}</Link>
             {/* TODO(placeholder): Privacy and Terms URLs. */}

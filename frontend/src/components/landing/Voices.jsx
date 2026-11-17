@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LEADER_GROUPS } from '../../data/leaders'
-import { LeaderCard, prefersReducedMotion } from '../sb'
+import { LeaderCard, RollButton, prefersReducedMotion } from '../sb'
 import useMediaQuery from './useMediaQuery'
 
 const COPIES = 4
@@ -149,6 +149,12 @@ export default function Voices() {
           <LeaderCarousel group={g} lang={lang} cardWidth={small ? 200 : 248} />
         </div>
       ))}
+
+      <div className="flex justify-center px-4 pt-2 sm:px-[clamp(16px,4vw,48px)]">
+        <RollButton to="/signup" variant="accent" size="lg">
+          {t('landing.voices.cta')}
+        </RollButton>
+      </div>
     </section>
   )
 }

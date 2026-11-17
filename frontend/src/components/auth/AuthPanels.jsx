@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { LineReveal, Marquee, ProgressSegments, StepRail, Wordmark } from '../sb'
 
-const MQ = 'JAI SHREE RAM ✦ जय श्री राम ✦ CHARACTER ✦ CULTURE ✦ NATION ✦ भारत माता की जय ✦'
+const MQ = 'JAI SHREE RAM ✦ जय श्री राम ✦ RASHTRA ✦ JATI ✦ SANSKRITI ✦ भारत माता की जय ✦'
 
 function Strip({ small = false }) {
   return (
