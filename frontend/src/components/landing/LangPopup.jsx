@@ -5,6 +5,7 @@ import { track } from '../../analytics'
 import { rememberLang } from '../../i18n'
 import { cx, Icons, Wordmark } from '../sb'
 import { useLandingScroll } from './scroll'
+import useMediaQuery from './useMediaQuery'
 
 const CLOSE_MS = 250
 
@@ -29,6 +30,7 @@ export default function LangPopup({ open, onDone }) {
   const { i18n } = useTranslation()
   const { pause, resume } = useLandingScroll()
   const [closing, setClosing] = useState(false)
+  const narrow = useMediaQuery('(max-width: 479px)')
   const [pending, setPending] = useState(() => (i18n.language === 'en' ? 'en' : 'hi'))
   const dialogRef = useRef(null)
   const cardRefs = useRef([])
@@ -112,11 +114,9 @@ export default function LangPopup({ open, onDone }) {
         onKeyDown={onKeyDown}
         className="sb-lp-card w-full max-w-[640px] overflow-auto rounded-[32px] bg-paper text-ink shadow-[0_40px_90px_rgba(0,0,0,.4)] max-sm:max-h-[calc(100dvh-32px)]"
       >
-        <div className="flex items-center justify-between gap-4 bg-saffron px-7 py-5">
-          <div className="flex flex-col gap-1">
-            <span lang="hi" className="font-serif text-[26px] leading-[1.4] font-extrabold">जय श्री राम</span>
-            <Wordmark size={24} tone="saffron" />
-          </div>
+        <div className="flex items-center gap-2.5 bg-saffron px-5 py-5 sm:gap-5 sm:px-7">
+          <Wordmark size={narrow ? 25 : 34} tone="saffron" />
+          <span lang="hi" className="ml-auto font-serif text-[20px] leading-[1.3] font-extrabold whitespace-nowrap min-[480px]:text-[34px]">जय श्री राम</span>
           <button
             type="button"
             onClick={dismiss}
