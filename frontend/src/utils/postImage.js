@@ -34,6 +34,8 @@ const TOP = 52;
 const FOOT_H = 150;
 const FOOT_Y = SIZE - FOOT_H;
 const COPY_BOTTOM = SIZE - 170;
+// How far the main leaders stand above the footer; their foot fades out.
+const LIFT = 70;
 
 const KHAND = '"PC Khand", "Noto Sans Devanagari Variable", sans-serif';
 const HIND = '"PC Hind", "Noto Sans Devanagari Variable", sans-serif';
@@ -330,7 +332,8 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
       const s = Math.min(660 / leader.height, 430 / leader.width);
       const w = leader.width * s;
       const h = leader.height * s;
-      ctx.drawImage(leader, ax + (460 - w) / 2, FOOT_Y - h, w, h);
+      // Raised off the footer (LIFT), its foot fading into the arch.
+      ctx.drawImage(fadedFoot(leader, w, h, 130), ax + (460 - w) / 2, FOOT_Y - h - LIFT, w, h);
     } else if (symbol) {
       ctx.globalAlpha = 0.25;
       ctx.drawImage(symbol, ax + 60, ay + 260, 340, 340);
@@ -348,7 +351,7 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
       const s = Math.min(860 / leader.height, 470 / leader.width);
       photo = { w: leader.width * s, h: leader.height * s };
       photo.x = SIZE + 6 - photo.w;
-      photo.y = FOOT_Y - photo.h;
+      photo.y = FOOT_Y - photo.h - LIFT;
     }
     // The halo sits behind the head, near the top of the photo.
     const hx = photo ? photo.x + photo.w / 2 : SIZE - 70 - 235;
@@ -363,7 +366,7 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     if (photo) {
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 30;
-      ctx.drawImage(photo.faded ? fadedFoot(leader, photo.w, photo.h) : leader, photo.x, photo.y, photo.w, photo.h);
+      ctx.drawImage(fadedFoot(leader, photo.w, photo.h, photo.faded ? 160 : 130), photo.x, photo.y, photo.w, photo.h);
       ctx.restore();
     } else if (symbol) {
       ctx.globalAlpha = 0.22;
