@@ -65,11 +65,13 @@ export default function Header() {
     <>
       <header
         className={cx(
-          'lp-header sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-[clamp(16px,4vw,48px)] lg:py-[18px]',
+          'lp-header sticky top-0 z-30 flex items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] border-b border-line px-4 py-3 sm:px-[clamp(16px,4vw,48px)] lg:py-[18px]',
           hidden && !open && 'is-hidden',
         )}
       >
-        <Wordmark size={32} to="/" />
+        <span className="flex justify-self-start">
+          <Wordmark size={32} to="/" />
+        </span>
 
         <nav aria-label={t('landing.nav.main')} className="hidden items-center gap-7 text-[16px] font-medium lg:flex">
           {NAV.map((n) => (
@@ -79,17 +81,17 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 justify-self-end">
           {/* The RSS-GPT number: full on wide screens, the WhatsApp mark on smaller ones. */}
           <a
             href={CONTACT_PHONE_WA}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${t('landing.nav.whatsapp')}: ${CONTACT_PHONE_DISPLAY}`}
-            className="inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] border-ink px-3 text-[15px] font-semibold whitespace-nowrap no-underline hover:bg-paper-2 xl:px-4"
+            className="inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] border-ink px-3 text-[15px] font-semibold whitespace-nowrap no-underline hover:bg-paper-2 min-[1600px]:px-4"
           >
             <PlatformLogo platform="whatsapp" size={18} className="text-[#1FA855]" />
-            <span className="hidden font-mono text-[14px] tracking-[.02em] xl:inline">{CONTACT_PHONE_DISPLAY}</span>
+            <span className="hidden font-mono text-[14px] tracking-[.02em] min-[1600px]:inline">{CONTACT_PHONE_DISPLAY}</span>
           </a>
           <LangToggle id="site-lang-toggle" />
           {/* Wrapped: RollButton's own inline-flex would override `hidden`. */}

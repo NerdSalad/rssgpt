@@ -7,7 +7,7 @@ import useMediaQuery from './useMediaQuery'
 const COPIES = 4
 
 /**
- * Auto-scrolling leader row (M18) that a finger can drive. The list renders 4
+ * Auto-scrolling card row (M18; the leaders and the team) that a finger can drive. The list renders 4
  * times; only the first copy is exposed to assistive tech. The track drifts on
  * its own and wraps every copy-width; a drag moves it with the finger, and a
  * flick carries on with the finger's speed and slows to a stop before the
@@ -15,13 +15,13 @@ const COPIES = 4
  * opens the card it started on. Under reduced motion there is no drift and no
  * glide, but the row still follows a drag.
  */
-function LeaderCarousel({ group, lang, cardWidth }) {
+export function DriftRow({ items, duration, reverse = false, render }) {
   const trackRef = useRef(null)
   const state = useRef({ x: 0, v: 0, drag: false, lastX: 0, lastT: 0, moved: 0, paused: false })
 
   useEffect(() => {
     const reduced = prefersReducedMotion()
-    const dir = group.reverse ? 1 : -1
+    const dir = reverse ? 1 : -1
     let raf
     let prev = performance.now()
     const tick = (now) => {
@@ -38,7 +38,7 @@ function LeaderCarousel({ group, lang, cardWidth }) {
             s.v *= Math.pow(0.94, dt / 16)
           } else {
             s.v = 0
-            if (!reduced && !s.paused && !document.hidden) s.x += (dir * copyW * dt) / (group.duration * 1000)
+            if (!reduced && !s.paused && !document.hidden) s.x += (dir * copyW * dt) / (duration * 1000)
           }
         }
         if (copyW > 0) {
@@ -51,7 +51,7 @@ function LeaderCarousel({ group, lang, cardWidth }) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [group.duration, group.reverse])
+  }, [duration, reverse])
 
   const s = state.current
   const down = (e) => {
@@ -102,19 +102,7 @@ function LeaderCarousel({ group, lang, cardWidth }) {
       }}
     >
       <div ref={trackRef} className="sb-lc-track">
-        {Array.from({ length: COPIES }, (_, c) =>
-          group.leaders.map((l) => (
-            <LeaderCard
-              key={`${c}-${l.slug}`}
-              leader={l}
-              lang={lang}
-              width={cardWidth}
-              copy={c > 0}
-              className={c > 0 ? 'sb-lc-copy' : undefined}
-              to={`/signup?voice=${l.slug}`}
-            />
-          )),
-        )}
+        {Array.from({ length: COPIES }, (_, c) => items.map((item) => render(item, c)))}
       </div>
     </div>
   )
@@ -146,7 +134,22 @@ export default function Voices() {
               {t('landing.voices.count', { n: String(g.leaders.length).padStart(2, '0') })}
             </span>
           </h3>
-          <LeaderCarousel group={g} lang={lang} cardWidth={small ? 200 : 248} />
+          <DriftRow
+            items={g.leaders}
+            duration={g.duration}
+            reverse={g.reverse}
+            render={(l, c) => (
+              <LeaderCard
+                key={`${c}-${l.slug}`}
+                leader={l}
+                lang={lang}
+                width={small ? 200 : 248}
+                copy={c > 0}
+                className={c > 0 ? 'sb-lc-copy' : undefined}
+                to={`/signup?voice=${l.slug}`}
+              />
+            )}
+          />
         </div>
       ))}
 
