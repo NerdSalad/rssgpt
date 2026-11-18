@@ -7,6 +7,17 @@ export default {
   quotaShort: '{{n}}/{{limit}}',
   credit: 'RSS-GPT © 2026',
 
+  image: {
+    make: 'Make an image',
+    preview: 'The post as an image',
+    look: 'Look',
+    looks: { dark: 'Dark', light: 'Light' },
+    download: 'Download image',
+    back: 'Back to the text post',
+    sheet: 'Your phone’s share menu opens with the image and the text.',
+    how: 'The image downloads and the text is copied; attach the image in the app that opens.',
+    opened: 'Image downloaded and text copied. Attach the image in {{platform}}.',
+  },
   tags: {
     title: 'Hashtags',
     sub: 'Added at the end of the post',

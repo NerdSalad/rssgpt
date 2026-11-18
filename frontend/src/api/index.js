@@ -229,6 +229,10 @@ function toPost(p, references) {
     // not refined; the next one takes the next frame.
     topicFrame: meta.narrative_frame || null,
     tagSuggestions: meta.post_parts?.suggested_hashtags || [],
+    // The image card's extra words (kicker, supporting line, chips, the
+    // phrase to colour), when the post's generation gave them.
+    imageCard: meta.post_parts?.card || null,
+    sangh: Boolean(meta.sangh),
   }
 }
 

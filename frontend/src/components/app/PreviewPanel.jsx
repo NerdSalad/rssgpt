@@ -5,6 +5,8 @@ import { charCount, cx, Icons, PLATFORM_LIMITS, PostCard, RollButton } from '../
 import useCopy, { postText, shareTarget, withoutHashtags } from './useCopy'
 import { GuestPanel, noCopy } from './GuestLock.jsx'
 import HashtagEditor from './HashtagEditor.jsx'
+import PostImagePanel from './PostImagePanel.jsx'
+import usePostImage from './usePostImage'
 
 function Skeleton({ label }) {
   return (
@@ -39,7 +41,7 @@ const iconBtn =
 export default function PreviewPanel({
   post, platform, generating, refining, error, notice, animateKey, name,
   canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion, guest = false,
-  onNextAngle, onHashtags, tagsSaving = false, tagsError = '',
+  onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '',
 }) {
   const { t } = useTranslation()
   const [copied, copy] = useCopy()
@@ -67,6 +69,13 @@ export default function PreviewPanel({
   // A post from sir's topic flow: the next post is written from the story's
   // next narrative frame, and its hashtags can be edited.
   const frame = post?.topicFrame
+
+  // "Make an image": the post shown as its image card in place of the text,
+  // with the image's options below it. Not for Sangh posts (their own card later).
+  const [imageFor, setImageFor] = useState(null)
+  const [look, setLook] = useState('dark')
+  const imageMode = Boolean(post && imageFor === post.id && !post.sangh)
+  const image = usePostImage({ active: imageMode, post: shown, look, author: name, role })
 
   const [pasteMsg, setPasteMsg] = useState('')
   const mainAction = () => {
@@ -141,6 +150,15 @@ export default function PreviewPanel({
 
       {busy ? (
         <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
+      ) : imageMode ? (
+        <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)]">
+          <canvas ref={image.canvasRef} aria-label={t('app.image.preview')} className="block h-full w-full" />
+          {!image.file && (
+            <div className="absolute inset-0 grid place-items-center text-paper">
+              <Icons.Refresh size={24} className="animate-spin" />
+            </div>
+          )}
+        </div>
       ) : post ? (
         <div className="flex flex-col gap-2" {...(guest ? noCopy : {})}>
           <PostCard
@@ -169,7 +187,11 @@ export default function PreviewPanel({
 
       {post && guest && !busy && <GuestPanel />}
 
-      {post && !guest && (
+      {post && !guest && imageMode && (
+        <PostImagePanel file={image.file} text={text} look={look} onLook={setLook} onBack={() => setImageFor(null)} />
+      )}
+
+      {post && !guest && !imageMode && (
         <>
           <div className="flex flex-wrap items-center gap-2.5">
             <RollButton onClick={mainAction} disabled={busy} className="min-w-0 flex-[1_1_200px]">
@@ -183,6 +205,18 @@ export default function PreviewPanel({
             </button>
             <span className="sr-only-sb" aria-live="polite">{copied ? t('app.write.copied') : ''}</span>
           </div>
+
+          {!post.sangh && (
+            <button
+              type="button"
+              onClick={() => setImageFor(post.id)}
+              disabled={busy}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink bg-saffron-tint px-4 text-[16px] font-semibold text-ink transition-colors duration-300 hover:bg-saffron disabled:opacity-50"
+            >
+              <Icons.Image size={19} />
+              {t('app.image.make')}
+            </button>
+          )}
 
           <button
             type="button"

@@ -34,3 +34,5 @@ export function GoogleG({ size = 20 }) {
     </svg>
   )
 }
+export const Image = make(<><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m20.5 16-5-5-8.5 8.5" /></>)
+export const Download = make(<><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></>)

@@ -169,6 +169,28 @@ def parse_post(raw: str) -> dict[str, Any] | None:
         "post": post,
         "hashtag": clean_hashtag(data.get("hashtag") or ""),
         "more_hashtags": [t for t in (clean_hashtag(x) for x in more) if t],
+        "card": parse_image_card(data.get("card"), post),
+    }
+
+
+def parse_image_card(raw: Any, post: str) -> dict[str, Any]:
+    """
+    The image card's extra words (frontend utils/postImage.js): a kicker, a
+    supporting line, up to two "A -> B" chips and the phrase to colour. Each is
+    optional; anything malformed is dropped rather than failing the post. The
+    highlight is kept only if it really is in the post.
+    """
+    card = raw if isinstance(raw, dict) else {}
+    chips = []
+    for pair in card.get("chips") if isinstance(card.get("chips"), list) else []:
+        if isinstance(pair, (list, tuple)) and len(pair) == 2 and all(str(x).strip() for x in pair):
+            chips.append([str(pair[0]).strip()[:24], str(pair[1]).strip()[:24]])
+    highlight = str(card.get("highlight") or "").strip()
+    return {
+        "kicker": _clean(card.get("kicker"))[:28],
+        "sub": _clean(card.get("sub"))[:60],
+        "chips": chips[:2],
+        "highlight": highlight if highlight and highlight in post else "",
     }
 
 

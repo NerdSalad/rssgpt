@@ -407,6 +407,7 @@ export default function Write() {
       onHashtags={saveHashtags}
       tagsSaving={tagsSaving}
       tagsError={tagsError}
+      role={myRole}
       onToggleVersion={toggleVersion}
       guest={Boolean(user?.isGuest)}
     />
