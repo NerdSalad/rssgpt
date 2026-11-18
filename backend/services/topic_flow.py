@@ -1,0 +1,204 @@
+"""
+Sir's topic flow (as on AmbedkarGPT), turned for the BJP.
+
+AmbedkarGPT cuts its party videos into one news card per topic (its
+pipeline/inc_topics.py, "Prompt 1") and stores the topic's original
+transcript lines on the news document under ``topic_flow``. Its cards and
+narrative frames are written for Congress and the SP: they praise Congress and
+attack the BJP. RSS-GPT reads the same documents (read-only), so it writes its
+own card for each of them and keeps it in its own database (``topic_cards``):
+
+  a BJP video      -> stance "support": the card and posts praise the BJP
+  a Congress or SP -> stance "oppose":  the card and posts answer and criticize
+                      that party, from the BJP's side
+
+Step 1, the card (``build_card``): from the topic's original lines only, a
+4-8 word title, about 80 words, and 3 to 6 narrative frames. Run in the
+background by backend/scripts/build_topic_cards.py; a topic-flow story without
+an RSS-GPT card is never shown in the feed.
+
+Step 2, a post (``write_post``): on Generate, the topic's lines and the next
+frame (in order, looping back to the first). A rhyming couplet, at most 40
+words, the event's hashtag and three to suggest. The post goes out with the
+event's hashtag, then #भाजपा and #नरेंद्र_मोदी.
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
+CARD_VERSION = "rss_topic_card_v1"
+POST_VERSION = "rss_topic_post_v1"
+CARD_PROMPTS = {"support": "topic_card_support_system.txt", "oppose": "topic_card_oppose_system.txt"}
+POST_PROMPTS = {"support": "topic_post_support_system.txt", "oppose": "topic_post_oppose_system.txt"}
+OPPONENTS = {"congress": "Indian National Congress (Congress)", "samajwadi": "Samajwadi Party (SP)"}
+
+DEFAULT_HASHTAGS = ["#भाजपा", "#नरेंद्र_मोदी"]
+SUGGEST = {
+    "support": ["#BJP", "#मोदी_सरकार", "#विकसित_भारत", "#राष्ट्र_प्रथम", "#सबका_साथ_सबका_विकास"],
+    "oppose": ["#BJP", "#मोदी_सरकार", "#कांग्रेस_का_सच", "#राष्ट्र_प्रथम", "#विकसित_भारत"],
+}
+_MAX_FRAMES = 6
+_MAX_SUGGESTIONS = 10
+_MAX_LINES = 120  # a guard on a very long topic; the card needs the gist, not every line
+
+COLLECTION = "topic_cards"
+
+
+def stance_for(tenant_slug: str | None) -> str:
+    """The BJP's own video is praised; any other party's is answered."""
+    return "support" if (tenant_slug or "") == "bjp" else "oppose"
+
+
+def topic_lines(news_doc: dict) -> list[str]:
+    flow = news_doc.get("topic_flow") or {}
+    return [str(x).strip() for x in flow.get("transcript_lines") or [] if str(x).strip()]
+
+
+def is_topic_story(news_doc: dict | None) -> bool:
+    return bool(news_doc and (news_doc.get("topic_flow") or {}).get("version") and topic_lines(news_doc))
+
+
+def _prompt(kind: dict, stance: str, tenant_slug: str | None) -> str:
+    text = (PROMPTS_DIR / kind[stance]).read_text(encoding="utf-8").strip()
+    return text.replace("{party_name}", OPPONENTS.get(tenant_slug or "", OPPONENTS["congress"]))
+
+
+def _json(raw: str) -> Any:
+    from backend.pipeline.multi_news_generator import _strip_json_response
+
+    try:
+        return json.loads(_strip_json_response(raw))
+    except (TypeError, ValueError):
+        return None
+
+
+def _clean(text: Any) -> str:
+    from backend.pipeline.generator import _strip_ai_tells
+
+    return _strip_ai_tells(str(text or "").strip())
+
+
+# ---------------------------------------------------------------- step 1: the card
+
+def parse_card(raw: str) -> dict[str, Any] | None:
+    data = _json(raw)
+    if not isinstance(data, dict):
+        return None
+    title = _clean(data.get("JSON_1"))
+    content = _clean(data.get("JSON_2"))
+    frames = [_clean(f) for f in (data.get("JSON_4") or []) if str(f).strip()][:_MAX_FRAMES]
+    if not title or not content or not frames:
+        return None
+    return {"headline": title, "summary": content, "narrative_frames": frames}
+
+
+def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
+    """The RSS-GPT card for one AmbedkarGPT topic-flow story, or None."""
+    lines = topic_lines(news_doc)[:_MAX_LINES]
+    if not lines:
+        return None
+    slug = news_doc.get("tenant_slug")
+    stance = stance_for(slug)
+    user_msg = "INPUT - (JSON_3):\n" + json.dumps({"JSON_3": lines}, ensure_ascii=False, indent=1)
+    for _ in range(2):  # one retry for an answer that is not the JSON asked for
+        resp = client.chat.completions.create(
+            model=model,
+            messages=[{"role": "system", "content": _prompt(CARD_PROMPTS, stance, slug)},
+                      {"role": "user", "content": user_msg}],
+            temperature=0.5,
+            max_tokens=2000,
+            response_format={"type": "json_object"},
+        )
+        card = parse_card(resp.choices[0].message.content or "")
+        if card:
+            now = datetime.now(timezone.utc)
+            return {
+                **card,
+                "news_oid": news_doc["_id"],
+                "tenant_slug": slug,
+                "stance": stance,
+                "version": CARD_VERSION,
+                "published_at": news_doc.get("published_at") or news_doc.get("created_at"),
+                "created_at": now,
+            }
+    return None
+
+
+# ---------------------------------------------------------------- step 2: a post
+
+def frame_for(frames: list[str], written_before: int) -> tuple[int, str]:
+    """The frame for the next post: in order, looping back to the first."""
+    index = written_before % len(frames)
+    return index, frames[index]
+
+
+def clean_hashtag(raw: str) -> str:
+    """One hashtag: a leading #, words joined by underscores, no punctuation."""
+    text = str(raw or "").strip().lstrip("#").strip()
+    text = re.sub(r"[।.,!?;:\"'“”‘’()\[\]{}]", "", text)
+    text = re.sub(r"[\s\-–—]+", "_", text).strip("_")
+    return f"#{text}" if text else ""
+
+
+def _unique(tags: list[str]) -> list[str]:
+    out: list[str] = []
+    for tag in tags:
+        if tag and tag.lower() not in {t.lower() for t in out}:
+            out.append(tag)
+    return out
+
+
+def parse_post(raw: str) -> dict[str, Any] | None:
+    data = _json(raw)
+    if isinstance(data, dict) and isinstance(data.get("JSON_5"), dict):
+        data = data["JSON_5"]
+    if not isinstance(data, dict):
+        return None
+    couplet = _clean(data.get("couplet"))
+    post = _clean(data.get("post"))
+    if not couplet or not post:
+        return None
+    more = data.get("more_hashtags") if isinstance(data.get("more_hashtags"), list) else []
+    return {
+        "couplet": couplet,
+        "post": post,
+        "hashtag": clean_hashtag(data.get("hashtag") or ""),
+        "more_hashtags": [t for t in (clean_hashtag(x) for x in more) if t],
+    }
+
+
+def starting_hashtags(parts: dict[str, Any]) -> list[str]:
+    """The event's hashtag, then the BJP's two."""
+    return _unique([parts.get("hashtag") or "", *DEFAULT_HASHTAGS])
+
+
+def suggested_hashtags(parts: dict[str, Any], stance: str) -> list[str]:
+    """What the editor offers: the model's for the topic, then the party's standing ones."""
+    return _unique([*(parts.get("more_hashtags") or []), *DEFAULT_HASHTAGS, *SUGGEST.get(stance, SUGGEST["support"])])[:_MAX_SUGGESTIONS]
+
+
+def compose(parts: dict[str, Any], hashtags: list[str] | None = None) -> str:
+    """The post as shown and shared: couplet, post, hashtags."""
+    tags = hashtags if hashtags is not None else ([parts["hashtag"]] if parts.get("hashtag") else [])
+    blocks = [parts["couplet"], parts["post"]]
+    if tags:
+        blocks.append(" ".join(tags))
+    return "\n\n".join(blocks)
+
+
+def write_post(*, client, model: str, lines: list[str], frame: str, stance: str, tenant_slug: str | None) -> dict[str, Any] | None:
+    user_msg = "INPUTS - (JSON_3) + (JSON_4):\n" + json.dumps({"JSON_3": lines[:_MAX_LINES], "JSON_4": frame}, ensure_ascii=False, indent=1)
+    resp = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "system", "content": _prompt(POST_PROMPTS, stance, tenant_slug)},
+                  {"role": "user", "content": user_msg}],
+        temperature=0.8,
+        max_tokens=1500,
+        response_format={"type": "json_object"},
+    )
+    return parse_post(resp.choices[0].message.content or "")

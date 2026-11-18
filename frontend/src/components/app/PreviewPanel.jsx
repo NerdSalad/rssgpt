@@ -4,6 +4,7 @@ import * as api from '../../api'
 import { charCount, cx, Icons, PLATFORM_LIMITS, PostCard, RollButton } from '../sb'
 import useCopy, { postText, shareTarget, withoutHashtags } from './useCopy'
 import { GuestPanel, noCopy } from './GuestLock.jsx'
+import HashtagEditor from './HashtagEditor.jsx'
 
 function Skeleton({ label }) {
   return (
@@ -38,6 +39,7 @@ const iconBtn =
 export default function PreviewPanel({
   post, platform, generating, refining, error, notice, animateKey, name,
   canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion, guest = false,
+  onNextAngle, onHashtags, tagsSaving = false, tagsError = '',
 }) {
   const { t } = useTranslation()
   const [copied, copy] = useCopy()
@@ -62,6 +64,9 @@ export default function PreviewPanel({
   const posted = post?.status === 'posted'
   // Refine as often as wanted, until the post is out.
   const canRefine = post && !posted
+  // A post from sir's topic flow: the next post is written from the story's
+  // next narrative frame, and its hashtags can be edited.
+  const frame = post?.topicFrame
 
   const [pasteMsg, setPasteMsg] = useState('')
   const mainAction = () => {
@@ -173,7 +178,7 @@ export default function PreviewPanel({
             <button type="button" aria-label={copied ? t('app.write.copied') : t('app.write.copy')} title={t('app.write.copy')} onClick={() => copy(text)} disabled={busy} className={iconBtn}>
               {copied ? <Icons.Check size={20} /> : <Icons.Copy size={20} />}
             </button>
-            <button type="button" aria-label={t('app.write.regen')} title={t('app.write.regen')} onClick={onRegenerate} disabled={busy || !canRefine} className={iconBtn}>
+            <button type="button" aria-label={t('app.write.regen')} title={t('app.write.regen')} onClick={frame ? onNextAngle : onRegenerate} disabled={busy || (!frame && !canRefine)} className={iconBtn}>
               <Icons.Refresh size={20} />
             </button>
             <span className="sr-only-sb" aria-live="polite">{copied ? t('app.write.copied') : ''}</span>
@@ -200,8 +205,25 @@ export default function PreviewPanel({
             </div>
           ) : null}
 
+          {frame && !showing && !posted && (
+            <HashtagEditor tags={post.tags || []} onChange={onHashtags} suggestions={post.tagSuggestions} saving={tagsSaving} error={tagsError} />
+          )}
+
+          {frame && (
+            <div className="flex flex-col gap-3 rounded-[18px] border-[1.5px] border-ink bg-paper-2 p-4 sm:p-5">
+              <p className="m-0 font-mono text-[12px] tracking-[.08em] text-muted uppercase">
+                {t('app.angle.now', { n: frame.index, of: frame.of })}
+              </p>
+              <p className="m-0 font-serif text-[16px] leading-relaxed text-ink">{frame.text}</p>
+              <RollButton onClick={onNextAngle} disabled={busy} className="self-start">
+                {t('app.angle.button')}
+              </RollButton>
+              <p className="m-0 text-[13px] text-muted">{t('app.angle.loop')}</p>
+            </div>
+          )}
+
           <form
-            hidden={!canRefine}
+            hidden={!canRefine || Boolean(frame)}
             onSubmit={submitRefine}
             className="flex min-h-14 items-center gap-2.5 rounded-full border-[1.5px] border-ink bg-card py-1.5 pr-1.5 pl-5 focus-within:border-saffron focus-within:shadow-[0_0_0_4px_var(--color-saffron-tint)]"
           >

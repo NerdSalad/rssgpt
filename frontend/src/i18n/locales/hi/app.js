@@ -7,6 +7,23 @@ export default {
   quotaShort: '{{n}}/{{limit}}',
   credit: 'RSS-GPT © 2026',
 
+  tags: {
+    title: 'हैशटैग',
+    sub: 'पोस्ट के अंत में जुड़ते हैं',
+    saving: 'सहेजा जा रहा है…',
+    none: 'कोई हैशटैग नहीं',
+    placeholder: 'हैशटैग जोड़ें',
+    add: 'जोड़ें',
+    suggested: 'सुझाव',
+    remove: '{{tag}} हटाएँ',
+    addOne: '{{tag}} जोड़ें',
+    saveFailed: 'हैशटैग सहेजे नहीं जा सके। फिर से कोशिश करें।',
+  },
+  angle: {
+    now: 'एंगल {{n}} / {{of}}',
+    button: 'अगला एंगल लिखें',
+    loop: 'हर पोस्ट अगला एंगल लेती है; आख़िरी के बाद फिर पहले से।',
+  },
   write: {
     h1a: '',
     h1b: 'आज की',

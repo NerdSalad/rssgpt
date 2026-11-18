@@ -259,6 +259,28 @@ export default function Write() {
   // a post gets is how a fresh version is asked for.
   const regenerate = useCallback(() => refine(t('app.write.regenAsRefine')), [refine, t])
 
+  // A topic-flow post: its hashtags are saved and the post text comes back
+  // ending with them.
+  const [tagsSaving, setTagsSaving] = useState(false)
+  const [tagsError, setTagsError] = useState('')
+  const saveHashtags = useCallback(async (next) => {
+    if (!post) return
+    const before = post
+    setPost({ ...post, tags: next })
+    setTagsSaving(true)
+    setTagsError('')
+    try {
+      const res = await api.updatePost(post.id, { hashtags: next })
+      setPost(res)
+      remember(res)
+    } catch {
+      setPost(before)
+      setTagsError(t('app.tags.saveFailed'))
+    } finally {
+      setTagsSaving(false)
+    }
+  }, [post, remember, t])
+
   const toggleVersion = useCallback(async () => {
     if (!post) return
     try {
@@ -381,6 +403,10 @@ export default function Write() {
       onShared={markShared}
       onRegenerate={regenerate}
       onRefine={refine}
+      onNextAngle={generate}
+      onHashtags={saveHashtags}
+      tagsSaving={tagsSaving}
+      tagsError={tagsError}
       onToggleVersion={toggleVersion}
       guest={Boolean(user?.isGuest)}
     />

@@ -152,12 +152,13 @@ const isTagLine = (s) => {
  * The generator stores "Headline\n\nBody…\n\n#tags" in one string. Split it so
  * the card can show the headline, the body and saffron hashtags separately.
  */
-export function splitContent(content) {
+export function splitContent(content, { couplet = false } = {}) {
   const parts = String(content || '').trim().split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)
   let tags = []
   if (parts.length > 1 && isTagLine(parts[parts.length - 1])) tags = parts.pop().split(/\s+/)
   let headline = ''
-  if (parts.length > 1 && !parts[0].includes('\n') && [...parts[0]].length <= 140) headline = parts.shift()
+  // A topic-flow post opens with a couplet: two lines, kept as the headline.
+  if (parts.length > 1 && (couplet || !parts[0].includes('\n')) && [...parts[0]].length <= 140) headline = parts.shift()
   return { headline, body: parts.join('\n\n'), tags }
 }
 
@@ -202,7 +203,7 @@ function voiceSlug(profile) {
 function toPost(p, references) {
   const meta = p.generation_meta || {}
   const profile = meta.profile_used || {}
-  const { headline, body, tags } = splitContent(p.content)
+  const { headline, body, tags } = splitContent(p.content, { couplet: Boolean(meta.topic_flow) })
   const createdAt = p.created_at.endsWith('Z') ? p.created_at : p.created_at + 'Z'
   return {
     id: p.id,
@@ -223,6 +224,11 @@ function toPost(p, references) {
     // One refinement per post; while it's fresh, both versions can be switched.
     refined: Boolean(p.refined_at),
     hasOtherVersion: Boolean(p.previous_content),
+    // Sir's topic flow: the narrative frame this post was written from
+    // ({index, of, text}), and the hashtags the editor offers. Such a post is
+    // not refined; the next one takes the next frame.
+    topicFrame: meta.narrative_frame || null,
+    tagSuggestions: meta.post_parts?.suggested_hashtags || [],
   }
 }
 

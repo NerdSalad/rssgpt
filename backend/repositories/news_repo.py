@@ -5,6 +5,7 @@ from typing import Any, Optional
 
 from bson import ObjectId
 
+from backend.db.mongo import db as rssgpt_db
 from backend.db.mongo import news_db as db
 
 
@@ -27,7 +28,36 @@ FRESH_WINDOW_TENANTS = ("congress", "samajwadi", "bjp")
 
 # Fields a listing leaves behind. A story's research brief is for writing a
 # post about it, not for showing it in a list.
-LIST_PROJECTION = {"research": 0}
+# The topic's transcript lines and AmbedkarGPT's frames are read only when a
+# post is written (by id), not by the feed.
+LIST_PROJECTION = {"research": 0, "topic_flow.transcript_lines": 0, "topic_flow.narrative_frames": 0}
+
+
+def _carded_clause(since: datetime | None = None) -> dict:
+    """
+    A topic-flow story (AmbedkarGPT's card per topic of a party video) is
+    written for Congress and the SP. RSS-GPT shows it only once its own card
+    exists (services/topic_flow.py, rssgpt.topic_cards); every other story
+    passes.
+    """
+    query = {"published_at": {"$gte": since - timedelta(days=1)}} if since else {}
+    ids = [c["news_oid"] for c in rssgpt_db["topic_cards"].find(query, {"news_oid": 1})]
+    return {"$or": [{"topic_flow.version": {"$exists": False}}, {"_id": {"$in": ids}}]}
+
+
+def apply_topic_cards(docs: list[dict]) -> list[dict]:
+    """RSS-GPT's own headline and summary on topic-flow stories, in place."""
+    ids = [d["_id"] for d in docs if (d.get("topic_flow") or {}).get("version")]
+    if not ids:
+        return docs
+    cards = {c["news_oid"]: c for c in rssgpt_db["topic_cards"].find({"news_oid": {"$in": ids}})}
+    for d in docs:
+        card = cards.get(d["_id"])
+        if card:
+            d["headline"] = card["headline"]
+            d["summary"] = d["description"] = card["summary"]
+            d["rss_card"] = card
+    return docs
 
 
 class NewsRepository:
@@ -111,6 +141,7 @@ class NewsRepository:
                 {"published_at": None, "created_at": {"$gte": cutoff}},
             ]
         })
+        clauses.append(_carded_clause(cutoff))
 
         query: dict = {"$and": clauses} if len(clauses) > 1 else (clauses[0] if clauses else {})
         # Newest news first. Order by when the story was published, not when the
@@ -121,12 +152,12 @@ class NewsRepository:
         # shows. Sending it made a page of 100 stories ~2 MB, and the feed took
         # 23 s to load; the brief is still read with the story by id, where
         # posts are written.
-        return list(
+        return apply_topic_cards(list(
             self.collection.find(query, LIST_PROJECTION)
             .sort([("published_at", -1), ("created_at", -1)])
             .skip(skip)
             .limit(limit)
-        )
+        ))
 
     def count(self, language: str | None = None, tenant_ids: list[int] | None = None) -> int:
         """Total matching documents — used for paginated listings."""
@@ -138,11 +169,13 @@ class NewsRepository:
             if 0 in tenant_ids:
                 tenant_clause = {"$or": [tenant_clause, {"tenant_id": {"$exists": False}}]}
             clauses.append(tenant_clause)
+        clauses.append(_carded_clause())
         query: dict = {"$and": clauses} if len(clauses) > 1 else (clauses[0] if clauses else {})
         return self.collection.count_documents(query)
 
     def get_by_id(self, news_id: str) -> Optional[dict]:
-        return self.collection.find_one({"_id": ObjectId(news_id)})
+        doc = self.collection.find_one({"_id": ObjectId(news_id)})
+        return apply_topic_cards([doc])[0] if doc else None
 
     def get_by_custom_news_id(self, news_id: str) -> Optional[dict]:
         return self.collection.find_one({"news_id": news_id})

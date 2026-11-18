@@ -101,6 +101,14 @@ class PostsService:
         updates = payload.model_dump(exclude_unset=True)
         if "hashtags" in updates and updates["hashtags"] is not None:
             updates["hashtags"] = self._normalize_hashtags(updates["hashtags"])
+            # A topic-flow post shows its hashtags as the last line of the
+            # text, so an edit to them rewrites that line too: copy and share
+            # use the text.
+            parts = (existing.get("generation_meta") or {}).get("post_parts")
+            if parts and "content" not in updates:
+                from backend.services.topic_flow import compose
+
+                updates["content"] = compose(parts, updates["hashtags"])
         is_publishing = (
             updates.get("status") == "published"
             and existing.get("status") != "published"
@@ -282,6 +290,13 @@ class PostsService:
         news_doc = self.news_repo.get_by_id(news_id)
         if not news_doc:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="News not found.")
+
+        # A topic card (sir's topic flow): written from its narrative frames
+        # and the topic's own lines alone, no profile, retrieval or research.
+        from backend.services import topic_flow as tf
+
+        if tf.is_topic_story(news_doc):
+            return self._generate_topic_post(user_id=user_id, news_id=news_id, news_doc=news_doc, platform=platform)
 
         article = self._news_doc_to_article(news_doc)
 
@@ -579,6 +594,13 @@ class PostsService:
         meta = source_doc.get("generation_meta") or {}
         if meta.get("sangh"):
             return self._refine_sangh_post(source_doc, current_user_id, payload)
+        if meta.get("post_parts"):
+            # A topic-flow post is not refined: the next one is written from
+            # the story's next narrative frame (Generate again).
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This post is written from narrative frames. Write the next angle instead.",
+            )
         retrieval_snapshot = meta.get("retrieval_snapshot") or {}
         snapshot_id = str(retrieval_snapshot.get("snapshot_id") or "").strip()
         chunks = retrieval_snapshot.get("chunks") or []
@@ -1045,7 +1067,99 @@ class PostsService:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid {field_name}.")
 
     def _normalize_hashtags(self, hashtags: list[str]) -> list[str]:
-        return sorted({h.strip().lower() for h in hashtags if h and h.strip()})
+        """
+        Each a single "#words_joined" tag, in the order the writer put them,
+        once each, at most ten. Order is kept because it is the order the tags
+        appear in the post; case is kept because "#BJP" is not "#bjp" to a reader.
+        """
+        from backend.services.topic_flow import clean_hashtag
+
+        out: list[str] = []
+        for raw in hashtags:
+            tag = clean_hashtag(raw)
+            if tag and tag.lower() not in {t.lower() for t in out}:
+                out.append(tag)
+        return out[:10]
+
+    def _generate_topic_post(self, *, user_id: str, news_id: str, news_doc: dict, platform: str | None) -> PostGenerateResponse:
+        """
+        One post from a topic card: RSS-GPT's next narrative frame for it
+        (looping back to the first after the last) and the topic's transcript
+        lines. Same limits as any post.
+        """
+        from backend.services import topic_flow as tf
+
+        card = news_doc.get("rss_card") or {}
+        lines = tf.topic_lines(news_doc)
+        frames = [str(x) for x in card.get("narrative_frames") or [] if str(x).strip()]
+        if not lines or not frames:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="This story has no material to write from. Please pick another story.",
+            )
+        if not settings.deepseek_api_key:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="DEEPSEEK_API_KEY is not set for post generation.")
+        self._check_guest_limit(user_id)
+        unrestricted = self._is_test_account(user_id)
+        written = self.repo.collection.count_documents({"user_id": ObjectId(user_id), "news_id": ObjectId(news_id)})
+        frame_index, frame = tf.frame_for(frames, written)
+        stance = card.get("stance") or tf.stance_for(news_doc.get("tenant_slug"))
+
+        model = self._current_generation_model()
+        client = OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
+        parts = None
+        try:
+            for _ in range(2):  # one retry for an answer that is not the JSON asked for
+                parts = tf.write_post(client=client, model=model, lines=lines, frame=frame,
+                                      stance=stance, tenant_slug=news_doc.get("tenant_slug"))
+                if parts:
+                    break
+        except OpenAIRateLimitError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Post generation is temporarily unavailable due to high demand. Please try again shortly.",
+            ) from exc
+        if not parts:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Post generation returned empty content. Please try again.")
+        hashtags = tf.starting_hashtags(parts)
+        parts["suggested_hashtags"] = tf.suggested_hashtags(parts, stance)
+        snapshot_id = f"rs_{uuid4().hex}"
+        generation_meta = {
+            "pipeline_version": tf.POST_VERSION,
+            "topic_flow": True,
+            "model": model,
+            "prompt_version": tf.POST_PROMPTS.get(stance, tf.POST_PROMPTS["support"]),
+            # The platform is read from here by the client and the reports;
+            # nothing else from the profile is used.
+            "profile_used": {"target_platform": self._platform_label(platform), "post_language": "hi"},
+            "narrative_frame": {"index": frame_index + 1, "of": len(frames), "text": frame},
+            "stance": stance,
+            "post_parts": parts,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        created_day = today_day_key()
+        try:
+            doc = self.repo.create(
+                {
+                    "user_id": user_id,
+                    "news_id": news_id,
+                    "content": tf.compose(parts, hashtags),
+                    "hashtags": hashtags,
+                    "status": "draft",
+                    "generation_meta": generation_meta,
+                    "origin": ("unlimited" if settings.unlimited_posts else "test") if unrestricted else "generate",
+                    "created_day": created_day,
+                }
+            )
+        except DuplicateKeyError:
+            raise self._duplicate_day_error(created_day)
+        return PostGenerateResponse(post=self._to_response(doc), references=[], retrieval_snapshot_id=snapshot_id, retrieval_reused=False)
+
+    @staticmethod
+    def _platform_label(platform: str | None) -> str:
+        from backend.rssgpt import PLATFORMS
+
+        return PLATFORMS.get((platform or "").strip().lower(), (platform or "").strip()) or "X"
 
     def _validate_status_transition(self, old_status: str, new_status: str) -> None:
         allowed = {

@@ -7,6 +7,23 @@ export default {
   quotaShort: '{{n}}/{{limit}}',
   credit: 'RSS-GPT © 2026',
 
+  tags: {
+    title: 'Hashtags',
+    sub: 'Added at the end of the post',
+    saving: 'Saving…',
+    none: 'No hashtags',
+    placeholder: 'Add a hashtag',
+    add: 'Add',
+    suggested: 'Suggested',
+    remove: 'Remove {{tag}}',
+    addOne: 'Add {{tag}}',
+    saveFailed: 'Could not save the hashtags. Please try again.',
+  },
+  angle: {
+    now: 'Angle {{n}} of {{of}}',
+    button: 'Write the next angle',
+    loop: 'Each post takes the next angle; after the last it starts again.',
+  },
   write: {
     h1a: 'Write',
     h1b: 'today’s',
