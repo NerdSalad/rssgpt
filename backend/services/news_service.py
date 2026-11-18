@@ -140,6 +140,7 @@ class NewsService:
             region=str(doc.get("region") or "").strip() or None,
             legacy_source=doc.get("legacy_source") if show_sources() else None,
             original_sort_timestamp=doc.get("original_sort_timestamp"),
+            speaker=((doc.get("rss_card") or {}).get("speaker") or None) if ((doc.get("rss_card") or {}).get("speaker") or {}).get("hi") else None,
             created_at=doc["created_at"],
             updated_at=doc["updated_at"],
         )

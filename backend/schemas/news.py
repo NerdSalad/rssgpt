@@ -53,5 +53,8 @@ class NewsResponse(BaseModel):
     region: Optional[str] = None
     legacy_source: Optional[str] = None
     original_sort_timestamp: Optional[float] = None
+    # Who held the press conference or gave the speech (the main one, when
+    # several spoke), from RSS-GPT's topic card: {"hi": ..., "en": ...}.
+    speaker: Optional[dict] = None
     created_at: datetime
     updated_at: datetime

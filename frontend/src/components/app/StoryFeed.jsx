@@ -76,6 +76,19 @@ function WriteButton({ story, onSelect, bg, fg, round = false, stretch = true })
   )
 }
 
+/** Who spoke: the press conference's or the speech's main speaker. */
+function Speaker({ story, className }) {
+  const { t } = useTranslation()
+  if (!story.speaker) return null
+  return (
+    <span className={cx('inline-flex min-w-0 items-center gap-1.5 font-semibold', className)} title={t('app.feed.speaker', { name: story.speaker })}>
+      <Icons.Mic size={15} className="shrink-0" />
+      <span className="sr-only-sb">{t('app.feed.speakerSr')}</span>
+      <span className="truncate">{story.speaker}</span>
+    </span>
+  )
+}
+
 function Written({ big = false }) {
   const { t } = useTranslation()
   return (
@@ -104,6 +117,7 @@ function GridCard({ story, lead, written, onSelect, i }) {
             <span className="truncate text-[15px] text-[#CFC4B4]">{story.source}</span>
           </span>
           <span className="feed-hl line-clamp-3 pb-1 font-serif text-[26px] font-bold">{story.headline}</span>
+          <Speaker story={story} className="text-[15px] text-[#F5A524]" />
           <span className="mt-auto flex items-center gap-3">
             <WriteButton story={story} onSelect={onSelect} bg={cat.lead} fg="#15120E" />
             <span className="ml-auto">{written && <Written big />}</span>
@@ -121,6 +135,7 @@ function GridCard({ story, lead, written, onSelect, i }) {
           <span className="truncate text-[15px] text-muted">{story.source}</span>
         </span>
         <span className="feed-hl line-clamp-4 pb-1 font-serif text-[19px] font-bold">{story.headline}</span>
+        <Speaker story={story} className="text-[14.5px]" />
         <span className="mt-auto flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
           <span className="ml-auto">{written && <Written big />}</span>
@@ -137,6 +152,7 @@ function ListRow({ story, written, onSelect, i }) {
       <span aria-hidden="true" className="feed-rowbar w-1.5 self-stretch" style={{ background: cat.c }} />
       <span className="flex w-[120px] shrink-0"><TopicTag story={story} cat={cat} big className="max-w-full text-center" /></span>
       <span className="feed-hl min-w-0 flex-1 truncate py-2 font-serif text-[18px] font-bold">{story.headline}</span>
+      <Speaker story={story} className="max-w-[180px] shrink-0 text-[14px] text-muted" />
       {written && <Written big />}
       <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
     </li>
@@ -159,6 +175,7 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
           <span className="rounded-full bg-[#F5A524] px-2.5 py-0.5 text-[12px] font-semibold text-ink">{t('app.feed.top')}</span>
         </span>
         <span className="feed-hl line-clamp-3 font-serif text-[18px] font-bold">{story.headline}</span>
+        <Speaker story={story} className="text-[14px] text-[#F5A524]" />
         <span className="flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.lead} fg="#15120E" />
           <span className="ml-auto">{written && <Written />}</span>
@@ -175,6 +192,7 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
           {written && <Written />}
         </span>
         <span className="feed-hl line-clamp-2 font-serif text-[15.5px] font-bold">{story.headline}</span>
+        <Speaker story={story} className="text-[13px] text-muted" />
       </span>
       <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" round />
     </li>

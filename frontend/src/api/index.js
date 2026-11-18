@@ -126,6 +126,8 @@ function toStory(n, lang) {
     tags: n.tags || [],
     contentType: n.content_type || 'news',
     date: when ? new Date(when.endsWith('Z') ? when : when + 'Z') : null,
+    // Who held the press conference or gave the speech (the main one).
+    speaker: (lang === 'en' ? n.speaker?.en : n.speaker?.hi) || n.speaker?.hi || '',
   }
 }
 

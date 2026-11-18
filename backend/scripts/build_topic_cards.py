@@ -28,6 +28,57 @@ from backend.db.mongo import db, news_db
 from backend.services import topic_flow as tf
 
 CARD_MODEL = (os.getenv("TOPIC_CARD_MODEL") or "deepseek-chat").strip()
+# AmbedkarGPT's watcher keeps each channel's processed videos, with titles, in
+# outputs/transcripts/<channel>/processed.json; the titles name the speaker.
+AGPT_OUTPUTS = os.getenv("AGPT_OUTPUTS") or r"D:\Comdur\Ambedkar Gpt\backend\outputs"
+
+
+def video_titles() -> dict[str, str]:
+    import glob
+    import json
+
+    out: dict[str, str] = {}
+    for path in glob.glob(os.path.join(AGPT_OUTPUTS, "transcripts", "*", "processed.json")):
+        try:
+            rows = json.load(open(path, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for r in rows if isinstance(rows, list) else []:
+            if isinstance(r, dict) and r.get("id") and r.get("title"):
+                out[str(r["id"])] = str(r["title"])
+    return out
+
+
+def video_openings() -> dict[str, str]:
+    """
+    The first ~2,500 characters of each video's transcript, by video id. The
+    watcher saves each as <title>.txt with "Link: ...?v=<id>" on line 2; the
+    anchor usually introduces the speaker in the opening.
+    """
+    import glob
+    import re
+
+    out: dict[str, str] = {}
+    for path in glob.glob(os.path.join(AGPT_OUTPUTS, "transcripts", "*", "*.txt")):
+        if path.endswith("_all_transcripts.txt"):
+            continue
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                head = f.read(3000)
+        except OSError:
+            continue
+        m = re.search(r"[?&]v=([\w-]{11})", head[:400])
+        if m:
+            body = head.split("\n", 3)[-1] if head.count("\n") >= 3 else head
+            out[m.group(1)] = body[:2500]
+    return out
+
+
+def video_id(news_doc: dict) -> str:
+    import re
+
+    m = re.search(r"[?&]v=([\w-]{11})", str(news_doc.get("source_url") or ""))
+    return m.group(1) if m else ""
 
 
 def main() -> int:
@@ -54,6 +105,7 @@ def main() -> int:
         todo = todo[: args.limit]
     print(f"topic stories {len(docs)}, with a card {len(done)}, to write {len(todo)}", flush=True)
     if not todo:
+        add_speakers(cards, docs)
         return 0
 
     client = OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
@@ -79,7 +131,43 @@ def main() -> int:
             ok += 1
             print(f"  [{card['stance']}] {doc.get('tenant_slug')}: {card['headline']}", flush=True)
     print(f"done: {ok} cards written, {failed} failed", flush=True)
+    add_speakers(cards, docs, client if todo else None)
     return 0 if not failed or ok else 1
+
+
+def add_speakers(cards, docs: list[dict], client=None) -> None:
+    """The main speaker on every card in the window that has none yet: one small call per video."""
+    by_id = {d["_id"]: d for d in docs}
+    # No speaker yet, or none found before the transcript openings were read.
+    missing = list(cards.find({"news_oid": {"$in": list(by_id)}, "$or": [
+        {"speaker": {"$exists": False}}, {"speaker.hi": "", "speaker_v": {"$ne": 2}}]}, {"news_oid": 1}))
+    if not missing:
+        return
+    titles = video_titles()
+    openings = video_openings()
+    client = client or OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
+    per_video: dict[str, list] = {}
+    for c in missing:
+        doc = by_id[c["news_oid"]]
+        per_video.setdefault(video_id(doc) or str(doc["_id"]), []).append(doc)
+
+    def one(vid, group):
+        lines = [openings[vid]] if openings.get(vid) else [l for d in group for l in tf.topic_lines(d)]
+        return vid, group, tf.find_speaker(client=client, model=CARD_MODEL, title=titles.get(vid, ""), lines=lines)
+
+    found = 0
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for fut in as_completed([pool.submit(one, v, g) for v, g in per_video.items()]):
+            try:
+                vid, group, speaker = fut.result()
+            except Exception as exc:  # noqa: BLE001
+                print(f"  speaker failed: {exc}", flush=True)
+                continue
+            for d in group:
+                cards.update_one({"news_oid": d["_id"]}, {"$set": {"speaker": speaker, "speaker_v": 2}})
+            found += bool(speaker["hi"])
+            print(f"  speaker {vid}: {speaker['hi'] or '-'} / {speaker['en'] or '-'}  ({titles.get(vid, '')[:60]})", flush=True)
+    print(f"speakers: {found} of {len(per_video)} videos named", flush=True)
 
 
 if __name__ == "__main__":

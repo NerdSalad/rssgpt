@@ -129,6 +129,32 @@ def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
     return None
 
 
+# ---------------------------------------------------------------- the speaker
+
+SPEAKER_SYSTEM = """You are given the title of a YouTube video from an Indian political party's channel and the first lines of its transcript.
+Name the main speaker: the leader who holds the press conference or gives the speech. If several people speak, the most senior or most prominent one. Not the host, anchor or moderator. An anchor's introduction ("... जी से आग्रह करती हूँ") often names them.
+Use only the title and the lines. If no name is given in them, answer with empty strings; never guess.
+Return only one JSON object: {"hi": "the name in Hindi (Devanagari), with no honorific like श्री or जी", "en": "the name in English, with no honorific"}"""
+
+
+def find_speaker(*, client, model: str, title: str, lines: list[str]) -> dict[str, str]:
+    """{"hi", "en"}: the video's main speaker from its title and opening lines, or empty strings."""
+    if not title and not lines:
+        return {"hi": "", "en": ""}
+    user_msg = f"Video title: {title or '(unknown)'}\n\nFirst lines:\n" + "\n".join(lines[:25])
+    resp = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "system", "content": SPEAKER_SYSTEM}, {"role": "user", "content": user_msg}],
+        temperature=0,
+        max_tokens=200,
+        response_format={"type": "json_object"},
+    )
+    data = _json(resp.choices[0].message.content or "")
+    data = data if isinstance(data, dict) else {}
+    clean = lambda v: re.sub(r"^(श्री|श्रीमती|डॉ\.?|Shri|Smt\.?|Dr\.?)\s+|\s+जी$", "", str(v or "").strip()).strip()[:60]
+    return {"hi": clean(data.get("hi")), "en": clean(data.get("en"))}
+
+
 # ---------------------------------------------------------------- step 2: a post
 
 def frame_for(frames: list[str], written_before: int) -> tuple[int, str]:

@@ -130,6 +130,8 @@ export default {
   },
 
   feed: {
+    speaker: 'Spoken by {{name}}',
+    speakerSr: 'Spoken by',
     search: 'Search stories',
     filter: 'Filter news',
     partyName: 'Bharatiya Janata Party',

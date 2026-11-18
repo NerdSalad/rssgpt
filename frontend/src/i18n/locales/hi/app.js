@@ -130,6 +130,8 @@ export default {
   },
 
   feed: {
+    speaker: 'वक्ता: {{name}}',
+    speakerSr: 'वक्ता',
     search: 'ख़बरें खोजें',
     filter: 'फ़िल्टर',
     partyName: 'भारतीय जनता पार्टी',

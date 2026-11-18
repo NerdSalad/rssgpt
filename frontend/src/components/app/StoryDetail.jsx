@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cx } from '../sb'
+import { cx, Icons } from '../sb'
 
 function readingMinutes(...texts) {
   const words = texts.join(' ').trim().split(/[\s।]+/).filter(Boolean).length
@@ -53,6 +53,12 @@ export default function StoryDetail({ story, loading, compact = false }) {
           {story.source}
         </span>
         <span className="font-mono text-[12px] tracking-[.06em] text-muted uppercase">{t('app.storyDetail.label')}</span>
+        {story.speaker && (
+          <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+            <Icons.Mic size={16} />
+            {t('app.feed.speaker', { name: story.speaker })}
+          </span>
+        )}
       </div>
 
       <h3 className={cx('m-0 font-serif font-bold text-ink', compact ? 'text-[18px] leading-[1.6]' : 'text-[clamp(24px,2.6vw,32px)] leading-[1.45]')}>
