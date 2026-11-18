@@ -1,6 +1,6 @@
 Leader photos on the post image card (src/utils/postImage.js).
 
-modi-shah.webp   Narendra Modi in front, Amit Shah behind: photos supplied by the team,
+modi-shah.webp   Narendra Modi in front (arms kept), Amit Shah behind with his microphone: photos supplied by the team,
                  backgrounds removed (rembg) and set together.
 yogi.webp, vajpayee.webp, rajnath.webp
                  Square crops of the cut-outs already in public/leaders.
