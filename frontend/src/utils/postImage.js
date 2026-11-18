@@ -327,13 +327,13 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
       const h = (leader.height / leader.width) * w;
       ctx.drawImage(fadedFoot(leader, w, h), ax + (460 - w) / 2, P.leaderBox.top, w, h);
     } else if (leader) {
-      // Inside the arch with room above the head and at the sides, standing
-      // on the footer: taller or wider and the arch crops the head and arms.
-      const s = Math.min(660 / leader.height, 430 / leader.width);
+      // Filling the arch, standing on the footer: a little wider than the
+      // arch, so only the outer edge of the arms and the microphone stand is
+      // cut, and no empty ground is left at its foot.
+      const s = Math.min(720 / leader.height, 540 / leader.width);
       const w = leader.width * s;
       const h = leader.height * s;
-      // Raised off the footer (LIFT), its foot fading into the arch.
-      ctx.drawImage(fadedFoot(leader, w, h, 130), ax + (460 - w) / 2, FOOT_Y - h - LIFT, w, h);
+      ctx.drawImage(leader, ax + (460 - w) / 2, FOOT_Y - h, w, h);
     } else if (symbol) {
       ctx.globalAlpha = 0.25;
       ctx.drawImage(symbol, ax + 60, ay + 260, 340, 340);
