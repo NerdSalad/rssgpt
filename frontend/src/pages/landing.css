@@ -241,3 +241,8 @@
 @keyframes wr-fade { from { opacity: 0; } }
 @keyframes wr-up { from { opacity: 0; transform: translateY(32px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .wr-modal-bg, .wr-modal-card { animation: none; } }
+
+/* Team cards: the photo fills the frame and zooms a little on hover. */
+.lp-team-ph img { transition: transform .7s var(--ease-out); }
+.sb-vc:hover .lp-team-ph img, .sb-vc:focus-within .lp-team-ph img { transform: scale(1.05); }
+@media (prefers-reduced-motion: reduce) { .lp-team-ph img { transition: none; } }

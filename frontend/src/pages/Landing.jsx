@@ -12,6 +12,7 @@ import WarRoom from '../components/landing/WarRoom.jsx'
 import HowItWorks from '../components/landing/HowItWorks.jsx'
 import Issues from '../components/landing/Issues.jsx'
 import Why from '../components/landing/Why.jsx'
+import Team from '../components/landing/Team.jsx'
 import Faq from '../components/landing/Faq.jsx'
 import Closing from '../components/landing/Closing.jsx'
 import LangPopup from '../components/landing/LangPopup.jsx'
@@ -83,6 +84,7 @@ export default function Landing() {
           <Issues />
           <WarRoom />
           <HowItWorks />
+          <Team />
           <Faq />
         </main>
         <Closing />

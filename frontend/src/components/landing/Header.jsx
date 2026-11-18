@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icons, LangToggle, RollButton, Wordmark, cx } from '../sb'
 import AnchorLink from './AnchorLink'
+import PlatformLogo from '../sb/PlatformLogo'
+import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_WA } from '../../data/team'
 
 // Anchor links. "How it works" shows only where there's room (xl and up).
 const NAV = [
   { id: 'issues', key: 'issues' },
   // "Services" opens the voices section and its "Build your narrative" button.
   { id: 'voices', key: 'warroom' },
+  { id: 'team', key: 'team' },
   { id: 'faq', key: 'faq' },
   { id: 'how', key: 'how', wide: true },
 ]
@@ -77,6 +80,17 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2.5">
+          {/* The RSS-GPT number: full on wide screens, the WhatsApp mark on smaller ones. */}
+          <a
+            href={CONTACT_PHONE_WA}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${t('landing.nav.whatsapp')}: ${CONTACT_PHONE_DISPLAY}`}
+            className="inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] border-ink px-3 text-[15px] font-semibold whitespace-nowrap no-underline hover:bg-paper-2 xl:px-4"
+          >
+            <PlatformLogo platform="whatsapp" size={18} className="text-[#1FA855]" />
+            <span className="hidden font-mono text-[14px] tracking-[.02em] xl:inline">{CONTACT_PHONE_DISPLAY}</span>
+          </a>
           <LangToggle id="site-lang-toggle" />
           {/* Wrapped: RollButton's own inline-flex would override `hidden`. */}
           <span className="hidden sm:contents">
@@ -122,6 +136,15 @@ export default function Header() {
           <RollButton to="/signup" variant="accent" size="lg" full>
             {t('landing.nav.start')}
           </RollButton>
+          <a
+            href={CONTACT_PHONE_WA}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2.5 text-[18px] font-semibold text-dark-text no-underline"
+          >
+            <PlatformLogo platform="whatsapp" size={22} className="text-[#25D366]" />
+            {t('landing.nav.whatsapp')}: <span className="font-mono">{CONTACT_PHONE_DISPLAY}</span>
+          </a>
           <p className="m-0 font-mono text-[12px] tracking-[.08em] text-dark-muted">{t('common.values')}</p>
         </div>
       </div>
