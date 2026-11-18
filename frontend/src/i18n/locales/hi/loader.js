@@ -3,6 +3,7 @@ export default {
   l1: 'जय श्री राम',
   signup: 'स्वागत है!',
   google: 'फिर से स्वागत!',
+  welcome: 'फिर से स्वागत!',
   page: 'एक पल…',
   landing: 'अखंड भारत',
   ready: 'चलिए, शुरू करें',

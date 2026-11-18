@@ -102,7 +102,10 @@
 .feed-row:hover .feed-arrow,
 .feed-cta:focus-visible .feed-arrow { transform: translateX(4px); }
 .feed-cta { transition: filter .25s ease, transform .35s cubic-bezier(.22, 1, .36, 1); }
-.feed-cta:hover { filter: brightness(1.08); }
+/* Not a filter: a filter makes the button the containing block of its
+   stretched ::after, which then shrinks to the button and the rest of the
+   card stops opening the story. */
+.feed-cta:hover { box-shadow: inset 0 0 0 999px rgba(255, 255, 255, .1); }
 
 /* List row hover: a tint of the category, a wider bar, the headline eases right. */
 .feed-row { transition: background-color .35s ease; }

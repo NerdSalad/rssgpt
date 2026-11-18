@@ -24,10 +24,11 @@ export default function Login() {
   const loader = useLoader()
   const navigate = useNavigate()
 
-  // A phone/email login goes into the app behind the short 'page' curtain.
+  // A phone/email login goes into the app behind the diya ('welcome') curtain,
+  // as sign-up does; a new number (sign-up continues) behind the short one.
   const signInViaCurtain = async (res) => {
     try {
-      await loader.run({ variant: 'page' }, async () => {
+      await loader.run({ variant: res?.user?.profileComplete ? 'welcome' : 'page' }, async () => {
         if (res?.user?.profileComplete) await api.getStories({ lang: i18n.language }).catch(() => null)
       })
     } finally {

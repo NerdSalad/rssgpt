@@ -3,6 +3,7 @@ export default {
   l1: 'Jai Shree Ram',
   signup: 'Welcome!',
   google: 'Welcome back!',
+  welcome: 'Welcome back!',
   page: 'One moment…',
   landing: 'Akhand Bharat',
   ready: "Let's begin",
