@@ -299,11 +299,10 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     : ownStateListed ? userState : 'all'
   const inLevel = (s) => (s.scope || 'national') === level && (level === 'national' || region === 'all' || s.region === region)
 
-  // Today by default; a feed with nothing from today (at this level) opens on 7 days.
+  // Everything by default ('All'); Yesterday and Today narrow it.
   const levelStories = useMemo(() => stories.filter(inLevel), // eslint-disable-line react-hooks/exhaustive-deps
     [stories, level, region])
-  const hasToday = useMemo(() => levelStories.some((s) => dayKey(s.date) === todayKey), [levelStories, todayKey])
-  const when = whenChoice || (hasToday || !levelStories.length ? 'today' : 'week')
+  const when = whenChoice || 'week'
   const inWhen = (s) => when === 'week' || dayKey(s.date) === (when === 'today' ? todayKey : yesterdayKey)
 
   // Rail and tab counts are for the level and state in view.
