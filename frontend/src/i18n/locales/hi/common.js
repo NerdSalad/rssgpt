@@ -3,7 +3,7 @@ export default {
   brand: 'RSS-GPT',
   greet: 'जय श्री राम',
   bmkj: 'भारत माता की जय',
-  values: 'राष्ट्र · समान जाति · समान संस्कृति या सभ्यता',
+  values: 'राष्ट्र · जाति · संस्कृति',
   valuesCaps: 'RASHTRA · JATI · SANSKRITI',
   disclaimer: 'एक स्वतंत्र प्लेटफ़ॉर्म। RSS या BJP द्वारा संचालित या आधिकारिक रूप से संबद्ध नहीं।',
   rights: 'RSS-GPT. सर्वाधिकार सुरक्षित।',
