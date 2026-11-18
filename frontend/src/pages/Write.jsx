@@ -397,7 +397,7 @@ export default function Write() {
       error={error}
       notice={notice}
       animateKey={animateKey}
-      name={user?.name}
+      name={user?.isGuest ? t('app.guest.name') : user?.name}
       canPublish={canPublish}
       publishLimitText={t('app.write.publishLimit', { limit: quota?.limit ?? 5 })}
       onShared={markShared}

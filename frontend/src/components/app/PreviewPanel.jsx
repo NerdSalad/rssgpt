@@ -77,6 +77,18 @@ export default function PreviewPanel({
   const imageMode = Boolean(post && imageFor === post.id && !post.sangh)
   const image = usePostImage({ active: imageMode, post: shown, look, author: name, role })
 
+  const imageButton = post && !post.sangh && (
+    <button
+      type="button"
+      onClick={() => setImageFor(post.id)}
+      disabled={busy}
+      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink bg-saffron-tint px-4 text-[16px] font-semibold text-ink transition-colors duration-300 hover:bg-saffron disabled:opacity-50"
+    >
+      <Icons.Image size={19} />
+      {t('app.image.make')}
+    </button>
+  )
+
   const [pasteMsg, setPasteMsg] = useState('')
   const mainAction = () => {
     const target = shareTarget(platform, text)
@@ -185,9 +197,14 @@ export default function PreviewPanel({
         </div>
       )}
 
-      {post && guest && !busy && <GuestPanel />}
+      {post && guest && !busy && !imageMode && (
+        <>
+          {imageButton}
+          <GuestPanel />
+        </>
+      )}
 
-      {post && !guest && imageMode && (
+      {post && imageMode && (
         <PostImagePanel file={image.file} text={text} look={look} onLook={setLook} onBack={() => setImageFor(null)} />
       )}
 
@@ -206,17 +223,7 @@ export default function PreviewPanel({
             <span className="sr-only-sb" aria-live="polite">{copied ? t('app.write.copied') : ''}</span>
           </div>
 
-          {!post.sangh && (
-            <button
-              type="button"
-              onClick={() => setImageFor(post.id)}
-              disabled={busy}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink bg-saffron-tint px-4 text-[16px] font-semibold text-ink transition-colors duration-300 hover:bg-saffron disabled:opacity-50"
-            >
-              <Icons.Image size={19} />
-              {t('app.image.make')}
-            </button>
-          )}
+          {imageButton}
 
           <button
             type="button"

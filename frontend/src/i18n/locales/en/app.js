@@ -352,8 +352,8 @@ export default {
     errTooMany: 'Too many messages from here. Please try again in a few minutes.',
   },
   guest: {
-    name: 'Guest',
-    initial: 'G',
+    name: 'Namoh Patwardhan',
+    initial: 'N',
     strip: 'You are a BJP guest',
     stripNote: 'Read and write 5 posts a day; sign up free to copy and share.',
     signUp: 'Sign up free',
