@@ -344,8 +344,8 @@ function drawRising(ctx, { map, mapLine, flag, T }) {
     // Planted in central India: the pole's foot near the map's middle.
     const fh = 400;
     const fw = (flag.width / flag.height) * fh;
-    const fx = mx + mw * 0.36;
-    const fy = my + mh * 0.62 - fh;
+    const fx = mx + mw * 0.29;
+    const fy = my + mh * 0.62 - fh + 50;
     ctx.save();
     ctx.shadowColor = 'rgba(255,120,30,0.55)';
     ctx.shadowBlur = 40;
