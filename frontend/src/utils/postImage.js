@@ -14,6 +14,10 @@
  *   the main leaders       large on the right: Modi ji, Amit Shah ji behind him
  *   round photos           Yogi ji, Atal ji, Rajnath ji, top right
  *
+ * The Sangh's card ("sangh", for swayamsevaks) is mirrored: the
+ * Sarsanghchalak on the left, rising out of Akhand Bharat, and the words in a
+ * column on the right.
+ *
  * The headline is the couplet; the kicker, supporting line, chips and coloured
  * phrase come from the post's generation (post_parts.card). A post without
  * them (written before, or by the old flow) gets the party's default kicker
@@ -49,11 +53,30 @@ export const PARTIES = {
     leader: '/post-card/leaders/modi-shah.webp',
     team: ['/post-card/leaders/yogi.webp', '/post-card/leaders/vajpayee.webp', '/post-card/leaders/rajnath.webp'],
   },
+  sangh: {
+    name: 'राष्ट्रीय स्वयंसेवक संघ', line: 'संघे शक्ति कलौ युगे', kicker: 'संघ दृष्टि',
+    logo: '/brand/mark.svg', symbol: null, stripe: ['#ff9933', '#e2611c', '#ff9933'],
+    leader: '/post-card/leaders/bhagwat.webp',
+    // Akhand Bharat (Natural Earth outlines, public domain): the ground he rises from.
+    map: '/post-card/akhand-bharat.png',
+    mapLine: '/post-card/akhand-bharat-line.png',
+    team: [],
+    mirror: true,
+    ring: '#fff6ea',
+  },
 };
 
 // The two looks. Token names follow the redesign's CSS.
 const LOOKS = {
   dark: {
+    sangh: {
+      bg: ['#4a1606', '#2a0c03', '#160601'], glow: 'rgba(255,153,51,0.30)', glow2: 'rgba(122,40,8,1)',
+      l1: '#ffffff', l2: '#ff9933', ink: '#ffffff', muted: 'rgba(255,255,255,0.84)', strong: '#ffb347',
+      kickerBg: '#ff9933', kickerInk: '#1d0b02', dot: '#7a2008', bar: '#ff9933',
+      chipBg: 'rgba(255,255,255,0.08)', chipLine: 'rgba(255,255,255,0.22)', arrow: '#ffb347',
+      foot: '#0f0401', footLine: '#ff9933', footLineW: 4, tags: '#ffc27a', brand: '#ffffff', ring: '#0f0401', halo: 'rgba(255,153,51,',
+      map: ['#ff9933', '#9a3412'], mapAlpha: 0.42, mapGlow: 'rgba(255,153,51,0.7)', mapLine: '#ffb347', teamBg: '#fdf3e4',
+    },
     bjp: {
       bg: ['#4a1606', '#2a0c03', '#160601'], glow: 'rgba(255,153,51,0.34)', glow2: 'rgba(122,40,8,1)',
       l1: '#ffffff', l2: '#ff9933', ink: '#ffffff', muted: 'rgba(255,255,255,0.84)', strong: '#ffb347',
@@ -64,6 +87,14 @@ const LOOKS = {
     },
   },
   light: {
+    sangh: {
+      bg: ['#fff8ea', '#fde7bf', '#f9d38f'], glow: 'rgba(255,214,140,0.9)',
+      l1: '#7a2008', l2: '#e2570f', ink: '#3b1206', muted: '#5a2a14', strong: '#c2410c',
+      kickerBg: '#7a2008', kickerInk: '#ffffff', dot: '#ffb347', bar: '#e2570f',
+      chipBg: 'rgba(255,255,255,0.6)', chipLine: 'rgba(122,32,8,0.25)', arrow: '#c2410c',
+      foot: '#fffaf0', footLine: '#7a2008', footLineW: 6, tags: '#c2410c', brand: '#3b1206', ring: '#fffaf0',
+      map: ['#ffc277', '#f08a3c'], mapAlpha: 0.55, mapGlow: 'rgba(226,97,28,0.35)', mapLine: '#c2410c', teamBg: '#fff3df',
+    },
     bjp: {
       bg: ['#fff8ea', '#fde7bf', '#f9d38f'], glow: 'rgba(255,214,140,0.9)',
       l1: '#7a2008', l2: '#e2570f', ink: '#3b1206', muted: '#5a2a14', strong: '#c2410c',
@@ -253,6 +284,64 @@ function archPath(ctx, x, y, w, h) {
 }
 
 /**
+ * The Sangh's hero, on the left: Akhand Bharat in saffron, glowing, and the
+ * Sarsanghchalak rising out of it, his foot fading into the map.
+ */
+function drawRising(ctx, { map, mapLine, leader, T }) {
+  // The map high on the left, its outline crisp over a soft glowing fill, so
+  // the shape reads even where the figure covers it.
+  const tinted = (img, w, h, paint) => {
+    const c = document.createElement('canvas');
+    c.width = Math.round(w);
+    c.height = Math.round(h);
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, w, h);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = paint(g);
+    g.fillRect(0, 0, w, h);
+    return c;
+  };
+  const mw = 520; // ends before the column (it starts at 512)
+  const mh = map ? (map.height / map.width) * mw : 0;
+  const mx = -14;
+  const my = 110;
+  if (map) {
+    const fill = tinted(map, mw, mh, (g) => {
+      const mg = g.createLinearGradient(0, 0, 0, mh);
+      mg.addColorStop(0, T.map[0]);
+      mg.addColorStop(1, T.map[1]);
+      return mg;
+    });
+    ctx.save();
+    ctx.globalAlpha = T.mapAlpha;
+    ctx.shadowColor = T.mapGlow;
+    ctx.shadowBlur = 60;
+    ctx.drawImage(fill, mx, my, mw, mh);
+    ctx.restore();
+  }
+  if (mapLine) {
+    const line = tinted(mapLine, mw, mh, () => T.mapLine);
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.shadowColor = T.mapGlow;
+    ctx.shadowBlur = 18;
+    ctx.drawImage(line, mx, my, mw, mh);
+    ctx.restore();
+  }
+  if (leader) {
+    // Rising out of the map: his head in its heart, standing on the footer,
+    // his foot fading out; never into the column on the right.
+    const s = Math.min(640 / leader.height, 480 / leader.width);
+    const w = leader.width * s;
+    const h = leader.height * s;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 20;
+    ctx.drawImage(fadedFoot(leader, w, h, 200), 20, FOOT_Y - h + 12, w, h);
+    ctx.restore();
+  }
+}
+
+/**
  * Draws the card on `canvas` (made 1080x1080). Resolves when it is done.
  * `card` is the post's {kicker, sub, chips, highlight}, any of them optional.
  */
@@ -264,11 +353,13 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
   await loadFonts();
-  const [logo, leader, symbol, ...teamPhotos] = await Promise.all([
-    loadImage(P.logo), loadImage(P.leader), loadImage(P.symbol), ...P.team.map(loadImage),
+  const [logo, leader, symbol, map, mapLine, ...teamPhotos] = await Promise.all([
+    loadImage(P.logo), loadImage(P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), ...P.team.map(loadImage),
   ]);
   const team = teamPhotos.filter(Boolean).slice(0, 4);
-  const colW = light ? 500 : 560;
+  const colW = P.mirror ? 520 : light ? 500 : 560;
+  // The column's left edge: on the left, or on the right when mirrored.
+  const X = P.mirror ? SIZE - 48 - colW : LEFT;
   const width = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
 
   // ── Ground ──────────────────────────────────────────────────────────────
@@ -276,7 +367,8 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   T.bg.forEach((c, i) => g.addColorStop(i / (T.bg.length - 1), c));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, SIZE, SIZE);
-  const glow = ctx.createRadialGradient(SIZE * 0.84, SIZE * 0.36, 0, SIZE * 0.84, SIZE * 0.36, light ? 700 : 620);
+  const gx = P.mirror ? SIZE * 0.24 : SIZE * 0.84;
+  const glow = ctx.createRadialGradient(gx, SIZE * 0.4, 0, gx, SIZE * 0.4, light ? 700 : 620);
   glow.addColorStop(0, T.glow);
   glow.addColorStop(0.64, 'rgba(0,0,0,0)');
   ctx.fillStyle = glow;
@@ -301,7 +393,9 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   }
 
   // ── The main leader ─────────────────────────────────────────────────────
-  if (light) {
+  if (P.mirror) {
+    drawRising(ctx, { map, mapLine, leader, T });
+  } else if (light) {
     const ax = SIZE - 30 - 460;
     const ay = FOOT_Y - 780;
     ctx.save();
@@ -391,18 +485,18 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   // Party: logo in a white ring, name and line.
   if (logo) {
     ctx.save();
-    ctx.beginPath(); ctx.arc(LEFT + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = '#ff9933'; ctx.fill();
-    ctx.beginPath(); ctx.arc(LEFT + 34, TOP + 34, 34, 0, Math.PI * 2); ctx.clip();
+    ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
+    ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 34, 0, Math.PI * 2); ctx.clip();
     const ls = Math.min(56 / logo.width, 56 / logo.height);
-    ctx.drawImage(logo, LEFT + 34 - (logo.width * ls) / 2, TOP + 34 - (logo.height * ls) / 2, logo.width * ls, logo.height * ls);
+    ctx.drawImage(logo, X + 34 - (logo.width * ls) / 2, TOP + 34 - (logo.height * ls) / 2, logo.width * ls, logo.height * ls);
     ctx.restore();
   }
   ctx.fillStyle = T.ink;
   ctx.font = `700 28px ${HIND}`;
-  ctx.fillText(P.name, LEFT + 84, TOP + 32);
+  ctx.fillText(P.name, X + 84, TOP + 32);
   ctx.fillStyle = T.muted;
   ctx.font = `500 20px ${HIND}`;
-  ctx.fillText(P.line, LEFT + 84, TOP + 58);
+  ctx.fillText(P.line, X + 84, TOP + 58);
 
   const [line1, line2] = headlineLines(headline);
   const kicker = String(card.kicker || P.kicker).trim();
@@ -492,48 +586,48 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   // Kicker pill.
   ctx.font = `700 30px ${HIND}`;
   const kw = ctx.measureText(kicker).width + 64;
-  roundRect(ctx, LEFT, B.kickerY, kw, 56, 28);
+  roundRect(ctx, X, B.kickerY, kw, 56, 28);
   ctx.fillStyle = T.kickerBg; ctx.fill();
-  ctx.beginPath(); ctx.arc(LEFT + 24, B.kickerY + 28, 11, 0, Math.PI * 2);
+  ctx.beginPath(); ctx.arc(X + 24, B.kickerY + 28, 11, 0, Math.PI * 2);
   ctx.fillStyle = light ? 'rgba(255,179,71,0.3)' : 'rgba(19,136,8,0.28)'; ctx.fill();
-  ctx.beginPath(); ctx.arc(LEFT + 24, B.kickerY + 28, 6, 0, Math.PI * 2);
+  ctx.beginPath(); ctx.arc(X + 24, B.kickerY + 28, 6, 0, Math.PI * 2);
   ctx.fillStyle = T.dot; ctx.fill();
   ctx.fillStyle = T.kickerInk;
-  ctx.fillText(kicker, LEFT + 42, B.kickerY + 39);
+  ctx.fillText(kicker, X + 42, B.kickerY + 39);
 
   // Headline: line 1 in the ink, line 2 larger in the accent.
   let hy = B.headY;
   ctx.font = `700 ${h1}px ${KHAND}`;
   ctx.fillStyle = T.l1;
-  B.head.l1.forEach((t) => { ctx.fillText(t, LEFT, hy + h1 * 0.9); hy += h1 * LH; });
+  B.head.l1.forEach((t) => { ctx.fillText(t, X, hy + h1 * 0.9); hy += h1 * LH; });
   if (B.head.l2.length) {
     ctx.save();
     ctx.font = `700 ${h2}px ${KHAND}`;
     if (!light) { ctx.shadowColor = 'rgba(255,153,51,0.25)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 6; }
     ctx.fillStyle = T.l2;
-    B.head.l2.forEach((t) => { ctx.fillText(t, LEFT, hy + h2 * 0.9); hy += h2 * LH; });
+    B.head.l2.forEach((t) => { ctx.fillText(t, X, hy + h2 * 0.9); hy += h2 * LH; });
     ctx.restore();
   }
 
   // Supporting line beside the bar.
   if (sub && B.subLines.length) {
     ctx.fillStyle = T.bar;
-    ctx.fillRect(LEFT, B.subY, 6, B.subLines.length * 52 - 4);
+    ctx.fillRect(X, B.subY, 6, B.subLines.length * 52 - 4);
     ctx.fillStyle = T.ink;
     ctx.font = `600 40px ${HIND}`;
-    B.subLines.forEach((l, i) => ctx.fillText(l, LEFT + 26, B.subY + 40 + i * 52));
+    B.subLines.forEach((l, i) => ctx.fillText(l, X + 26, B.subY + 40 + i * 52));
   }
 
   // Chips: "A -> B".
   if (chips.length) {
-    let x = LEFT;
+    let x = X;
     let y = B.chipsY;
     chips.forEach(([a, b]) => {
       ctx.font = `600 28px ${HIND}`;
       const aw = ctx.measureText(a).width;
       const bw = ctx.measureText(b).width;
       const cw = aw + bw + 40 + 34;
-      if (x > LEFT && x + cw > LEFT + colW) { x = LEFT; y += 68; }
+      if (x > X && x + cw > X + colW) { x = X; y += 68; }
       roundRect(ctx, x, y, cw, 56, 14);
       ctx.fillStyle = T.chipBg; ctx.fill();
       ctx.lineWidth = 1.5; ctx.strokeStyle = T.chipLine; ctx.stroke();
@@ -551,7 +645,7 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
 
   // The post, at the foot of the column, its key phrase coloured.
   B.punchLines.forEach((line, i) => {
-    let x = LEFT;
+    let x = X;
     const y = B.punchTop + punchSize + i * punchSize * 1.38;
     line.forEach((tok, j) => {
       ctx.font = `${tok.strong ? 700 : 500} ${punchSize}px ${HIND}`;

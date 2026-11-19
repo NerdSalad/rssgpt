@@ -15,17 +15,20 @@ export default function usePostImage({ active, post, look, author, role }) {
   const tags = (post?.tags || []).join(' ')
   const card = post?.imageCard
   const id = post?.id
+  const sangh = Boolean(post?.sangh)
 
   useEffect(() => {
     if (!active || !text || !canvasRef.current) return undefined
     let live = true
     setFile(null)
     const paras = text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)
+    const rest = headline ? paras : paras.slice(1)
     drawPostImage(canvasRef.current, {
       headline: headline || paras[0] || '',
-      body: (headline ? paras : paras.slice(1)).join('\n'),
+      // A Sangh post runs long: its first paragraph is what the card holds.
+      body: (sangh ? rest.slice(0, 1) : rest).join('\n'),
       hashtags: tags ? tags.split(' ') : [],
-      party: 'bjp',
+      party: sangh ? 'sangh' : 'bjp',
       look,
       card: card || {},
       author: author || '',
@@ -38,7 +41,7 @@ export default function usePostImage({ active, post, look, author, role }) {
     return () => {
       live = false
     }
-  }, [active, headline, text, tags, card, look, author, role, id])
+  }, [active, headline, text, tags, card, look, author, role, id, sangh])
 
   return { canvasRef, file }
 }

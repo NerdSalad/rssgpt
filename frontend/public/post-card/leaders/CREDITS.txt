@@ -4,3 +4,9 @@ modi-shah.webp   Narendra Modi in front (arms kept), Amit Shah behind with his m
                  backgrounds removed (rembg) and set together.
 yogi.webp, vajpayee.webp, rajnath.webp
                  Square crops of the cut-outs already in public/leaders.
+
+bhagwat.webp     Dr. Mohan Bhagwat, background removed (the cut-out made for the Sangh banner).
+../akhand-bharat.png, ../akhand-bharat-line.png
+                 Akhand Bharat drawn from Natural Earth 1:50m countries (public domain):
+                 India, Pakistan, Bangladesh, Afghanistan, Nepal, Bhutan, Sri Lanka and
+                 Myanmar, with Aksai Chin filled in.

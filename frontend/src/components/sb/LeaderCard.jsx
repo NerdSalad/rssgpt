@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { SKINS } from '../../data/leaders'
+import { leaderName, SKINS } from '../../data/leaders'
 import { cx } from './util'
 
 /**
@@ -12,7 +12,9 @@ export default function LeaderCard({ leader, lang = 'hi', to, onClick, copy = fa
   const phHeight = Math.round(250 * scale)
   const role = lang === 'hi' ? leader.roleHi || leader.role : leader.role
   const years = lang === 'hi' ? leader.yearsHi || leader.years : leader.years
-  const label = lang === 'hi' ? `${leader.hi}, ${role}` : `${leader.name}, ${role}`
+  const nameHi = leaderName(leader, 'hi')
+  const nameEn = leaderName(leader, 'en')
+  const label = `${lang === 'hi' ? nameHi : nameEn}, ${role}`
 
   const body = (
     <>
@@ -39,11 +41,11 @@ export default function LeaderCard({ leader, lang = 'hi', to, onClick, copy = fa
       </div>
       <div className="flex flex-col gap-0.5">
         {lang === 'hi' ? (
-          <strong className="font-serif text-[18px] leading-[1.5] font-bold">{leader.hi}</strong>
+          <strong className="font-serif text-[18px] leading-[1.5] font-bold">{nameHi}</strong>
         ) : (
           <>
-            <strong className="font-display text-[26px] leading-none font-bold uppercase">{leader.name}</strong>
-            <span className="font-serif text-[15px] leading-[1.6]" style={{ color: s.sub }}>{leader.hi}</span>
+            <strong className="font-display text-[26px] leading-none font-bold uppercase">{nameEn}</strong>
+            <span className="font-serif text-[15px] leading-[1.6]" style={{ color: s.sub }}>{nameHi}</span>
           </>
         )}
       </div>

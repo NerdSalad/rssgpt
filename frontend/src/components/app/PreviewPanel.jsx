@@ -71,13 +71,13 @@ export default function PreviewPanel({
   const frame = post?.topicFrame
 
   // "Make an image": the post shown as its image card in place of the text,
-  // with the image's options below it. Not for Sangh posts (their own card later).
+  // with the image's options below it. A Sangh post gets the Sangh's card.
   const [imageFor, setImageFor] = useState(null)
   const [look, setLook] = useState('dark')
-  const imageMode = Boolean(post && imageFor === post.id && !post.sangh)
+  const imageMode = Boolean(post && imageFor === post.id)
   const image = usePostImage({ active: imageMode, post: shown, look, author: name, role })
 
-  const imageButton = post && !post.sangh && (
+  const imageButton = post && (
     <button
       type="button"
       onClick={() => setImageFor(post.id)}
