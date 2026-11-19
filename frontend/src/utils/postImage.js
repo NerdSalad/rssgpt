@@ -57,10 +57,13 @@ export const PARTIES = {
     name: 'राष्ट्रीय स्वयंसेवक संघ', line: 'संघे शक्ति कलौ युगे', kicker: 'संघ दृष्टि',
     logo: '/brand/mark.svg', symbol: null, stripe: ['#ff9933', '#e2611c', '#ff9933'],
     leader: '/post-card/leaders/bhagwat.webp',
+    // The six Sarsanghchalaks, in order, in the round photos (top left).
+    team: ['hedgewar', 'golwalkar', 'deoras', 'rajendra-singh', 'sudarshan', 'bhagwat'].map((n) => `/post-card/leaders/sangh-${n}.webp`),
+    // The header's mark is the swastika (drawn), the Om bhagwa dhwaj stands in the map.
+    swastika: true,
     // Akhand Bharat (Natural Earth outlines, public domain): the ground he rises from.
     map: '/post-card/akhand-bharat.png',
     mapLine: '/post-card/akhand-bharat-line.png',
-    team: [],
     mirror: true,
     ring: '#fff6ea',
   },
@@ -288,8 +291,9 @@ function archPath(ctx, x, y, w, h) {
  * Sarsanghchalak rising out of it, his foot fading into the map.
  */
 function drawRising(ctx, { map, mapLine, leader, T }) {
-  // The map high on the left, its outline crisp over a soft glowing fill, so
-  // the shape reads even where the figure covers it.
+  // The map large on the left, its outline crisp over a soft glowing fill,
+  // the Om bhagwa dhwaj at its heart, and the Sarsanghchalak rising out of it
+  // at the bottom left.
   const tinted = (img, w, h, paint) => {
     const c = document.createElement('canvas');
     c.width = Math.round(w);
@@ -301,10 +305,10 @@ function drawRising(ctx, { map, mapLine, leader, T }) {
     g.fillRect(0, 0, w, h);
     return c;
   };
-  const mw = 520; // ends before the column (it starts at 512)
+  const mw = 600; // ends before the column (it starts at 562)
   const mh = map ? (map.height / map.width) * mw : 0;
-  const mx = -14;
-  const my = 110;
+  const mx = -50;
+  const my = 128;
   if (map) {
     const fill = tinted(map, mw, mh, (g) => {
       const mg = g.createLinearGradient(0, 0, 0, mh);
@@ -328,17 +332,82 @@ function drawRising(ctx, { map, mapLine, leader, T }) {
     ctx.drawImage(line, mx, my, mw, mh);
     ctx.restore();
   }
+  // The bhagwa dhwaj with Om, planted in the heart of the map.
+  drawDhwaj(ctx, mx + mw * 0.47, my + mh * 0.2, 1);
   if (leader) {
-    // Rising out of the map: his head in its heart, standing on the footer,
-    // his foot fading out; never into the column on the right.
-    const s = Math.min(640 / leader.height, 480 / leader.width);
+    const s = Math.min(560 / leader.height, 440 / leader.width);
     const w = leader.width * s;
     const h = leader.height * s;
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 20;
-    ctx.drawImage(fadedFoot(leader, w, h, 200), 20, FOOT_Y - h + 12, w, h);
+    ctx.drawImage(fadedFoot(leader, w, h, 180), -24, FOOT_Y - h + 12, w, h);
     ctx.restore();
   }
+}
+
+/** The Sangh's bhagwa dhwaj (two saffron pennants) with Om, on a pole; (x, y) is the pole's top. */
+function drawDhwaj(ctx, x, y, k = 1) {
+  const pole = 210 * k;
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,140,40,0.7)';
+  ctx.shadowBlur = 30;
+  // pole and finial
+  ctx.strokeStyle = '#6b3a12';
+  ctx.lineWidth = 6 * k;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + pole); ctx.stroke();
+  ctx.fillStyle = '#f5b301';
+  ctx.beginPath(); ctx.arc(x, y - 4 * k, 8 * k, 0, Math.PI * 2); ctx.fill();
+  // two pennants, the upper larger
+  const g = ctx.createLinearGradient(x, y, x + 150 * k, y + 120 * k);
+  g.addColorStop(0, '#ff8f1f');
+  g.addColorStop(1, '#e2611c');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x + 3 * k, y + 6 * k);
+  ctx.lineTo(x + 150 * k, y + 52 * k);
+  ctx.lineTo(x + 70 * k, y + 72 * k);
+  ctx.lineTo(x + 135 * k, y + 112 * k);
+  ctx.lineTo(x + 3 * k, y + 124 * k);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  // Om, white
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 ${Math.round(48 * k)}px ${HIND}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ॐ', x + 46 * k, y + 64 * k);
+  ctx.restore();
+}
+
+/**
+ * The Hindu swastika (卐: arms turning clockwise, a dot in each quarter),
+ * centred on (cx, cy), `size` across.
+ */
+function drawSwastika(ctx, cx, cy, size, color) {
+  const a = size / 2;
+  const t = size * 0.13;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = t;
+  ctx.lineCap = 'square';
+  ctx.lineJoin = 'miter';
+  const arm = a * 0.78;
+  ctx.beginPath();
+  // the cross, each arm turning clockwise at its end
+  ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - arm); ctx.lineTo(cx + arm, cy - arm);
+  ctx.moveTo(cx, cy); ctx.lineTo(cx + arm, cy); ctx.lineTo(cx + arm, cy + arm);
+  ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + arm); ctx.lineTo(cx - arm, cy + arm);
+  ctx.moveTo(cx, cy); ctx.lineTo(cx - arm, cy); ctx.lineTo(cx - arm, cy - arm);
+  ctx.stroke();
+  const d = arm * 0.42;
+  for (const [dx, dy] of [[-d, -d], [d, -d], [d, d], [-d, d]]) {
+    ctx.beginPath(); ctx.arc(cx + dx, cy + dy, t * 0.62, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
 }
 
 /**
@@ -356,8 +425,8 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   const [logo, leader, symbol, map, mapLine, ...teamPhotos] = await Promise.all([
     loadImage(P.logo), loadImage(P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), ...P.team.map(loadImage),
   ]);
-  const team = teamPhotos.filter(Boolean).slice(0, 4);
-  const colW = P.mirror ? 520 : light ? 500 : 560;
+  const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
+  const colW = P.mirror ? 470 : light ? 500 : 560;
   // The column's left edge: on the left, or on the right when mirrored.
   const X = P.mirror ? SIZE - 48 - colW : LEFT;
   const width = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
@@ -483,7 +552,10 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   ctx.textAlign = 'left';
 
   // Party: logo in a white ring, name and line.
-  if (logo) {
+  if (P.swastika) {
+    ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
+    drawSwastika(ctx, X + 34, TOP + 34, 46, '#e2611c');
+  } else if (logo) {
     ctx.save();
     ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
     ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 34, 0, Math.PI * 2); ctx.clip();
@@ -657,10 +729,11 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   });
 
   // ── The party's other leaders, top right, each on its own ──────────────
-  const R = 46;          // ring radius; the photo sits 4px inside it
-  const GAP = 16;
-  const teamY = TOP + 38;
-  let tx = SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
+  // Mirrored (the Sangh): the six in a row on the left, above the map.
+  const R = P.mirror ? 35 : 46;          // ring radius; the photo sits 4px inside it
+  const GAP = P.mirror ? 7 : 16;
+  const teamY = TOP + (P.mirror ? 32 : 38);
+  let tx = P.mirror ? 30 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
   team.forEach((img) => {
     const cx = tx + R;
     ctx.save();

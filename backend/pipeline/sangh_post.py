@@ -92,6 +92,14 @@ def story_payload(doc: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _drop_title(text: str) -> str:
+    """The post opens with its couplet: a one-line title the model adds above it goes."""
+    blocks = [b for b in re.split(r"\n\s*\n", text.strip()) if b.strip()]
+    if len(blocks) >= 3 and "\n" not in blocks[0].strip() and blocks[1].strip().count("\n") == 1:
+        return "\n\n".join(blocks[1:])
+    return text
+
+
 def generate_sangh_post(
     *,
     client: OpenAI,
@@ -125,6 +133,7 @@ def generate_sangh_post(
         text = _strip_ai_tells(_strip_special_tokens(resp.choices[0].message.content or "")).strip()
         if language.startswith("hi"):
             text = _danda_normalise(text)
+        text = _drop_title(text)
         hits = political_words(text)
         if text and not hits:
             return text

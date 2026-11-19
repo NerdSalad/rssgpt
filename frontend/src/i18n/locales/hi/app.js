@@ -380,6 +380,17 @@ export default {
     switch: 'नेता / स्वयंसेवक बदलें',
   },
   sangh: {
+    f: {
+      search: 'ख़बरें खोजें',
+      speaker: 'वक्ता',
+      allSpeakers: 'सभी वक्ता',
+      month: 'महीना',
+      allMonths: 'सभी महीने',
+      topic: 'विषय',
+      none: 'इन फ़िल्टर से कोई ख़बर नहीं मिली।',
+      more: '{{n}} और दिखाएँ ({{left}} बाकी)',
+    },
+    topics: { all: 'सभी', samrasta: 'समरसता', seva: 'सेवा', sangathan: 'संगठन व शाखा', shatabdi: 'शताब्दी', sanskriti: 'संस्कृति व धर्म', yuva: 'युवा व शिक्षा', parivar: 'परिवार', paryavaran: 'पर्यावरण', rashtra: 'राष्ट्र', panch: 'पंच परिवर्तन' },
     eyebrow: 'संघ के उद्बोधन',
     title1: 'संघ का विचार,',
     title2: 'आपके शब्दों में।',

@@ -215,7 +215,15 @@ class PostsRepository:
         Nothing in the listing path uses it: the regenerate flow reads the post
         by id, which is unaffected.
         """
-        return None if include_meta else {"generation_meta": 0}
+        if include_meta:
+            return None
+        # The heavy parts go; the small ones the client needs to show a post
+        # opened from the list stay: whether it is a Sangh post (its image
+        # card) and a topic post's angle and words (post_parts). The profile
+        # (~3 KB a post) stays out, as before.
+        return {f"generation_meta.{k}": 0 for k in (
+            "research", "context", "fingerprint_input", "news_query_text", "retrieval_snapshot", "validation", "profile_used",
+        )}
 
     def update(self, post_id: str, updates: dict[str, Any]) -> Optional[dict]:
         updates = {k: v for k, v in updates.items() if v is not None}

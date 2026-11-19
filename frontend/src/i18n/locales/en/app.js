@@ -380,6 +380,17 @@ export default {
     switch: 'Switch neta / swayamsevak',
   },
   sangh: {
+    f: {
+      search: 'Search the stories',
+      speaker: 'Speaker',
+      allSpeakers: 'All speakers',
+      month: 'Month',
+      allMonths: 'All months',
+      topic: 'Topic',
+      none: 'No story matches these filters.',
+      more: 'Show {{n}} more ({{left}} left)',
+    },
+    topics: { all: 'All', samrasta: 'Samrasta', seva: 'Seva', sangathan: 'Sangathan & shakha', shatabdi: 'Centenary', sanskriti: 'Sanskriti & dharma', yuva: 'Youth & education', parivar: 'Family', paryavaran: 'Environment', rashtra: 'Rashtra', panch: 'Panch parivartan' },
     eyebrow: 'Sangh speeches',
     title1: 'The Sangh’s thought,',
     title2: 'in your words.',

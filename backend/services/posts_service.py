@@ -922,12 +922,14 @@ class PostsService:
         place = ", ".join(p for p in (user_doc.get("area"), user_doc.get("city"), user_doc.get("state")) if p)
         return {
             "user_role": "Swayamsevak",
-            "tone": TONES.get((tone or "").strip().lower(), (tone or "").strip()) or "Warm, proud and calm",
+            "tone": TONES.get((tone or "").strip().lower(), (tone or "").strip()) or "Proud, stirring and confident",
             "target_audience": "Swayamsevaks, their families and society at large, many reading in Hindi first",
             "target_platform": PLATFORMS.get((platform or "").strip().lower(), (platform or "").strip()) or DEFAULT_PROFILE["target_platform"],
-            "content_length": DEFAULT_PROFILE["content_length"],
+            # Short and crisp, like the neta side's topic posts: couplet, at
+            # most 45 words, three hashtags (prompts/sangh_post_system.txt).
+            "content_length": "A rhyming couplet, then at most 45 words, then three hashtags",
             "formality_level": DEFAULT_PROFILE["formality_level"],
-            "hashtags": DEFAULT_PROFILE["hashtags"],
+            "hashtags": "Exactly three, in Hindi",
             "regional_context": place or "National (India)",
             "language": "English" if language == "en" else "Hindi",
         }

@@ -1,5 +1,28 @@
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cx, Icons } from '../sb'
+
+// The topics a swayamsevak looks for, each matched on the story's tags and
+// its headline and summary.
+const TOPICS = [
+  { id: 'samrasta', words: ['समरसता', 'एकता', 'जाति', 'छुआछूत'] },
+  { id: 'seva', words: ['सेवा'] },
+  { id: 'sangathan', words: ['संघ कार्य', 'संगठन', 'शाखा', 'स्वयंसेवक'] },
+  { id: 'shatabdi', words: ['शताब्दी'] },
+  { id: 'sanskriti', words: ['संस्कृति', 'धर्म', 'गीता', 'संस्कार', 'हिंदू', 'सनातन'] },
+  { id: 'yuva', words: ['युवा', 'शिक्षा', 'विद्यार्थी'] },
+  { id: 'parivar', words: ['परिवार', 'कुटुंब', 'मातृशक्ति', 'महिला'] },
+  { id: 'paryavaran', words: ['पर्यावरण', 'प्रकृति', 'जल'] },
+  { id: 'rashtra', words: ['राष्ट्र', 'स्वदेशी', 'सुरक्षा', 'भारत'] },
+  { id: 'panch', words: ['पंच परिवर्तन', 'नशा', 'नागरिक कर्तव्य'] },
+]
+const PAGE = 24
+const monthKey = (d) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : '')
+
+function matchesTopic(s, topic) {
+  const hay = `${(s.tags || []).join(' ')} ${s.headline} ${s.summary || ''}`
+  return topic.words.some((w) => hay.includes(w))
+}
 
 const Dhwaj = ({ size = 22 }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 32 32">
@@ -16,6 +39,37 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
   const { t, i18n } = useTranslation()
   const dateline = new Intl.DateTimeFormat(i18n.language === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())
   const dayFmt = new Intl.DateTimeFormat(i18n.language === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' })
+  const monthFmt = new Intl.DateTimeFormat(i18n.language === 'hi' ? 'hi-IN' : 'en-IN', { month: 'long', year: 'numeric' })
+
+  // Filters: words, topic, speaker, month; then a page at a time.
+  const [query, setQuery] = useState('')
+  const [topic, setTopic] = useState('')
+  const [speaker, setSpeaker] = useState('')
+  const [month, setMonth] = useState('')
+  const [shown, setShown] = useState(PAGE)
+  const speakers = useMemo(() => {
+    const c = new Map()
+    for (const s of stories) if (s.speaker) c.set(s.speaker, (c.get(s.speaker) || 0) + 1)
+    return [...c.entries()].sort((a, b) => b[1] - a[1])
+  }, [stories])
+  const months = useMemo(() => {
+    const c = new Map()
+    for (const s of stories) if (s.date) c.set(monthKey(s.date), { n: (c.get(monthKey(s.date))?.n || 0) + 1, d: s.date })
+    return [...c.entries()].sort((a, b) => b[0].localeCompare(a[0]))
+  }, [stories])
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const tp = TOPICS.find((x) => x.id === topic)
+    return stories.filter((s) => (!q || `${s.headline} ${s.summary || ''}`.toLowerCase().includes(q))
+      && (!tp || matchesTopic(s, tp))
+      && (!speaker || s.speaker === speaker)
+      && (!month || monthKey(s.date) === month))
+  }, [stories, query, topic, speaker, month])
+  const anyFilter = Boolean(query || topic || speaker || month)
+  const clear = () => { setQuery(''); setTopic(''); setSpeaker(''); setMonth(''); setShown(PAGE) }
+  const pick = (setter) => (v) => { setter(v); setShown(PAGE) }
+  const visible = filtered.slice(0, shown)
+  const selectCls = 'h-11 min-w-0 rounded-full border-[1.5px] border-line bg-card px-4 text-[15px] text-ink outline-none focus:border-saffron'
 
   return (
     <section
@@ -46,7 +100,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
         <h2 className="hd m-0 text-[26px] leading-none text-saffron-deep sm:text-[30px]">{t('app.sangh.head')}</h2>
         {!loading && !error && (
           <span className="rounded-full bg-saffron-tint px-2.5 py-0.5 font-mono text-[13px] font-semibold text-saffron-deep">
-            {t('app.feed.count', { count: stories.length })}
+            {t('app.feed.count', { count: filtered.length })}
           </span>
         )}
         <button
@@ -58,6 +112,52 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
           {t('app.audience.switch')}
         </button>
       </div>
+
+      {!loading && !error && stories.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-[22px] border border-line bg-card p-4">
+          <div className="flex flex-wrap gap-2.5">
+            <label className="relative flex min-w-[220px] flex-[2_1_260px] items-center">
+              <Icons.Search size={17} className="pointer-events-none absolute left-4 text-muted" />
+              <span className="sr-only-sb">{t('app.sangh.f.search')}</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => pick(setQuery)(e.target.value)}
+                placeholder={t('app.sangh.f.search')}
+                className={cx(selectCls, 'w-full pl-11')}
+              />
+            </label>
+            <select aria-label={t('app.sangh.f.speaker')} value={speaker} onChange={(e) => pick(setSpeaker)(e.target.value)} className={cx(selectCls, 'flex-[1_1_180px]')}>
+              <option value="">{t('app.sangh.f.allSpeakers')}</option>
+              {speakers.map(([name, n]) => <option key={name} value={name}>{`${name} (${n})`}</option>)}
+            </select>
+            <select aria-label={t('app.sangh.f.month')} value={month} onChange={(e) => pick(setMonth)(e.target.value)} className={cx(selectCls, 'flex-[1_1_170px]')}>
+              <option value="">{t('app.sangh.f.allMonths')}</option>
+              {months.map(([key, { n, d }]) => <option key={key} value={key}>{`${monthFmt.format(d)} (${n})`}</option>)}
+            </select>
+          </div>
+          <div role="radiogroup" aria-label={t('app.sangh.f.topic')} className="flex flex-wrap gap-2">
+            {[{ id: '' }, ...TOPICS].map((x) => (
+              <button
+                key={x.id || 'all'}
+                type="button"
+                role="radio"
+                aria-checked={topic === x.id}
+                onClick={() => pick(setTopic)(x.id)}
+                className={cx('min-h-9 rounded-full border-[1.5px] px-3.5 text-[14.5px] font-semibold transition-colors',
+                  topic === x.id ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink hover:border-saffron')}
+              >
+                {t(`app.sangh.topics.${x.id || 'all'}`)}
+              </button>
+            ))}
+            {anyFilter && (
+              <button type="button" onClick={clear} className="ml-auto min-h-9 px-1 text-[14.5px] font-semibold text-saffron-deep underline underline-offset-4">
+                {t('app.feed.clear')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <ul aria-busy="true" className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 md:grid-cols-2">
@@ -77,9 +177,12 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
           <p className="hd m-0 text-[28px] leading-tight sm:text-[32px]">{t('app.sangh.emptyTitle')}</p>
           <p className="m-0 max-w-[520px] text-[16.5px] leading-relaxed text-ink-2">{t('app.sangh.emptyBody')}</p>
         </div>
+      ) : filtered.length === 0 ? (
+        <p className="m-0 rounded-[22px] border border-dashed border-line bg-card p-6 text-center text-[16px] text-muted">{t('app.sangh.f.none')}</p>
       ) : (
+        <>
         <ul className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 md:grid-cols-2">
-          {stories.map((s, i) => (
+          {visible.map((s, i) => (
             <li
               key={s.id}
               className={cx('feed-rise feed-card relative flex flex-col overflow-hidden rounded-[22px] border border-line bg-card', i === 0 && 'md:col-span-2')}
@@ -95,6 +198,12 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
                   {s.date && <span className="ml-auto shrink-0 font-mono text-[12.5px]">{dayFmt.format(s.date)}</span>}
                 </span>
                 <span className={cx('feed-hl pb-1 font-serif font-bold', i === 0 ? 'line-clamp-3 text-[24px]' : 'line-clamp-4 text-[19px]')}>{s.headline}</span>
+                {s.speaker && (
+                  <span className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-ink-2">
+                    <Icons.Mic size={15} />
+                    {s.speaker}
+                  </span>
+                )}
                 <span className="mt-auto">
                   <button
                     type="button"
@@ -109,6 +218,16 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
             </li>
           ))}
         </ul>
+        {filtered.length > shown && (
+          <button
+            type="button"
+            onClick={() => setShown((n) => n + PAGE)}
+            className="self-center rounded-full border-[1.5px] border-ink px-6 py-3 text-[16px] font-semibold hover:bg-paper-2"
+          >
+            {t('app.sangh.f.more', { n: Math.min(PAGE, filtered.length - shown), left: filtered.length - shown })}
+          </button>
+        )}
+        </>
       )}
       </div>
     </section>

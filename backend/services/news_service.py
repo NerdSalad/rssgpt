@@ -8,6 +8,29 @@ from backend.services.news_migration import normalize_source_url
 from backend.schemas.news import NewsCreateRequest, NewsResponse, NewsUpdateRequest
 
 
+# One spelling per Sangh speaker, so the feed's speaker filter lists each once.
+_SPEAKER_ALIASES = {
+    "दत्तात्रेय होसबले": "दत्तात्रेय होसबाले",
+    "सुनील आंबेडकर": "सुनील आंबेकर",
+    "सुनील अंबेकर": "सुनील आंबेकर",
+}
+
+
+def _speaker(doc: dict) -> dict | None:
+    """
+    Who spoke, as {"hi", "en"}: RSS-GPT's topic card for a party story, or the
+    name on a Sangh story ("अज्ञात", unknown, is left out).
+    """
+    card = (doc.get("rss_card") or {}).get("speaker") or {}
+    if card.get("hi"):
+        return card
+    name = doc.get("speaker")
+    if isinstance(name, str) and name.strip() and name.strip() != "अज्ञात":
+        name = _SPEAKER_ALIASES.get(name.strip(), name.strip())
+        return {"hi": name, "en": name}
+    return None
+
+
 class NewsService:
     def __init__(self) -> None:
         self.repo = NewsRepository()
@@ -140,7 +163,7 @@ class NewsService:
             region=str(doc.get("region") or "").strip() or None,
             legacy_source=doc.get("legacy_source") if show_sources() else None,
             original_sort_timestamp=doc.get("original_sort_timestamp"),
-            speaker=((doc.get("rss_card") or {}).get("speaker") or None) if ((doc.get("rss_card") or {}).get("speaker") or {}).get("hi") else None,
+            speaker=_speaker(doc),
             created_at=doc["created_at"],
             updated_at=doc["updated_at"],
         )

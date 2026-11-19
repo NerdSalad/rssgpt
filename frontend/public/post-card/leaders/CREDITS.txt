@@ -10,3 +10,5 @@ bhagwat.webp     Dr. Mohan Bhagwat, background removed (the cut-out made for the
                  Akhand Bharat drawn from Natural Earth 1:50m countries (public domain):
                  India, Pakistan, Bangladesh, Afghanistan, Nepal, Bhutan, Sri Lanka and
                  Myanmar, with Aksai Chin filled in.
+sangh-*.webp     The six Sarsanghchalaks' faces, square crops of the photos in public/leaders.
+                 The swastika and the Om bhagwa dhwaj are drawn on the canvas (utils/postImage.js).
