@@ -342,7 +342,7 @@ function drawRising(ctx, { map, mapLine, flag, T }) {
   }
   if (flag) {
     // Planted in central India: the pole's foot near the map's middle.
-    const fh = 400;
+    const fh = 490; // the pole stays where it is: its foot and its x are fixed
     const fw = (flag.width / flag.height) * fh;
     const fx = mx + mw * 0.29;
     const fy = my + mh * 0.62 - fh + 50;
