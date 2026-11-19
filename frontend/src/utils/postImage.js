@@ -298,7 +298,7 @@ function drawRising(ctx, { map, mapLine, flag, T }) {
   const mw = 700;
   const mh = map ? (map.height / map.width) * mw : 0;
   const mx = 24;
-  const my = 140;
+  const my = 228; // centred between the round photos and the footer
   const layer = (img, paint) => {
     const c = document.createElement('canvas');
     c.width = Math.round(mw);
