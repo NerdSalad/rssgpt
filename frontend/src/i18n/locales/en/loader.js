@@ -12,7 +12,7 @@ export default {
     role: 'Role saved: {{role}}',
     google: 'Connected with Google',
     profile: 'Found your profile',
-    stories: "Getting today's stories ready",
+    stories: "Getting today's narratives ready",
   },
   timeout: 'This is taking longer than usual. Please try again.',
   dismiss: 'Dismiss',

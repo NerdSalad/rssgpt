@@ -45,21 +45,24 @@ export default function StoryDetail({ story, loading, compact = false }) {
 
   return (
     <article className={cx('flex flex-col rounded-[20px] border-[1.5px] bg-card', compact ? 'gap-2 border-line p-4' : 'gap-4 border-ink p-5 sm:p-7')}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={cx(
-          'inline-flex min-h-7 items-center rounded-full px-3 text-[12px] font-semibold',
-          story.category === 'opposition' ? 'bg-ink text-paper' : story.category === 'own' ? 'bg-saffron text-ink' : 'bg-paper-2 text-ink-2',
-        )}>
-          {story.source}
-        </span>
-        <span className="font-mono text-[12px] tracking-[.06em] text-muted uppercase">{t('app.storyDetail.label')}</span>
-        {story.speaker && (
-          <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink">
-            <Icons.Mic size={16} />
-            {t('app.feed.speaker', { name: story.speaker })}
+      {/* The Sangh's story has no strip: no party chip, label or speaker. */}
+      {story.category !== 'sangh' && story.tenant !== 'rss' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={cx(
+            'inline-flex min-h-7 items-center rounded-full px-3 text-[12px] font-semibold',
+            story.category === 'opposition' ? 'bg-ink text-paper' : story.category === 'own' ? 'bg-saffron text-ink' : 'bg-paper-2 text-ink-2',
+          )}>
+            {story.source}
           </span>
-        )}
-      </div>
+          <span className="font-mono text-[12px] tracking-[.06em] text-muted uppercase">{t('app.storyDetail.label')}</span>
+          {story.speaker && (
+            <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+              <Icons.Mic size={16} />
+              {t('app.feed.speaker', { name: story.speaker })}
+            </span>
+          )}
+        </div>
+      )}
 
       <h3 className={cx('m-0 font-serif font-bold text-ink', compact ? 'text-[18px] leading-[1.6]' : 'text-[clamp(24px,2.6vw,32px)] leading-[1.45]')}>
         {story.headline}

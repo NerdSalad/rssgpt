@@ -26,7 +26,7 @@ export default {
   login: {
     eyebrow: 'Jai Shree Ram · For every karyakarta',
     panel: ['Unite and strengthen', 'Hindutva to', 'defend Bharat.'],
-    panelSub: "Pick the day's big story, pick your tone, and get a proud post for WhatsApp, Facebook, Reddit or X. In Hindi or English.",
+    panelSub: "Pick the day's top narrative, pick your tone, and get a proud narrative for WhatsApp, Facebook, Reddit or X. In Hindi or English.",
     card1Name: '[Sample] Your name',
     card1Text: '[Sample] Tonight Ayodhya glows with countless diyas. Every lamp is a prayer for Bharat. Jai Shree Ram.',
     card1Tag: '#Deepotsav',
@@ -34,7 +34,7 @@ export default {
     card2Text: '[Sample] Ram Mandir. A dream come true. Jai Shree Ram.',
     card3Text: '[Sample] Our seva camp served [PLACEHOLDER] families today. Thank you, karyakartas. Jai Shree Ram.',
     title: 'Log in',
-    sub: "Today's big story is waiting for your voice.",
+    sub: "Today's top narrative is waiting for your voice.",
     methodLabel: 'Sign-in method',
     newHere: 'New here?',
     createAcc: 'Create an account',
@@ -111,12 +111,12 @@ export default {
       level: 'Level',
       yourPost: 'Your post',
       morchaPost: 'Your post in the morcha',
-      changeLater: 'Your role shapes every post you write. If your post in the party changes, you can change it later in Settings.',
+      changeLater: 'Your role shapes every narrative you write. If your post in the party changes, you can change it later in Settings.',
     },
 
     s4: {
       title: 'Where you serve',
-      sub: 'So the news from your state and your city comes to you first.',
+      sub: 'So the narratives from your state and your city comes to you first.',
       state: 'State',
       statePh: 'Choose your state',
       city: 'City or district',
@@ -140,7 +140,7 @@ export default {
   },
   guest: {
     button: 'Continue as a BJP guest',
-    note: 'No account: read the news, write 5 posts a day',
+    note: 'No account: read the narratives, write 5 narratives a day',
     tooMany: 'Too many guest accounts from this network today. Sign up free to continue.',
   },
 }

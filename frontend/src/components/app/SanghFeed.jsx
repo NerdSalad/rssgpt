@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cx, Icons } from '../sb'
+import Pager from './Pager.jsx'
+import { PAGE_SIZE } from './feedShared.jsx'
 
 // The topics a swayamsevak looks for, each matched on the story's tags and
 // its headline and summary.
@@ -16,7 +18,6 @@ const TOPICS = [
   { id: 'rashtra', words: ['राष्ट्र', 'स्वदेशी', 'सुरक्षा', 'भारत'] },
   { id: 'panch', words: ['पंच परिवर्तन', 'नशा', 'नागरिक कर्तव्य'] },
 ]
-const PAGE = 24
 const monthKey = (d) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : '')
 
 function matchesTopic(s, topic) {
@@ -41,17 +42,11 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
   const dayFmt = new Intl.DateTimeFormat(i18n.language === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' })
   const monthFmt = new Intl.DateTimeFormat(i18n.language === 'hi' ? 'hi-IN' : 'en-IN', { month: 'long', year: 'numeric' })
 
-  // Filters: words, topic, speaker, month; then a page at a time.
+  // Filters: words, topic, month; then a page at a time.
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState('')
-  const [speaker, setSpeaker] = useState('')
   const [month, setMonth] = useState('')
-  const [shown, setShown] = useState(PAGE)
-  const speakers = useMemo(() => {
-    const c = new Map()
-    for (const s of stories) if (s.speaker) c.set(s.speaker, (c.get(s.speaker) || 0) + 1)
-    return [...c.entries()].sort((a, b) => b[1] - a[1])
-  }, [stories])
+  const [page, setPage] = useState(1)
   const months = useMemo(() => {
     const c = new Map()
     for (const s of stories) if (s.date) c.set(monthKey(s.date), { n: (c.get(monthKey(s.date))?.n || 0) + 1, d: s.date })
@@ -62,13 +57,19 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
     const tp = TOPICS.find((x) => x.id === topic)
     return stories.filter((s) => (!q || `${s.headline} ${s.summary || ''}`.toLowerCase().includes(q))
       && (!tp || matchesTopic(s, tp))
-      && (!speaker || s.speaker === speaker)
       && (!month || monthKey(s.date) === month))
-  }, [stories, query, topic, speaker, month])
-  const anyFilter = Boolean(query || topic || speaker || month)
-  const clear = () => { setQuery(''); setTopic(''); setSpeaker(''); setMonth(''); setShown(PAGE) }
-  const pick = (setter) => (v) => { setter(v); setShown(PAGE) }
-  const visible = filtered.slice(0, shown)
+  }, [stories, query, topic, month])
+  const anyFilter = Boolean(query || topic || month)
+  const clear = () => { setQuery(''); setTopic(''); setMonth(''); setPage(1) }
+  const pick = (setter) => (v) => { setter(v); setPage(1) }
+  // Pages like the neta feed: twelve at a time, numbered.
+  const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const current = Math.min(page, total)
+  const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+  const goPage = (n) => {
+    setPage(n)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
   const selectCls = 'h-11 min-w-0 rounded-full border-[1.5px] border-line bg-card px-4 text-[15px] text-ink outline-none focus:border-saffron'
 
   return (
@@ -127,10 +128,6 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
                 className={cx(selectCls, 'w-full pl-11')}
               />
             </label>
-            <select aria-label={t('app.sangh.f.speaker')} value={speaker} onChange={(e) => pick(setSpeaker)(e.target.value)} className={cx(selectCls, 'flex-[1_1_180px]')}>
-              <option value="">{t('app.sangh.f.allSpeakers')}</option>
-              {speakers.map(([name, n]) => <option key={name} value={name}>{`${name} (${n})`}</option>)}
-            </select>
             <select aria-label={t('app.sangh.f.month')} value={month} onChange={(e) => pick(setMonth)(e.target.value)} className={cx(selectCls, 'flex-[1_1_170px]')}>
               <option value="">{t('app.sangh.f.allMonths')}</option>
               {months.map(([key, { n, d }]) => <option key={key} value={key}>{`${monthFmt.format(d)} (${n})`}</option>)}
@@ -198,12 +195,6 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
                   {s.date && <span className="ml-auto shrink-0 font-mono text-[12.5px]">{dayFmt.format(s.date)}</span>}
                 </span>
                 <span className={cx('feed-hl pb-1 font-serif font-bold', i === 0 ? 'line-clamp-3 text-[24px]' : 'line-clamp-4 text-[19px]')}>{s.headline}</span>
-                {s.speaker && (
-                  <span className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-ink-2">
-                    <Icons.Mic size={15} />
-                    {s.speaker}
-                  </span>
-                )}
                 <span className="mt-auto">
                   <button
                     type="button"
@@ -218,15 +209,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
             </li>
           ))}
         </ul>
-        {filtered.length > shown && (
-          <button
-            type="button"
-            onClick={() => setShown((n) => n + PAGE)}
-            className="self-center rounded-full border-[1.5px] border-ink px-6 py-3 text-[16px] font-semibold hover:bg-paper-2"
-          >
-            {t('app.sangh.f.more', { n: Math.min(PAGE, filtered.length - shown), left: filtered.length - shown })}
-          </button>
-        )}
+        <Pager current={current} total={total} onGo={goPage} />
         </>
       )}
       </div>

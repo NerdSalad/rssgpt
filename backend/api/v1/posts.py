@@ -97,6 +97,15 @@ def translate_post(
     )
 
 
+@router.post("/{post_id}/card-text")
+def post_card_text(post_id: str, current_user_id: str = Depends(get_current_user_id)) -> dict:
+    """The post's body cut down to fit its image card (a Sangh post's runs long). Guests too."""
+    existing = service.get(post_id)
+    if _owner_id(existing) != current_user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot access another user's post.")
+    return {"text": service.card_text(post_id)}
+
+
 @router.post("/{post_id}/toggle-version", response_model=PostResponse)
 def toggle_post_version(
     post_id: str,

@@ -205,7 +205,7 @@ function voiceSlug(profile) {
 function toPost(p, references) {
   const meta = p.generation_meta || {}
   const profile = meta.profile_used || {}
-  const { headline, body, tags } = splitContent(p.content, { couplet: Boolean(meta.topic_flow) })
+  const { headline, body, tags } = splitContent(p.content, { couplet: Boolean(meta.topic_flow || meta.sangh) })
   const createdAt = p.created_at.endsWith('Z') ? p.created_at : p.created_at + 'Z'
   return {
     id: p.id,
@@ -358,6 +358,7 @@ const real = {
     return posts.filter((p) => p.fullText.toLowerCase().includes(needle))
   },
   getPost: async (id) => toPost(await request(`/posts/${id}`)),
+  cardText: async (id) => (await request(`/posts/${id}/card-text`, { method: 'POST' }))?.text || '',
   async updatePost(id, patch) {
     const body = { ...patch }
     if (body.status === 'posted') body.status = 'published'
@@ -404,6 +405,7 @@ const mockImpl = {
   listPosts: async (q) => (await mock.listPosts(q)).map(withDerived),
   updatePost: async (id, patch) => withDerived(await mock.updatePost(id, patch)),
   getPost: async (id) => (await mock.listPosts({})).map(withDerived).find((p) => p.id === id) || null,
+  cardText: async () => '',
   toggleVersion: async () => {
     throw new Error('not supported in mock')
   },
@@ -512,6 +514,7 @@ export const translatePost = (postId, language) => impl.translatePost(postId, la
 export const listPosts = (query) => impl.listPosts(query)
 export const updatePost = (id, patch) => impl.updatePost(id, patch)
 export const getPost = (id) => impl.getPost(id)
+export const cardText = (id) => impl.cardText(id)
 export const deletePost = (id) => impl.deletePost(id)
 export const warm = () => impl.warm()
 export const wake = () => impl.wake()

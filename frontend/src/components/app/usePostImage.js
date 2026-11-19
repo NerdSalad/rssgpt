@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import * as api from '../../api'
 import { drawPostImage } from '../../utils/postImage'
 
 /**
@@ -23,18 +24,22 @@ export default function usePostImage({ active, post, look, author, role }) {
     setFile(null)
     const paras = text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)
     const rest = headline ? paras : paras.slice(1)
-    drawPostImage(canvasRef.current, {
+    // A Sangh post runs long: its body is cut down to fit the card (the
+    // couplet stays as it is). Without the short text, its first paragraph.
+    const bodyFor = sangh && id
+      ? api.cardText(id).then((s) => s || rest.slice(0, 1).join('\n')).catch(() => rest.slice(0, 1).join('\n'))
+      : Promise.resolve(rest.join('\n'))
+    bodyFor.then((body) => live && canvasRef.current && drawPostImage(canvasRef.current, {
       headline: headline || paras[0] || '',
-      // A Sangh post runs long: its first paragraph is what the card holds.
-      body: (sangh ? rest.slice(0, 1) : rest).join('\n'),
+      body,
       hashtags: tags ? tags.split(' ') : [],
       party: sangh ? 'sangh' : 'bjp',
       look,
       card: card || {},
       author: author || '',
       role: role || '',
-    })
-      .then(() => new Promise((resolve) => canvasRef.current?.toBlob(resolve, 'image/png')))
+    }))
+      .then(() => new Promise((resolve) => (live && canvasRef.current ? canvasRef.current.toBlob(resolve, 'image/png') : resolve(null))))
       .then((blob) => {
         if (live && blob) setFile(new File([blob], `rssgpt-post-${id || 'new'}-${look}.png`, { type: 'image/png' }))
       })

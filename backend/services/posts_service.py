@@ -93,6 +93,60 @@ class PostsService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found.")
         return self._to_response(doc)
 
+    def card_text(self, post_id: str) -> str:
+        """
+        The post's body (not its couplet or headline, not its hashtags) cut
+        to at most ~32 words for the image card, where a long body would be
+        cut off. Written once and kept on the post (generation_meta.card_text);
+        written again if the post's text has changed since.
+        """
+        import re as _re
+
+        doc = self.repo.get_by_id(post_id)
+        if not doc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found.")
+        content = str(doc.get("content") or "")
+        meta = doc.get("generation_meta") or {}
+        kept = meta.get("card_text") or {}
+        if kept.get("for") == content and kept.get("text"):
+            return kept["text"]
+        blocks = [b.strip() for b in _re.split(r"\n\s*\n", content) if b.strip()]
+        if blocks and all(w.startswith("#") for w in blocks[-1].split()):
+            blocks = blocks[:-1]
+        body = "\n".join(blocks[1:] if len(blocks) > 1 else blocks)
+        if len(body.split()) <= 34:
+            text = body
+        else:
+            text = body
+            if settings.deepseek_api_key:
+                client = OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
+                try:
+                    resp = client.chat.completions.create(
+                        model=self._current_generation_model(),
+                        messages=[
+                            {"role": "system", "content": (
+                                "Shorten this social media post for an image card: at most 32 words, one to "
+                                "three short sentences, in the post's own language and voice. Keep its key "
+                                "facts and its closing appeal; add nothing that is not in it; no hashtags, no "
+                                "quotation marks around the whole, no dash characters. Return only the text."
+                            )},
+                            {"role": "user", "content": body},
+                        ],
+                        temperature=0.3,
+                        max_tokens=400,
+                    )
+                    from backend.pipeline.generator import _strip_ai_tells
+
+                    out = _strip_ai_tells((resp.choices[0].message.content or "").strip().strip('"'))
+                    if out:
+                        text = out
+                except Exception:  # noqa: BLE001 - the card falls back to the full body
+                    pass
+        self.repo.collection.update_one(
+            {"_id": doc["_id"]}, {"$set": {"generation_meta.card_text": {"for": content, "text": text}}}
+        )
+        return text
+
     def update(self, post_id: str, payload: PostUpdateRequest, current_user_id: str | None = None) -> PostResponse:
         self._ensure_object_id(post_id, "post_id")
         existing = self.repo.get_by_id(post_id)
