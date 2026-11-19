@@ -5,10 +5,10 @@ modi-shah.webp   Narendra Modi in front (arms kept), Amit Shah behind with his m
 yogi.webp, vajpayee.webp, rajnath.webp
                  Square crops of the cut-outs already in public/leaders.
 
-bhagwat.webp     Dr. Mohan Bhagwat, background removed (the cut-out made for the Sangh banner).
 ../akhand-bharat.png, ../akhand-bharat-line.png
                  Akhand Bharat drawn from Natural Earth 1:50m countries (public domain):
                  India, Pakistan, Bangladesh, Afghanistan, Nepal, Bhutan, Sri Lanka and
                  Myanmar, with Aksai Chin filled in.
 sangh-*.webp     The six Sarsanghchalaks' faces, square crops of the photos in public/leaders.
-                 The swastika and the Om bhagwa dhwaj are drawn on the canvas (utils/postImage.js).
+                 The swastika is drawn on the canvas (utils/postImage.js).
+../bhagwa-om.png The Om bhagwa dhwaj, the team's image: background removed, a corner mark taken out.

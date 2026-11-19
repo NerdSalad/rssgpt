@@ -56,7 +56,7 @@ export const PARTIES = {
   sangh: {
     name: 'राष्ट्रीय स्वयंसेवक संघ', line: 'संघे शक्ति कलौ युगे', kicker: 'संघ दृष्टि',
     logo: '/brand/mark.svg', symbol: null, stripe: ['#ff9933', '#e2611c', '#ff9933'],
-    leader: '/post-card/leaders/bhagwat.webp',
+    leader: null,
     // The six Sarsanghchalaks, in order, in the round photos (top left).
     team: ['hedgewar', 'golwalkar', 'deoras', 'rajendra-singh', 'sudarshan', 'bhagwat'].map((n) => `/post-card/leaders/sangh-${n}.webp`),
     // The header's mark is the swastika (drawn), the Om bhagwa dhwaj stands in the map.
@@ -64,6 +64,8 @@ export const PARTIES = {
     // Akhand Bharat (Natural Earth outlines, public domain): the ground he rises from.
     map: '/post-card/akhand-bharat.png',
     mapLine: '/post-card/akhand-bharat-line.png',
+    // The Om bhagwa dhwaj at the map's heart (the team's image, cleaned).
+    flag: '/post-card/bhagwa-om.png',
     mirror: true,
     ring: '#fff6ea',
   },
@@ -290,27 +292,33 @@ function archPath(ctx, x, y, w, h) {
  * The Sangh's hero, on the left: Akhand Bharat in saffron, glowing, and the
  * Sarsanghchalak rising out of it, his foot fading into the map.
  */
-function drawRising(ctx, { map, mapLine, leader, T }) {
-  // The map large on the left, its outline crisp over a soft glowing fill,
-  // the Om bhagwa dhwaj at its heart, and the Sarsanghchalak rising out of it
-  // at the bottom left.
-  const tinted = (img, w, h, paint) => {
+function drawRising(ctx, { map, mapLine, flag, T }) {
+  // Akhand Bharat whole (nothing cut on the left), running on behind the
+  // words but fading out under them, and the Om bhagwa dhwaj at its heart.
+  const mw = 700;
+  const mh = map ? (map.height / map.width) * mw : 0;
+  const mx = 24;
+  const my = 140;
+  const layer = (img, paint) => {
     const c = document.createElement('canvas');
-    c.width = Math.round(w);
-    c.height = Math.round(h);
+    c.width = Math.round(mw);
+    c.height = Math.round(mh);
     const g = c.getContext('2d');
-    g.drawImage(img, 0, 0, w, h);
+    g.drawImage(img, 0, 0, mw, mh);
     g.globalCompositeOperation = 'source-in';
     g.fillStyle = paint(g);
-    g.fillRect(0, 0, w, h);
+    g.fillRect(0, 0, mw, mh);
+    // Under the column (it starts at 562) the map fades away.
+    g.globalCompositeOperation = 'destination-out';
+    const f = g.createLinearGradient(470 - mx, 0, 640 - mx, 0);
+    f.addColorStop(0, 'rgba(0,0,0,0)');
+    f.addColorStop(1, 'rgba(0,0,0,0.85)');
+    g.fillStyle = f;
+    g.fillRect(0, 0, mw, mh);
     return c;
   };
-  const mw = 600; // ends before the column (it starts at 562)
-  const mh = map ? (map.height / map.width) * mw : 0;
-  const mx = -50;
-  const my = 128;
   if (map) {
-    const fill = tinted(map, mw, mh, (g) => {
+    const fill = layer(map, (g) => {
       const mg = g.createLinearGradient(0, 0, 0, mh);
       mg.addColorStop(0, T.map[0]);
       mg.addColorStop(1, T.map[1]);
@@ -324,7 +332,7 @@ function drawRising(ctx, { map, mapLine, leader, T }) {
     ctx.restore();
   }
   if (mapLine) {
-    const line = tinted(mapLine, mw, mh, () => T.mapLine);
+    const line = layer(mapLine, () => T.mapLine);
     ctx.save();
     ctx.globalAlpha = 0.9;
     ctx.shadowColor = T.mapGlow;
@@ -332,15 +340,16 @@ function drawRising(ctx, { map, mapLine, leader, T }) {
     ctx.drawImage(line, mx, my, mw, mh);
     ctx.restore();
   }
-  // The bhagwa dhwaj with Om, planted in the heart of the map.
-  drawDhwaj(ctx, mx + mw * 0.47, my + mh * 0.2, 1);
-  if (leader) {
-    const s = Math.min(560 / leader.height, 440 / leader.width);
-    const w = leader.width * s;
-    const h = leader.height * s;
+  if (flag) {
+    // Planted in central India: the pole's foot near the map's middle.
+    const fh = 400;
+    const fw = (flag.width / flag.height) * fh;
+    const fx = mx + mw * 0.36;
+    const fy = my + mh * 0.62 - fh;
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 20;
-    ctx.drawImage(fadedFoot(leader, w, h, 180), -24, FOOT_Y - h + 12, w, h);
+    ctx.shadowColor = 'rgba(255,120,30,0.55)';
+    ctx.shadowBlur = 40;
+    ctx.drawImage(flag, fx, fy, fw, fh);
     ctx.restore();
   }
 }
@@ -422,8 +431,8 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
   await loadFonts();
-  const [logo, leader, symbol, map, mapLine, ...teamPhotos] = await Promise.all([
-    loadImage(P.logo), loadImage(P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), ...P.team.map(loadImage),
+  const [logo, leader, symbol, map, mapLine, flag, ...teamPhotos] = await Promise.all([
+    loadImage(P.logo), loadImage(P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag), ...P.team.map(loadImage),
   ]);
   const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
   const colW = P.mirror ? 470 : light ? 500 : 560;
@@ -463,7 +472,7 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
 
   // ── The main leader ─────────────────────────────────────────────────────
   if (P.mirror) {
-    drawRising(ctx, { map, mapLine, leader, T });
+    drawRising(ctx, { map, mapLine, flag, T });
   } else if (light) {
     const ax = SIZE - 30 - 460;
     const ay = FOOT_Y - 780;
