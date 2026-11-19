@@ -221,6 +221,7 @@ export default {
   },
 
   posts: {
+    open: 'खोलें',
     title: 'मेरी पोस्ट',
     weekCount_other: 'इस हफ़्ते {{count}} पोस्ट',
     weekCount_one: 'इस हफ़्ते {{count}} पोस्ट',

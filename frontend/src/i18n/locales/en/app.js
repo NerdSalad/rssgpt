@@ -221,6 +221,7 @@ export default {
   },
 
   posts: {
+    open: 'Open',
     title: 'My posts',
     weekCount_other: '{{count}} posts this week',
     weekCount_one: '{{count}} post this week',

@@ -357,6 +357,7 @@ const real = {
     const needle = q.toLowerCase()
     return posts.filter((p) => p.fullText.toLowerCase().includes(needle))
   },
+  getPost: async (id) => toPost(await request(`/posts/${id}`)),
   async updatePost(id, patch) {
     const body = { ...patch }
     if (body.status === 'posted') body.status = 'published'
@@ -402,6 +403,7 @@ const mockImpl = {
   refinePost: async (b) => ({ ...withDerived(await mock.refinePost(b)), refined: true }),
   listPosts: async (q) => (await mock.listPosts(q)).map(withDerived),
   updatePost: async (id, patch) => withDerived(await mock.updatePost(id, patch)),
+  getPost: async (id) => (await mock.listPosts({})).map(withDerived).find((p) => p.id === id) || null,
   toggleVersion: async () => {
     throw new Error('not supported in mock')
   },
@@ -509,6 +511,7 @@ export const translatePost = (postId, language) => impl.translatePost(postId, la
 /** @param {{status?: 'all'|'draft'|'posted', q?: string}} query */
 export const listPosts = (query) => impl.listPosts(query)
 export const updatePost = (id, patch) => impl.updatePost(id, patch)
+export const getPost = (id) => impl.getPost(id)
 export const deletePost = (id) => impl.deletePost(id)
 export const warm = () => impl.warm()
 export const wake = () => impl.wake()

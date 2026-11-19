@@ -56,6 +56,8 @@ export default function Write() {
   // story (?story=<id>). Both live in the URL, so Back returns to the feed at
   // the same page.
   const selectedId = params.get('story')
+  // ?post=<id>: a post opened from My posts, shown on its story's page.
+  const postParam = params.get('post')
   const page = Number(params.get('page')) || 1
   const setPage = useCallback((n) => {
     setParams((p) => {
@@ -69,6 +71,7 @@ export default function Write() {
     setParams((p) => {
       const next = new URLSearchParams(p)
       next.set('story', s.id)
+      next.delete('post')
       return next
     })
     window.scrollTo({ top: 0 })
@@ -77,6 +80,7 @@ export default function Write() {
     setParams((p) => {
       const next = new URLSearchParams(p)
       next.delete('story')
+      next.delete('post')
       return next
     })
     // The feed opens from its top, not at the scroll of the post just read.
@@ -141,10 +145,29 @@ export default function Write() {
     }
   }, [])
 
+  // A post opened from My posts: fetched by id, it is what the page shows.
+  useEffect(() => {
+    if (!postParam) return undefined
+    let alive = true
+    api
+      .getPost(postParam)
+      .then((p) => {
+        if (!alive || !p) return
+        setPost(p)
+        if (PLATFORMS.includes(p.platform)) setPlatform(p.platform)
+        setNotice('')
+        setError('')
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [postParam])
+
   // Picking a story shows today's draft for it, if there is one.
   const existing = selectedId ? todays[selectedId] : null
   useEffect(() => {
-    if (!todaysReady) return
+    if (!todaysReady || postParam) return
     const draft = selectedId ? todays[selectedId] : null
     setError('')
     setPost((cur) => draft || (cur && cur.storyId === selectedId ? cur : null))
@@ -217,6 +240,13 @@ export default function Write() {
     setGenerating(true)
     try {
       const res = await api.generatePost({ storyId: selectedId, platform, tone, language, issue: issue || undefined, profileOverrides })
+      if (postParam) {
+        setParams((p) => {
+          const next = new URLSearchParams(p)
+          next.delete('post')
+          return next
+        }, { replace: true })
+      }
       setPost(res)
       remember(res)
       setAnimateKey((k) => k + 1)
@@ -236,7 +266,7 @@ export default function Write() {
     } finally {
       setGenerating(false)
     }
-  }, [selectedId, platform, tone, language, issue, profileOverrides, remember, t])
+  }, [selectedId, platform, tone, language, issue, profileOverrides, remember, t, postParam, setParams])
 
   const refine = useCallback(async (instruction) => {
     if (!post) return

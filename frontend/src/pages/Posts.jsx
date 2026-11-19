@@ -60,6 +60,15 @@ function PostItem({ post, lang, onChange, onDelete }) {
     }
   }
 
+  // The whole card opens the post on its story's page, as AmbedkarGPT does.
+  const open = () => {
+    // The platform comes from the post itself once it is fetched.
+    const q = new URLSearchParams()
+    if (post.storyId) q.set('story', post.storyId)
+    q.set('post', post.id)
+    navigate(`/write?${q}`)
+  }
+
   const regenerate = () => {
     const q = new URLSearchParams({ platform: post.platform })
     if (post.storyId) q.set('story', post.storyId)
@@ -69,8 +78,9 @@ function PostItem({ post, lang, onChange, onDelete }) {
   }
 
   return (
-    <article className="flex flex-col gap-2.5 rounded-[18px] border-[1.5px] border-line bg-card px-4 py-3.5 sm:px-5 sm:py-4">
-      <div className="flex items-center gap-2">
+    <article className="feed-card relative flex flex-col gap-3 overflow-hidden rounded-[22px] border-[1.5px] border-line bg-card p-4 sm:p-5" style={{ '--cat': '#E2611C', '--cat-deep': '#A23D0A' }}>
+      <span aria-hidden="true" className="feed-bar absolute inset-x-0 top-0 h-1.5 bg-[linear-gradient(90deg,#E2611C,#F5A524)]" />
+      <div className="flex items-center gap-2 pt-1">
         <span className="inline-flex min-h-[26px] items-center rounded-full bg-ink px-2.5 text-[12px] font-semibold text-paper">
           {t(`common.platforms.${post.platform}`)}
         </span>
@@ -85,13 +95,21 @@ function PostItem({ post, lang, onChange, onDelete }) {
         <span className="ml-auto font-mono text-[12px] text-muted">{time}</span>
       </div>
 
-      <p className="m-0 font-serif text-[15px] leading-[1.6] whitespace-pre-line" {...(guest ? noCopy : {})}>
-        {post.text}
-        {post.tags?.length > 0 && <span className="font-bold text-saffron-deep"> {post.tags.join(' ')}</span>}
-      </p>
+      {/* A preview: the headline or couplet, four lines of the post, the hashtags. The card opens it all. */}
+      <button
+        type="button"
+        onClick={open}
+        aria-label={t('app.posts.open')}
+        className="flex flex-col gap-2 text-left after:absolute after:inset-0 after:content-['']"
+        {...(guest ? noCopy : {})}
+      >
+        {post.headline && <span className="feed-hl line-clamp-2 font-serif text-[17px] leading-[1.55] font-bold whitespace-pre-line">{post.headline}</span>}
+        <span className="line-clamp-4 font-serif text-[15px] leading-[1.65] text-ink-2 whitespace-pre-line">{post.text}</span>
+        {post.tags?.length > 0 && <span className="truncate text-[14px] font-bold text-saffron-deep">{post.tags.join(' ')}</span>}
+      </button>
 
       {confirming ? (
-        <div role="alertdialog" aria-label={t('app.posts.confirmDelete')} className="flex flex-wrap items-center gap-3 rounded-2xl bg-saffron-tint px-4 py-3">
+        <div role="alertdialog" aria-label={t('app.posts.confirmDelete')} className="relative z-10 mt-auto flex flex-wrap items-center gap-3 rounded-2xl bg-saffron-tint px-4 py-3">
           <span className="flex-1 text-[15px] font-medium">{t('app.posts.confirmDelete')}</span>
           <button type="button" autoFocus onClick={() => setConfirming(false)} className="min-h-11 rounded-full border-[1.5px] border-ink px-4 text-[14px] font-semibold">
             {t('app.posts.cancel')}
@@ -101,7 +119,7 @@ function PostItem({ post, lang, onChange, onDelete }) {
           </button>
         </div>
       ) : (
-        <div className="flex items-center gap-2 border-t border-line pt-2.5">
+        <div className="relative z-10 mt-auto flex items-center gap-2 border-t border-line pt-2.5">
           {guest ? (
             <button type="button" onClick={guestSignUp} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-saffron px-4 text-[14px] font-semibold text-ink">
               {t('app.guest.useThis')}
@@ -117,7 +135,10 @@ function PostItem({ post, lang, onChange, onDelete }) {
           </button>
           )}
           <span className="sr-only-sb" aria-live="polite">{copied ? t('app.posts.copied') : ''}</span>
-          <div className="ml-auto">
+          <button type="button" onClick={open} className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-saffron-deep hover:bg-saffron-tint">
+            {t('app.posts.open')} <Icons.ArrowRight size={16} />
+          </button>
+          <div>
             <Popover
               label={t('app.posts.more')}
               triggerClassName="grid size-11 place-items-center rounded-full border-[1.5px] border-line text-ink hover:border-ink"
@@ -189,7 +210,7 @@ export default function Posts() {
   const filtered = status !== 'all' || query
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pt-6 pb-12 sm:px-10 sm:pt-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-12 sm:px-10 sm:pt-8">
       <header className="flex flex-col gap-1">
         <h1 className="hd m-0 text-[clamp(48px,7vw,72px)]">{t('app.posts.title')}</h1>
         {posts && <span className="font-mono text-[12px] text-muted">{t('app.posts.weekCount', { count: weekCount })}</span>}
@@ -228,9 +249,11 @@ export default function Posts() {
         groups.map((g) => (
           <section key={g.key} aria-labelledby={`day-${g.key}`} className="flex flex-col gap-2.5">
             <h2 id={`day-${g.key}`} className="mono-label m-0 mt-1.5 text-[12px] font-semibold text-muted">{g.label}</h2>
-            {g.posts.map((p) => (
-              <PostItem key={p.id} post={p} lang={lang} onChange={replace} onDelete={remove} />
-            ))}
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+              {g.posts.map((p) => (
+                <PostItem key={p.id} post={p} lang={lang} onChange={replace} onDelete={remove} />
+              ))}
+            </div>
           </section>
         ))
       )}
