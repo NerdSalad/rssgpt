@@ -35,7 +35,14 @@ export default function Closing() {
 
       <footer className="flex flex-col gap-8 border-t border-dark-line pt-8">
         <div className="flex flex-wrap justify-between gap-8">
-          <Disclaimer dark className="max-w-[460px]" />
+          <div className="flex max-w-[460px] flex-col gap-4">
+            <Disclaimer dark />
+            {/* The company behind RSS-GPT (as AmbedkarGPT's footer had it). */}
+            <address className="flex flex-col gap-0.5 font-mono text-[13px] not-italic leading-relaxed text-dark-muted">
+              <span className="text-dark-text">KalpiT Ltd</span>
+              <span>71-75 Shelton Street, Covent Garden, London WC2H 9JQ</span>
+            </address>
+          </div>
           <nav aria-label={t('landing.nav.footer')} className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
             <AnchorLink id="how" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.how')}</AnchorLink>
             <AnchorLink id="faq" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.faq')}</AnchorLink>

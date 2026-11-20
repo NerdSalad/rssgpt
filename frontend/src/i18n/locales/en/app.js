@@ -391,7 +391,7 @@ export default {
       none: 'No narrative matches these filters.',
       more: 'Show {{n}} more ({{left}} left)',
     },
-    topics: { all: 'All', samrasta: 'Samrasta', seva: 'Seva', sangathan: 'Sangathan & shakha', shatabdi: 'Centenary', sanskriti: 'Sanskriti & dharma', yuva: 'Youth & education', parivar: 'Family', paryavaran: 'Environment', rashtra: 'Rashtra', panch: 'Panch parivartan' },
+    topics: { all: 'All', hindutva: 'Hindutva', azadi: 'Freedom struggle', rashtrabhakti: 'Rashtra bhakti', sanatan: 'Sanatan dharma', sanskriti: 'Sanskriti & heritage', akhand: 'Akhand Bharat & unity', swadeshi: 'Swadeshi & swabhiman', samrasta: 'Samrasta', seva: 'Seva', sangh: 'Sangh karya', matrushakti: 'Matrushakti & family', yuva: 'Youth' },
     eyebrow: 'Sangh speeches',
     title1: 'The Sangh’s thought,',
     title2: 'in your words.',
