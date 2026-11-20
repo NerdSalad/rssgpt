@@ -154,7 +154,7 @@ export default function Voices() {
       ))}
 
       <div className="flex justify-center px-4 pt-2 sm:px-[clamp(16px,4vw,48px)]">
-        <RollButton to="/signup" variant="accent" size="lg">
+        <RollButton to="/signup" variant="accent" size="xl" className="shadow-[0_14px_40px_rgba(226,97,28,.35)]">
           {t('landing.voices.cta')}
         </RollButton>
       </div>

@@ -14,6 +14,7 @@ const SIZES = {
   sm: 'h-11 px-5 text-[15px] gap-2',
   md: 'h-14 px-6 text-[17px] gap-3',
   lg: 'h-16 px-7 text-[19px] gap-3',
+  xl: 'h-[68px] px-8 text-[21px] gap-3 sm:h-20 sm:px-11 sm:text-[25px] sm:gap-4',
 }
 
 /**
