@@ -35,15 +35,15 @@ export default function Closing() {
 
       <footer className="flex flex-col gap-8 border-t border-dark-line pt-8">
         <div className="flex flex-wrap justify-between gap-8">
-          <div className="flex max-w-[460px] flex-col gap-4">
-            <Disclaimer dark />
+          <div className="flex max-w-[560px] flex-col gap-4">
+            <Disclaimer dark className="text-[17px]!" />
             {/* The company behind RSS-GPT (as AmbedkarGPT's footer had it). */}
-            <address className="flex flex-col gap-0.5 font-mono text-[13px] not-italic leading-relaxed text-dark-muted">
+            <address className="flex flex-col gap-1 font-mono text-[16px] not-italic leading-relaxed text-dark-muted">
               <span className="text-dark-text">KalpiT Ltd</span>
               <span>71-75 Shelton Street, Covent Garden, London WC2H 9JQ</span>
             </address>
           </div>
-          <nav aria-label={t('landing.nav.footer')} className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
+          <nav aria-label={t('landing.nav.footer')} className="flex flex-wrap gap-x-7 gap-y-2 text-[18px]">
             <AnchorLink id="how" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.how')}</AnchorLink>
             <AnchorLink id="faq" className="sb-ul py-2.5 text-dark-text">{t('landing.nav.faq')}</AnchorLink>
             <Link to="/contact" className="sb-ul py-2.5 text-dark-text">{t('landing.footer.contact')}</Link>
@@ -52,16 +52,16 @@ export default function Closing() {
             <a href="#" className="sb-ul py-2.5 text-dark-text">{t('landing.footer.terms')}</a>
           </nav>
           <div className="flex flex-wrap gap-2.5">
-            <RollButton to="/donate" variant="ghost" size="sm" arrow={false}>{t('common.donate')}</RollButton>
-            <RollButton to="/join" variant="accent" size="sm" arrow={false}>{t('common.join')}</RollButton>
+            <RollButton to="/donate" variant="ghost" size="md" arrow={false}>{t('common.donate')}</RollButton>
+            <RollButton to="/join" variant="accent" size="md" arrow={false}>{t('common.join')}</RollButton>
           </div>
         </div>
 
         <div aria-hidden="true" className="lp-px -mb-[.12em]">
-          <Wordmark size="clamp(120px, 26vw, 420px)" mark={false} style={{ lineHeight: 0.78, letterSpacing: '-.02em' }} />
+          <Wordmark size="clamp(84px, 18vw, 300px)" mark={false} style={{ lineHeight: 0.78, letterSpacing: '-.02em' }} />
         </div>
 
-        <div className="flex flex-wrap justify-between gap-4 font-mono text-[13px] text-dark-muted">
+        <div className="flex flex-wrap justify-between gap-4 font-mono text-[15px] text-dark-muted">
           <span>{t('common.rights')}</span>
           <span>{t('common.developedBy')}</span>
         </div>
