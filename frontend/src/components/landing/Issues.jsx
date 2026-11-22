@@ -25,7 +25,7 @@ export default function Issues() {
         </div>
       </div>
 
-      <Reveal stagger className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-3.5">
+      <Reveal stagger className="lp-snap grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-3.5">
         {ISSUES.map((issue) => {
           const s = SKIN[issue.skin]
           const title = t(`issues.${issue.slug}.title`)

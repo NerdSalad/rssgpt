@@ -10,6 +10,8 @@ export const ISSUES = [
   { slug: 'swadeshi', word: 'स्वदेशी', skin: 'cream' },
   { slug: 'national-security', word: 'राष्ट्र सुरक्षा', skin: 'ink' },
   { slug: 'seva', word: 'सेवा', skin: 'cream' },
+  { slug: 'ai-threat', word: 'AI का ख़तरा', skin: 'saffron' },
+  { slug: 'foreign-funding', word: 'विदेशी पैसा', skin: 'ink' },
 ]
 
 export const ISSUE_SLUGS = ISSUES.map((i) => i.slug)

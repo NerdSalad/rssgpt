@@ -120,6 +120,8 @@ class UserPublic(BaseModel):
     profile_complete: bool = False
     # A guest account ("Continue as a BJP guest"): the app shows it as a guest.
     is_guest: bool = False
+    # A guest's side: "neta" or "sangh" (empty for an account).
+    guest_audience: str | None = None
     is_email_verified: bool
     is_phone_verified: bool
     auth_providers: list[str]
@@ -130,6 +132,9 @@ class GuestLoginRequest(BaseModel):
     # A random id the browser keeps, so the same browser gets the same guest
     # account back instead of a new one on every visit.
     device_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    # Which guest: "neta" (BJP: party and opposition news) or "sangh"
+    # (swayamsevak: the Sangh's narratives). Each is its own account.
+    audience: Literal["neta", "sangh"] = "neta"
 
 
 class UpdateProfileRequest(BaseModel):

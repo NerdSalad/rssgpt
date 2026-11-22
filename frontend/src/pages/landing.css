@@ -246,3 +246,19 @@
 .lp-team-ph img { transition: transform .7s var(--ease-out); }
 .sb-vc:hover .lp-team-ph img, .sb-vc:focus-within .lp-team-ph img { transform: scale(1.05); }
 @media (prefers-reduced-motion: reduce) { .lp-team-ph img { transition: none; } }
+
+/* Phones: a grid of cards becomes a row that snaps, card by card, with a peek
+   of the next, so the page is not one long scroll of cards. */
+@media (max-width: 639px) {
+  .lp-snap {
+    display: flex !important;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+  }
+  .lp-snap::-webkit-scrollbar { display: none; }
+  .lp-snap > * { flex: 0 0 84%; scroll-snap-align: start; }
+}

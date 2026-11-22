@@ -139,6 +139,8 @@ export default {
     },
   },
   guest: {
+    sanghButton: 'Continue as a swayamsevak guest',
+    sanghNote: 'No account: read the Sangh\'s narratives, write 5 a day',
     button: 'Continue as a BJP guest',
     note: 'No account: read the narratives, write 5 narratives a day',
     tooMany: 'Too many guest accounts from this network today. Sign up free to continue.',

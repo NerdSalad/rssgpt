@@ -5,13 +5,20 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 import { PARTY } from '../../data/partyRoles'
 import { useLoader } from '../sb/TransitionLoader.jsx'
 
+const Dhwaj = () => (
+  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32">
+    <path d="M8 3v27" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M9 4c5 1 9 3.5 15 4.5L17 12l7 3.5C18 17 13 15 9 15.5z" fill="#fff" />
+  </svg>
+)
+
 /**
- * "Continue as a BJP guest": the news and up to five posts a day with no
- * account. The server makes (or gives back) this browser's guest account,
- * already a national spokesperson with the demo preferences; copy and share
- * stay for signed-up accounts.
+ * Continue as a guest, on one side: the BJP guest (party and opposition
+ * news) or the swayamsevak guest (the Sangh's narratives). Each side is its
+ * own ready-made account for this browser; neither can switch to the other,
+ * and copy and share stay for signed-up accounts.
  */
-export default function GuestButton() {
+function OneGuest({ audience }) {
   const { t, i18n } = useTranslation()
   const { signIn } = useAuth()
   const loader = useLoader()
@@ -22,7 +29,7 @@ export default function GuestButton() {
     setError('')
     setBusy(true)
     try {
-      const res = await api.guestLogin()
+      const res = await api.guestLogin(audience)
       await loader.run({ variant: 'page' }, () => api.getStories({ lang: i18n.language }).catch(() => null)).catch(() => {})
       signIn(res)
     } catch (err) {
@@ -41,11 +48,11 @@ export default function GuestButton() {
         className="group flex min-h-14 items-center gap-3 rounded-[18px] border-[1.5px] border-dashed border-saffron bg-saffron-tint/40 px-4 py-2.5 text-left transition-colors hover:border-solid hover:bg-saffron-tint disabled:opacity-60"
       >
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[linear-gradient(140deg,#F07A1A,#B8470C)]">
-          <img src={PARTY.symbol} alt="" width="26" height="26" className="size-[26px] object-contain" />
+          {audience === 'sangh' ? <Dhwaj /> : <img src={PARTY.symbol} alt="" width="26" height="26" className="size-[26px] object-contain" />}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[17px] leading-tight font-semibold text-ink">{t('auth.guest.button')}</span>
-          <span className="text-[14px] text-ink-2">{t('auth.guest.note')}</span>
+          <span className="text-[17px] leading-tight font-semibold text-ink">{t(audience === 'sangh' ? 'auth.guest.sanghButton' : 'auth.guest.button')}</span>
+          <span className="text-[14px] text-ink-2">{t(audience === 'sangh' ? 'auth.guest.sanghNote' : 'auth.guest.note')}</span>
         </span>
         {busy ? (
           <span aria-hidden="true" className="sb-spin block size-5 shrink-0 rounded-full border-2 border-saffron border-r-transparent" />
@@ -54,6 +61,16 @@ export default function GuestButton() {
         )}
       </button>
       {error && <p role="alert" className="m-0 text-[14px] font-medium text-critical">{error}</p>}
+    </div>
+  )
+}
+
+/** The two guest doors, BJP and swayamsevak. */
+export default function GuestButton() {
+  return (
+    <div className="flex flex-col gap-2.5">
+      <OneGuest audience="neta" />
+      <OneGuest audience="sangh" />
     </div>
   )
 }

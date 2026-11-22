@@ -106,14 +106,14 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
             {t('app.feed.count', { count: filtered.length })}
           </span>
         )}
-        <button
+        {onSwitch && <button
           type="button"
           onClick={onSwitch}
           className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-ink px-4 text-[15px] font-semibold hover:bg-paper-2"
         >
           <Icons.Refresh size={16} />
           {t('app.audience.switch')}
-        </button>
+        </button>}
       </div>
 
       {!loading && !error && stories.length > 0 && (

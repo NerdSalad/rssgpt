@@ -115,7 +115,7 @@ def google(payload: GoogleSigninRequest, request: Request) -> AuthResponse:
 def guest_login(payload: GuestLoginRequest, request: Request) -> AuthResponse:
     """"Continue as a BJP guest": a ready-made account, no sign-up."""
     _check_rate_limit(_ip(request), "guest")
-    return service.guest_login(payload.device_id, _ip(request))
+    return service.guest_login(payload.device_id, _ip(request), payload.audience)
 
 
 @router.post("/refresh", response_model=AuthResponse, responses={401: {"model": ErrorResponse}})

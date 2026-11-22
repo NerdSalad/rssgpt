@@ -29,11 +29,12 @@ export const noCopy = {
 /** Under the header, for the whole guest session. */
 export function GuestStrip() {
   const { t } = useTranslation()
+  const { user } = useAuth()
   const signUp = useGuestSignUp()
   return (
     <div role="note" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b-[1.5px] border-ink bg-saffron-tint px-4 py-2.5 text-center">
       <span className="text-[15px] font-medium text-ink">
-        <span className="font-bold">{t('app.guest.strip')}</span> · {t('app.guest.stripNote')}
+        <span className="font-bold">{t(user?.guestAudience === 'sangh' ? 'app.guest.stripSangh' : 'app.guest.strip')}</span> · {t('app.guest.stripNote')}
       </span>
       <button type="button" onClick={signUp} className="inline-flex min-h-10 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-paper hover:bg-saffron-deep">
         {t('app.guest.signUp')}

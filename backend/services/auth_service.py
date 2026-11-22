@@ -364,12 +364,12 @@ class AuthService:
             user, access_token, refresh_token, access_expires_at, refresh_expires_at, otp_required, otp_target
         )
 
-    def guest_login(self, device_id: str, ip: str) -> AuthResponse:
+    def guest_login(self, device_id: str, ip: str, audience: str = "neta") -> AuthResponse:
         """"Continue as a BJP guest": the ready-made account for this browser."""
         from backend.repositories.profile_answers_repo import ProfileAnswersRepository
         from backend.services.guest_service import GuestService
 
-        user = GuestService(self.users_repo.collection, ProfileAnswersRepository()).find_or_create(device_id, ip)
+        user = GuestService(self.users_repo.collection, ProfileAnswersRepository()).find_or_create(device_id, ip, audience)
         return self._issue_session(user)
 
     def update_profile(
@@ -509,6 +509,7 @@ class AuthService:
             # A guest comes with its party and role set; it has no name, email
             # or phone to ask for, and the app keeps it out of Settings.
             is_guest=bool(user.get("is_guest")),
+            guest_audience=(user.get("guest_audience") or "neta") if user.get("is_guest") else None,
             profile_complete=bool(user.get("is_guest")) or bool(
                 user.get("political_party") and user.get("party_position") and user.get("state") and user.get("city")
                 and str(user.get("full_name") or "").strip() and user.get("email") and user.get("phone")

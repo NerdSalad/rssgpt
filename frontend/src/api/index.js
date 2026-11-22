@@ -36,6 +36,8 @@ function toUser(u) {
     profileComplete: Boolean(u.profile_complete),
     // "Continue as a BJP guest": reads and writes, but cannot copy or share.
     isGuest: Boolean(u.is_guest),
+    // A guest's side: 'neta' (BJP) or 'sangh' (swayamsevak); fixed, never asked.
+    guestAudience: u.is_guest ? (u.guest_audience === 'sangh' ? 'sangh' : 'neta') : '',
   }
 }
 
@@ -86,6 +88,8 @@ const ISSUE_WORDS = {
   swadeshi: ['स्वदेशी', 'आत्मनिर्भर', 'मेक इन', 'swadeshi', 'atmanirbhar', 'make in india', 'local'],
   'national-security': ['सेना', 'सुरक्षा', 'जवान', 'सीमा', 'army', 'security', 'border', 'soldier', 'आतंक'],
   seva: ['सेवा', 'राहत', 'शिविर', 'seva', 'relief', 'camp', 'संस्कृति', 'culture'],
+  'ai-threat': ['डीपफ़ेक', 'डीपफेक', 'एआई', ' ai ', 'deepfake', 'फ़र्ज़ी वीडियो', 'फर्जी', 'भ्रामक', 'misinformation'],
+  'foreign-funding': ['विदेशी', 'फ़ंडिंग', 'फंडिंग', 'fcra', 'एनजीओ', 'ngo', 'foreign', 'funding', 'सोरोस', 'soros'],
 }
 
 /** Topic filter on a mapped story (headline, summary, tag). */
@@ -288,8 +292,8 @@ const real = {
     const r = await request('/auth/login', { method: 'POST', auth: false, body: { identifier, password } })
     return { tokens: r.tokens, user: toUser(r.user) }
   },
-  async guestLogin({ deviceId }) {
-    const r = await request('/auth/guest', { method: 'POST', auth: false, body: { device_id: deviceId } })
+  async guestLogin({ deviceId, audience = 'neta' }) {
+    const r = await request('/auth/guest', { method: 'POST', auth: false, body: { device_id: deviceId, audience } })
     return { tokens: r.tokens, user: toUser(r.user) }
   },
   async googleLogin({ credential }) {
@@ -464,9 +468,9 @@ function deviceId() {
   }
 }
 
-/** "Continue as a BJP guest": the ready-made guest account for this browser. */
-export async function guestLogin() {
-  const res = await impl.guestLogin({ deviceId: deviceId() })
+/** Continue as a guest, BJP ('neta') or swayamsevak ('sangh'): this browser's ready-made account for that side. */
+export async function guestLogin(audience = 'neta') {
+  const res = await impl.guestLogin({ deviceId: deviceId(), audience })
   setToken(res.tokens || res.token)
   return res
 }

@@ -123,10 +123,12 @@ function AccountMenu({ onAudience }) {
     >
       {(close) => (
         <>
-          <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); onAudience() }}>
-            <Icons.Refresh size={18} />
-            {t('app.audience.menu')}
-          </button>
+          {onAudience && (
+            <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); onAudience() }}>
+              <Icons.Refresh size={18} />
+              {t('app.audience.menu')}
+            </button>
+          )}
           {user?.isGuest ? (
             <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); guestSignUp() }}>
               <Icons.Pen size={18} />
@@ -162,7 +164,10 @@ export default function AppLayout() {
   const loader = useLoader()
   const [quota, setQuota] = useState(null)
   // Neta or swayamsevak: asked after every sign-in, once the curtain lifts.
-  const [audience, setAudienceState] = useState(readAudience)
+  // A guest's side is fixed by the door it came in by, and never asked.
+  const [chosenAudience, setAudienceState] = useState(readAudience)
+  const fixedAudience = user?.isGuest ? user.guestAudience || 'neta' : ''
+  const audience = fixedAudience || chosenAudience
   const [asking, setAsking] = useState(false)
   const { pathname: path } = useLocation()
   useEffect(() => {
@@ -170,15 +175,15 @@ export default function AppLayout() {
     // and the ask comes after the diya, as the news opens.
     if (loader.up || !path.startsWith('/write') || !peekAskAudience()) return
     takeAskAudience()
-    setAsking(true)
-  }, [loader.up, path])
+    if (!fixedAudience) setAsking(true)
+  }, [loader.up, path, fixedAudience])
   const chooseAudience = useCallback((v) => {
     saveAudience(v)
     setAudienceState(v)
     setAsking(false)
     window.scrollTo({ top: 0 })
   }, [])
-  const askAudience = useCallback(() => setAsking(true), [])
+  const askAudience = useCallback(() => { if (!fixedAudience) setAsking(true) }, [fixedAudience])
   // On the /write feed the quota lives in the rail (desktop), not the header.
   const { pathname, search } = useLocation()
   const railQuota = pathname.startsWith('/write') && !new URLSearchParams(search).get('story')
@@ -203,13 +208,13 @@ export default function AppLayout() {
           {!railQuota && <span className="hidden lg:contents"><QuotaPill quota={quota} /></span>}
           <span className="contents lg:hidden"><QuotaPill quota={quota} short /></span>
           <LangToggle />
-          <AccountMenu onAudience={askAudience} />
+          <AccountMenu onAudience={fixedAudience ? null : askAudience} />
         </div>
       </header>
 
       {user?.isGuest && <GuestStrip />}
       <div className="flex flex-1 flex-col">
-        <Outlet context={{ quota, refreshQuota, audience, askAudience }} />
+        <Outlet context={{ quota, refreshQuota, audience, askAudience: fixedAudience ? null : askAudience }} />
       </div>
 
       <SiteFooter className="mb-[calc(72px+max(10px,env(safe-area-inset-bottom)))] md:mb-0" />

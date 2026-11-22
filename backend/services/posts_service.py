@@ -333,6 +333,16 @@ class PostsService:
         # A Sangh story (the swayamsevak feed) has its own, non-political
         # writer: no party corpus, no party prompts, no leader voices.
         sangh_doc = self._sangh_doc(news_id)
+        # A guest writes on its own side only: the swayamsevak guest on the
+        # Sangh's narratives, the BJP guest on party and opposition news.
+        from backend.services.guest_service import guest_audience
+
+        side = guest_audience(user_id)
+        if side and (side == "sangh") != (sangh_doc is not None):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "guest_side", "message": "This guest writes on the other side's narratives only. Sign up free to write on both."},
+            )
         if sangh_doc is not None:
             return self._generate_sangh_post(
                 user_id=user_id, news_doc=sangh_doc, tone=tone, temperature=temperature,

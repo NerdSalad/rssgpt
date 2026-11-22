@@ -11,9 +11,11 @@ const CARDS = [
   { n: 4, skin: 'cream', icon: <svg {...svg}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg> },
   { n: 5, skin: 'saffron', icon: <svg {...svg}><path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6z" /></svg> },
   { n: 6, skin: 'cream', icon: <svg {...svg}><path d="M4 6h16M4 12h16M4 18h10" /></svg> },
+  { n: 7, skin: 'ink', icon: <svg {...svg}><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg> },
+  { n: 8, skin: 'cream', icon: <svg {...svg}><path d="M6 21V4" /><path d="M7 4.5c3 .6 5.5 2 9 2.6L12 9.5l4.5 2.5c-3.5.8-6.5-.6-9.5 0z" /><circle cx="17" cy="17" r="2.6" /><path d="M13 21c.6-2 2.2-3 4-3s3.4 1 4 3" /></svg> },
 ]
 
-/** (04) Why it's different: six bento cards. */
+/** Why it's different: eight bento cards (a snapping row on phones). */
 export default function Why() {
   const { t } = useTranslation()
   return (
@@ -26,7 +28,7 @@ export default function Why() {
         </h2>
         <span className="font-mono text-[14px] text-muted">{t('landing.why.label')}</span>
       </div>
-      <Reveal stagger className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
+      <Reveal stagger className="lp-snap grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
         {CARDS.map((c) => {
           const s = SKIN[c.skin]
           return (

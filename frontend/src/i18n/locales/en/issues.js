@@ -7,4 +7,6 @@ export default {
   swadeshi: { title: 'Swadeshi & Atmanirbhar', body: 'Made in Bharat, local business and self-reliance.' },
   'national-security': { title: 'National security', body: 'Our forces, our borders and their bravery.' },
   seva: { title: 'Seva & Sanskriti', body: 'Service work, relief camps and our culture.' },
+  'ai-threat': { title: 'AI & deepfakes', body: 'Fake videos, cloned voices and how to answer them.' },
+  'foreign-funding': { title: 'Foreign funding', body: 'Foreign money, interference and the FCRA.' },
 }

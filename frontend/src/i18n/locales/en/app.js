@@ -356,6 +356,7 @@ export default {
     name: 'Namo Aryavart',
     initial: 'N',
     strip: 'You are a BJP guest',
+    stripSangh: 'You are a swayamsevak guest',
     stripNote: 'Read and write 5 narratives a day; sign up free to copy and share.',
     signUp: 'Sign up free',
     preview: 'Guest preview',

@@ -77,6 +77,19 @@ def is_guest_account(user_id: str) -> bool:
     return bool((user or {}).get("is_guest"))
 
 
+def guest_audience(user_id: str) -> str | None:
+    """A guest's side ("neta" or "sangh"); None for an account."""
+    import backend.db.mongo as mongo
+
+    try:
+        user = mongo.db["users"].find_one({"_id": ObjectId(user_id)}, {"is_guest": 1, "guest_audience": 1}) or {}
+    except Exception:  # noqa: BLE001
+        return None
+    if not user.get("is_guest"):
+        return None
+    return user.get("guest_audience") or "neta"
+
+
 def refuse_guest(user_id: str, feature: str) -> None:
     """A 403 when a guest account asks for something only a signed-up account can do."""
     if is_guest_account(user_id):
@@ -95,10 +108,16 @@ class GuestService:
         self.users = users_collection
         self.answers_repo = answers_repo
 
-    def find_or_create(self, device_id: str, ip: str) -> dict:
-        """The guest account for this browser, made the first time."""
+    def find_or_create(self, device_id: str, ip: str, audience: str = "neta") -> dict:
+        """
+        This browser's guest account for one side, made the first time:
+        "neta" (BJP) or "sangh" (swayamsevak). Guests made before the two
+        sides existed carry no guest_audience and are the BJP guest.
+        """
+        audience = "sangh" if audience == "sangh" else "neta"
         device = _digest(f"device:{device_id}")
-        existing = self.users.find_one({"is_guest": True, "guest_device": device})
+        side = {"guest_audience": "sangh"} if audience == "sangh" else {"guest_audience": {"$ne": "sangh"}}
+        existing = self.users.find_one({"is_guest": True, "guest_device": device, **side})
         if existing:
             return existing
 
@@ -115,7 +134,7 @@ class GuestService:
 
         now = datetime.now(timezone.utc)
         doc = {
-            "username": f"guest_bjp_{secrets.token_hex(4)}",
+            "username": f"guest_{'sangh' if audience == 'sangh' else 'bjp'}_{secrets.token_hex(4)}",
             "password_hash": None,
             "email": None,
             "phone": None,
@@ -131,6 +150,7 @@ class GuestService:
             "is_phone_verified": False,
             "is_active": True,
             "is_guest": True,
+            "guest_audience": audience,
             "guest_device": device,
             "guest_ip": address,
             "last_login_at": None,
