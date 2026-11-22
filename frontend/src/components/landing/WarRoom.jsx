@@ -111,7 +111,6 @@ export default function WarRoom() {
           <br />
           <span className="text-saffron">{k('h2')}</span>
         </h2>
-        <span className="font-mono text-[14px] text-muted">{k('label')}</span>
       </div>
 
       <div ref={ref} className="wr-room relative overflow-hidden rounded-[28px] bg-ink text-dark-text sm:rounded-[36px]">

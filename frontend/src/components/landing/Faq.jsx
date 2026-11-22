@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icons, cx } from '../sb'
 
-/** (05) FAQ accordion (M12): one open at a time. */
+/** FAQ accordion (M12): one open at a time. */
 export default function Faq() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(0)
@@ -16,7 +16,6 @@ export default function Faq() {
           <br />
           {t('landing.faq.h2')}
         </h2>
-        <span className="font-mono text-[14px] text-muted">{t('landing.faq.label')}</span>
       </div>
 
       <div className="flex min-w-0 flex-[2_1_560px] flex-col border-t-[1.5px] border-ink">

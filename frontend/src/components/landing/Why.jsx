@@ -26,7 +26,6 @@ export default function Why() {
           <br />
           {t('landing.why.h2')}
         </h2>
-        <span className="font-mono text-[14px] text-muted">{t('landing.why.label')}</span>
       </div>
       <Reveal stagger className="lp-snap grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
         {CARDS.map((c) => {

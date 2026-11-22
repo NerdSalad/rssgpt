@@ -115,7 +115,6 @@ export default function HowItWorks() {
           <br />
           {k('h2')}
         </h2>
-        <span className="font-mono text-[14px] text-muted">{k('label')}</span>
       </div>
 
       <div className="flex flex-col gap-6">

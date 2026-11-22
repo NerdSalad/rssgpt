@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { PLATFORMS, Pill, PillGroup, PostCard } from '../sb'
 
 /**
- * (03) Live preview. The demo's language IS the page language: the toggle
+ * Live preview. The demo's language IS the page language: the toggle
  * here calls i18n.changeLanguage, so either toggle switches both.
  */
 export default function TryIt() {
@@ -23,7 +23,6 @@ export default function TryIt() {
           {k('title')}
           <span className="text-saffron">{k('dot')}</span>
         </h2>
-        <span className="font-mono text-[14px] text-dark-muted">{k('label')}</span>
       </div>
 
       <div className="flex flex-wrap items-start gap-10">
