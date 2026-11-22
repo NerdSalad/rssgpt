@@ -27,6 +27,7 @@ export default function Why() {
           {t('landing.why.h2')}
         </h2>
       </div>
+      <span aria-hidden="true" className="-mb-4 self-end font-mono text-[13px] text-muted sm:hidden">{t('landing.swipe')} →</span>
       <Reveal stagger className="lp-snap grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
         {CARDS.map((c) => {
           const s = SKIN[c.skin]

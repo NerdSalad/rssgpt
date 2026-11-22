@@ -1,4 +1,6 @@
 export default {
+  // Phones: over a row of cards that snaps sideways.
+  swipe: 'स्वाइप करें',
   nav: {
     main: 'मुख्य',
     footer: 'फ़ुटर',

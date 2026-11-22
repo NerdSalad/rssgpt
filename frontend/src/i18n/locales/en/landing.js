@@ -1,4 +1,6 @@
 export default {
+  // Phones: over a row of cards that snaps sideways.
+  swipe: 'Swipe',
   nav: {
     main: 'Main',
     footer: 'Footer',

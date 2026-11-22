@@ -25,6 +25,7 @@ export default function Issues() {
         </div>
       </div>
 
+      <span aria-hidden="true" className="-mb-2 block text-right font-mono text-[13px] text-muted sm:hidden">{t('landing.swipe')} →</span>
       <Reveal stagger className="lp-snap grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-3.5">
         {ISSUES.map((issue) => {
           const s = SKIN[issue.skin]
