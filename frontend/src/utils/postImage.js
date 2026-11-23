@@ -580,12 +580,13 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   // block sits flush with the right margin, leaving no empty strip there.
   ctx.save();
   if (P.mirror) {
-    const hw = 84 + Math.max(width(`700 33px ${HIND}`, P.name), width(`600 23px ${HIND}`, P.line));
+    const hw = 104 + Math.max(width(`700 40px ${HIND}`, P.name), width(`600 27px ${HIND}`, P.line));
     ctx.translate(Math.max(0, SIZE - 48 - (X + hw)), 0);
   }
   if (P.swastika) {
-    ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
-    drawSwastika(ctx, X + 34, TOP + 34, 46, '#e2611c');
+    // Larger on the Sangh's card, level with the round photos beside it.
+    ctx.beginPath(); ctx.arc(X + 44, TOP + 38, 47, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
+    drawSwastika(ctx, X + 44, TOP + 38, 58, '#e2611c');
   } else if (logo) {
     ctx.save();
     ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
@@ -595,11 +596,11 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     ctx.restore();
   }
   ctx.fillStyle = T.ink;
-  ctx.font = `700 ${P.mirror ? 33 : 28}px ${HIND}`;
-  ctx.fillText(P.name, X + 84, TOP + (P.mirror ? 31 : 32));
+  ctx.font = `700 ${P.mirror ? 40 : 28}px ${HIND}`;
+  ctx.fillText(P.name, X + (P.mirror ? 104 : 84), TOP + (P.mirror ? 34 : 32));
   ctx.fillStyle = T.muted;
-  ctx.font = `${P.mirror ? 600 : 500} ${P.mirror ? 23 : 20}px ${HIND}`;
-  ctx.fillText(P.line, X + 84, TOP + (P.mirror ? 62 : 58));
+  ctx.font = `${P.mirror ? 600 : 500} ${P.mirror ? 27 : 20}px ${HIND}`;
+  ctx.fillText(P.line, X + (P.mirror ? 104 : 84), TOP + (P.mirror ? 71 : 58));
   ctx.restore();
 
   const [line1, line2] = headlineLines(headline);
@@ -777,11 +778,11 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
 
   // ── The party's other leaders, top right, each on its own ──────────────
   // Mirrored (the Sangh): the six in a row on the left, above the map.
-  const R = P.mirror ? 41 : 46;          // ring radius; the photo sits 4px inside it
-  const GAP = P.mirror ? 5 : 16;
-  const teamY = TOP + (P.mirror ? 34 : 38);
+  const R = P.mirror ? 47 : 46;          // ring radius; the photo sits 4px inside it
+  const GAP = P.mirror ? 3 : 16;
+  const teamY = TOP + 38;
   // Mirrored, the row ends before the header's mark (the column starts at X).
-  let tx = P.mirror ? Math.max(14, X - 30 - (team.length * 2 * R + (team.length - 1) * GAP)) : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
+  let tx = P.mirror ? Math.max(10, X - 4 - (team.length * 2 * R + (team.length - 1) * GAP)) : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
   team.forEach((img) => {
     const cx = tx + R;
     ctx.save();
