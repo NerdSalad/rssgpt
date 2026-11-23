@@ -586,11 +586,11 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     ctx.restore();
   }
   ctx.fillStyle = T.ink;
-  ctx.font = `700 28px ${HIND}`;
-  ctx.fillText(P.name, X + 84, TOP + 32);
+  ctx.font = `700 ${P.mirror ? 33 : 28}px ${HIND}`;
+  ctx.fillText(P.name, X + 84, TOP + (P.mirror ? 31 : 32));
   ctx.fillStyle = T.muted;
-  ctx.font = `500 20px ${HIND}`;
-  ctx.fillText(P.line, X + 84, TOP + 58);
+  ctx.font = `${P.mirror ? 600 : 500} ${P.mirror ? 23 : 20}px ${HIND}`;
+  ctx.fillText(P.line, X + 84, TOP + (P.mirror ? 62 : 58));
 
   const [line1, line2] = headlineLines(headline);
   const kicker = String(card.kicker || P.kicker).trim();
@@ -641,7 +641,9 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   // never overflows, and it leaves room for the rest.
   let h1 = 108;
   let h2 = 128;
-  for (let a = headAt(h1, h2); h1 > 52 && (a.lines > 4 || a.height > 380 || a.widest > colW); a = headAt(h1, h2)) { h1 -= 2; h2 -= 2; }
+  const maxLines = P.mirror ? 8 : 4;
+  const maxHead = P.mirror ? 620 : 380;
+  for (let a = headAt(h1, h2); h1 > 52 && (a.lines > maxLines || a.height > maxHead || a.widest > colW); a = headAt(h1, h2)) { h1 -= 2; h2 -= 2; }
   const h1Start = h1;
   let punchSize = 37;
   let chips = (card.chips || []).slice(0, 2);
@@ -754,10 +756,11 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
 
   // ── The party's other leaders, top right, each on its own ──────────────
   // Mirrored (the Sangh): the six in a row on the left, above the map.
-  const R = P.mirror ? 35 : 46;          // ring radius; the photo sits 4px inside it
-  const GAP = P.mirror ? 7 : 16;
-  const teamY = TOP + (P.mirror ? 32 : 38);
-  let tx = P.mirror ? 30 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
+  const R = P.mirror ? 41 : 46;          // ring radius; the photo sits 4px inside it
+  const GAP = P.mirror ? 5 : 16;
+  const teamY = TOP + (P.mirror ? 34 : 38);
+  // Mirrored, the row ends before the header's mark (the column starts at X).
+  let tx = P.mirror ? Math.max(14, X - 30 - (team.length * 2 * R + (team.length - 1) * GAP)) : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
   team.forEach((img) => {
     const cx = tx + R;
     ctx.save();
@@ -766,7 +769,8 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     ctx.fillStyle = T.teamBg; ctx.fill();
     const d = 2 * (R - 4);
     const s = Math.max(d / img.width, d / img.height);
-    ctx.drawImage(img, cx - (img.width * s) / 2, teamY - (R - 4), img.width * s, img.height * s);
+    // A little below the ring's top, so a cap or a crown of hair is not cut.
+    ctx.drawImage(img, cx - (img.width * s) / 2, teamY - (R - 4) + (P.mirror ? d * 0.06 : 0), img.width * s, img.height * s);
     ctx.restore();
     tx += 2 * R + GAP;
   });
@@ -802,7 +806,7 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     // under it: to the right of the photo, or centred without one. No
     // hashtags on the Sangh's card.
     const left = meBox ? meBox.x + meBox.w + 24 : 220;
-    const right = SIZE - 190;
+    const right = SIZE - 210;
     const mid = (left + right) / 2;
     const nameW = right - left - 70;
     let ns = 64;
@@ -829,11 +833,11 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     }
     ctx.textAlign = 'right';
     ctx.fillStyle = T.brand;
-    ctx.font = `700 22px ${POPPINS}`;
-    ctx.fillText('RSS-GPT', SIZE - 40, cy - 2);
+    ctx.font = `700 27px ${POPPINS}`;
+    ctx.fillText('RSS-GPT', SIZE - 40, cy);
     ctx.fillStyle = T.muted;
-    ctx.font = `500 15px ${HIND}`;
-    ctx.fillText('AI से बनी पोस्ट', SIZE - 40, cy + 22);
+    ctx.font = `600 19px ${HIND}`;
+    ctx.fillText('AI से बनी पोस्ट', SIZE - 40, cy + 28);
     ctx.textAlign = 'left';
     return;
   }
