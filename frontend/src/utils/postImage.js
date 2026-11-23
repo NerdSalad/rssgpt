@@ -295,10 +295,10 @@ function archPath(ctx, x, y, w, h) {
 function drawRising(ctx, { map, mapLine, flag, T }) {
   // Akhand Bharat whole (nothing cut on the left), running on behind the
   // words but fading out under them, and the Om bhagwa dhwaj at its heart.
-  const mw = 700;
+  const mw = 780;
   const mh = map ? (map.height / map.width) * mw : 0;
-  const mx = 24;
-  const my = 228; // centred between the round photos and the footer
+  const mx = 6; // never cut on the left
+  const my = 206; // from under the round photos down into the footer's edge
   const layer = (img, paint) => {
     const c = document.createElement('canvas');
     c.width = Math.round(mw);
@@ -345,8 +345,8 @@ function drawRising(ctx, { map, mapLine, flag, T }) {
     const fh = 560;
     const fw = (flag.width / flag.height) * fh;
     // Its right tip stays clear of the column (562); the whole flag sits in the map's middle.
-    const fx = mx + mw * 0.22;
-    const fy = my + mh * 0.92 - fh;
+    const fx = mx + mw * 0.21;
+    const fy = my + mh * 0.86 - fh;
     ctx.save();
     ctx.shadowColor = 'rgba(255,120,30,0.55)';
     ctx.shadowBlur = 40;
@@ -440,12 +440,13 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   // on the Sangh's card, standing on the footer; the words keep above it.
   let meBox = null;
   if (me) {
-    const s = Math.min(380 / me.height, 360 / me.width);
+    // Bottom left, its foot on the card's bottom edge, as tall as half the card.
+    const s = Math.min((SIZE / 2) / me.height, 440 / me.width);
     meBox = { w: me.width * s, h: me.height * s };
-    meBox.x = SIZE - 24 - meBox.w;
-    meBox.y = FOOT_Y - meBox.h + 2;
+    meBox.x = 14;
+    meBox.y = SIZE - meBox.h;
   }
-  const copyBottom = meBox ? meBox.y - 18 : COPY_BOTTOM;
+  const copyBottom = COPY_BOTTOM;
   const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
   const colW = P.mirror ? 470 : light ? 500 : 560;
   // The column's left edge: on the left, or on the right when mirrored.
@@ -770,21 +771,6 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     tx += 2 * R + GAP;
   });
 
-  if (me && meBox) {
-    const gx = meBox.x + meBox.w / 2;
-    const gy = meBox.y + meBox.h * 0.42;
-    const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, meBox.w * 0.75);
-    g.addColorStop(0, light ? 'rgba(255,170,80,0.55)' : 'rgba(255,140,40,0.45)');
-    g.addColorStop(1, 'rgba(255,140,40,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(meBox.x - meBox.w * 0.4, meBox.y - meBox.h * 0.2, meBox.w * 1.8, meBox.h * 1.3);
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
-    // Its foot fades into the footer, so the cut of the photo does not show.
-    ctx.drawImage(fadedFoot(me, meBox.w, meBox.h, 70), meBox.x, meBox.y, meBox.w, meBox.h);
-    ctx.restore();
-  }
-
   // ── Footer: who is saying it, the hashtags, the brand ──────────────────
   ctx.fillStyle = T.foot;
   ctx.fillRect(0, FOOT_Y, SIZE, FOOT_H);
@@ -795,28 +781,51 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   const NAME_W = 300;
   let x = LEFT;
   if (P.mirror) {
-    // Centred: the name large in Khand between two small saffron marks, the
-    // role under it. No hashtags on the Sangh's card.
-    const nameW = 560;
-    let ns = 46;
-    while (ns > 28 && width(`700 ${ns}px ${KHAND}`, author) > nameW) ns -= 2;
+    // The writer's photo over the footer's left end, a saffron glow behind it.
+    if (me && meBox) {
+      const gx = meBox.x + meBox.w / 2;
+      const gy = meBox.y + meBox.h * 0.4;
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, meBox.w * 0.8);
+      g.addColorStop(0, light ? 'rgba(255,170,80,0.55)' : 'rgba(255,140,40,0.5)');
+      g.addColorStop(1, 'rgba(255,140,40,0)');
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, SIZE, FOOT_Y); ctx.clip();
+      ctx.fillStyle = g;
+      ctx.fillRect(meBox.x - meBox.w * 0.4, meBox.y - meBox.h * 0.2, meBox.w * 1.8, meBox.h * 1.2);
+      ctx.restore();
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+      ctx.drawImage(me, meBox.x, meBox.y, meBox.w, meBox.h);
+      ctx.restore();
+    }
+    // The name large in Khand between two small saffron marks, the role
+    // under it: to the right of the photo, or centred without one. No
+    // hashtags on the Sangh's card.
+    const left = meBox ? meBox.x + meBox.w + 24 : 220;
+    const right = SIZE - 190;
+    const mid = (left + right) / 2;
+    const nameW = right - left - 70;
+    let ns = 64;
+    while (ns > 34 && width(`700 ${ns}px ${KHAND}`, author) > nameW) ns -= 2;
+    let rs = 27;
+    while (rs > 18 && width(`600 ${rs}px ${HIND}`, role) > nameW + 50) rs -= 1;
     ctx.textAlign = 'center';
     ctx.fillStyle = T.brand;
     ctx.font = `700 ${ns}px ${KHAND}`;
-    const ny = role ? cy + 6 : cy + ns * 0.36;
+    const ny = role ? cy + ns * 0.18 : cy + ns * 0.36;
     if (author) {
-      ctx.fillText(author, SIZE / 2, ny);
+      ctx.fillText(author, mid, ny);
       const half = width(`700 ${ns}px ${KHAND}`, author) / 2;
       ctx.fillStyle = T.bar;
       for (const dx of [-(half + 26), half + 26]) {
-        ctx.save(); ctx.translate(SIZE / 2 + dx, ny - ns * 0.3); ctx.rotate(Math.PI / 4);
-        ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+        ctx.save(); ctx.translate(mid + dx, ny - ns * 0.3); ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-7, -7, 14, 14); ctx.restore();
       }
     }
     if (role) {
       ctx.fillStyle = T.muted;
-      ctx.font = `600 21px ${HIND}`;
-      ctx.fillText(role, SIZE / 2, ny + 32);
+      ctx.font = `600 ${rs}px ${HIND}`;
+      ctx.fillText(role, mid, ny + rs + 12);
     }
     ctx.textAlign = 'right';
     ctx.fillStyle = T.brand;
