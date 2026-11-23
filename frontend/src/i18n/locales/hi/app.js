@@ -67,7 +67,7 @@ export default {
     language: 'नैरेटिव की भाषा',
     write: 'नैरेटिव लिखें',
 
-    preview: 'Preview',
+    preview: 'प्रीव्यू',
     previewEmpty: 'एक नैरेटिव चुनें और “नैरेटिव लिखें” दबाएँ। आपका ड्राफ़्ट यहाँ दिखेगा।',
     generating: 'आपका नैरेटिव लिखा जा रहा है…',
     postTo: { x: 'X पर पोस्ट करें', whatsapp: 'WhatsApp पर भेजें', instagram: 'Instagram के लिए कॉपी करें', facebook: 'Facebook पर पोस्ट करें', reddit: 'Reddit पर पोस्ट करें' },

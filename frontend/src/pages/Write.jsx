@@ -291,6 +291,9 @@ export default function Write() {
 
   // A topic-flow post: its hashtags are saved and the post text comes back
   // ending with them.
+  // While the narrative is shown as an image, the story and the platform
+  // picker step aside; "Back to the text" brings them back.
+  const [imageOpen, setImageOpen] = useState(false)
   const [tagsSaving, setTagsSaving] = useState(false)
   const [tagsError, setTagsError] = useState('')
   const saveHashtags = useCallback(async (next) => {
@@ -435,6 +438,7 @@ export default function Write() {
       onRefine={refine}
       onNextAngle={generate}
       onHashtags={saveHashtags}
+      onImageMode={setImageOpen}
       tagsSaving={tagsSaving}
       tagsError={tagsError}
       role={myRole}
@@ -483,7 +487,7 @@ export default function Write() {
             <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
               {t('app.write.preview')}
             </ZoneHeading>
-            {storyContext}
+            {!imageOpen && storyContext}
             {preview}
             <RollButton size="lg" full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
               {writeLabel}
@@ -493,22 +497,26 @@ export default function Write() {
           {/* Right: how the post is written. */}
           <section aria-labelledby="voice-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-[26px]">
             <ZoneHeading id="voice-h">{t('app.write.voice')}</ZoneHeading>
-            <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.write.platform')}</legend>
-              <PlatformPicker value={platform} onChange={setPlatform} />
-            </fieldset>
+            {!imageOpen && (
+              <fieldset className="m-0 border-0 p-0">
+                <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.write.platform')}</legend>
+                <PlatformPicker value={platform} onChange={setPlatform} />
+              </fieldset>
+            )}
             {roleVoice}
             {options}
           </section>
         </main>
       ) : (
         <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-28">
-          {storyContext}
+          {!imageOpen && storyContext}
 
-          <fieldset className="m-0 border-0 p-0">
-            <legend className="mb-2 p-0 text-[14px] font-semibold text-ink-2">{t('app.write.platform')}</legend>
-            <PlatformPicker value={platform} onChange={setPlatform} />
-          </fieldset>
+          {!imageOpen && (
+            <fieldset className="m-0 border-0 p-0">
+              <legend className="mb-2 p-0 text-[14px] font-semibold text-ink-2">{t('app.write.platform')}</legend>
+              <PlatformPicker value={platform} onChange={setPlatform} />
+            </fieldset>
+          )}
 
           <section aria-label={t('app.write.voice')} className="flex flex-col gap-3">
             <button

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../api'
 import { charCount, cx, Icons, PLATFORM_LIMITS, PostCard, RollButton } from '../sb'
@@ -47,7 +47,7 @@ const iconBtn =
 export default function PreviewPanel({
   post, platform, generating, refining, error, notice, animateKey, name,
   canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion, guest = false,
-  onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '',
+  onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '', onImageMode,
 }) {
   const { t } = useTranslation()
   const [copied, copy] = useCopy()
@@ -81,6 +81,8 @@ export default function PreviewPanel({
   const [imageFor, setImageFor] = useState(null)
   const [look, setLook] = useState('dark')
   const imageMode = Boolean(post && imageFor === post.id)
+  // The page hides the story and the platform while the image is shown.
+  useEffect(() => { onImageMode?.(imageMode) }, [imageMode, onImageMode])
   // The writer's own photo on the Sangh's card, kept on this device.
   const { user } = useAuth()
   const [photo, setPhotoState] = useState(() => savedPhoto(user?.id))

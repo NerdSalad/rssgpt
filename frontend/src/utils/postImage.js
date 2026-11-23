@@ -838,8 +838,8 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     const nameW = right - left - 70;
     let ns = 84;
     while (ns > 40 && width(`700 ${ns}px ${KHAND}`, author) > nameW) ns -= 2;
-    let rs = 32;
-    while (rs > 20 && width(`600 ${rs}px ${HIND}`, role) > nameW + 50) rs -= 1;
+    let rs = 40;
+    while (rs > 24 && width(`700 ${rs}px ${HIND}`, role) > nameW + 50) rs -= 1;
     ctx.textAlign = 'center';
     ctx.fillStyle = T.brand;
     ctx.font = `700 ${ns}px ${KHAND}`;
@@ -854,9 +854,10 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
       }
     }
     if (role) {
-      ctx.fillStyle = T.muted;
-      ctx.font = `600 ${rs}px ${HIND}`;
-      ctx.fillText(role, mid, ny + rs + 12);
+      // In the accent, bold, as the swastika's line is: it reads on a phone.
+      ctx.fillStyle = T.strong;
+      ctx.font = `700 ${rs}px ${HIND}`;
+      ctx.fillText(role, mid, ny + rs + 10);
     }
     ctx.textAlign = 'right';
     ctx.fillStyle = T.brand;
