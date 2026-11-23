@@ -576,13 +576,9 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
 
-  // Party: logo in a white ring, name and line. On the Sangh's card the
-  // block sits flush with the right margin, leaving no empty strip there.
-  ctx.save();
-  if (P.mirror) {
-    const hw = 84 + Math.max(width(`700 33px ${HIND}`, P.name), width(`600 23px ${HIND}`, P.line));
-    ctx.translate(Math.max(0, SIZE - 48 - (X + hw)), 0);
-  }
+  // Party: logo in a white ring, name and line. On the Sangh's card it is
+  // drawn later, its left edge on the column's (see drawHeader below).
+  const drawHeader = () => {
   if (P.swastika) {
     ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
     drawSwastika(ctx, X + 34, TOP + 34, 46, '#e2611c');
@@ -597,10 +593,13 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   ctx.fillStyle = T.ink;
   ctx.font = `700 ${P.mirror ? 33 : 28}px ${HIND}`;
   ctx.fillText(P.name, X + 84, TOP + (P.mirror ? 31 : 32));
-  ctx.fillStyle = T.muted;
-  ctx.font = `${P.mirror ? 600 : 500} ${P.mirror ? 23 : 20}px ${HIND}`;
-  ctx.fillText(P.line, X + 84, TOP + (P.mirror ? 62 : 58));
-  ctx.restore();
+  // The line under the name: on the Sangh's card a little larger, bold and
+  // in the accent, so it reads clearly beside the swastika.
+  ctx.fillStyle = P.mirror ? T.strong : T.muted;
+  ctx.font = `${P.mirror ? 700 : 500} ${P.mirror ? 25 : 20}px ${HIND}`;
+  ctx.fillText(P.line, X + 84, TOP + (P.mirror ? 63 : 58));
+  };
+  if (!P.mirror) drawHeader();
 
   const [line1, line2] = headlineLines(headline);
   const kicker = String(card.kicker || P.kicker).trim();
@@ -698,7 +697,14 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     const kickerW = width(`700 30px ${HIND}`, kicker) + 64;
     const punchW = Math.max(0, ...B.punchLines.map((l) => width(`500 ${punchSize}px ${HIND}`, l.map((x) => x.w).join(' '))));
     const blockW = Math.max(B.head.widest, kickerW, punchW, ...B.subLines.map((l) => width(`600 40px ${HIND}`, l) + 26));
-    ctx.translate(Math.max(0, colW - blockW), 0);
+    const shift = Math.max(0, colW - blockW);
+    // The header starts where the words start, as long as it fits the margin.
+    const hw = 84 + Math.max(width(`700 33px ${HIND}`, P.name), width(`700 25px ${HIND}`, P.line));
+    ctx.save();
+    ctx.translate(Math.min(shift, Math.max(0, colW - hw)), 0);
+    drawHeader();
+    ctx.restore();
+    ctx.translate(shift, 0);
   }
   // Kicker pill.
   ctx.font = `700 30px ${HIND}`;
