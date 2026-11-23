@@ -446,7 +446,10 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     meBox.x = 14;
     meBox.y = SIZE - meBox.h;
   }
-  const copyBottom = COPY_BOTTOM;
+  // The Sangh's footer is taller (a larger name and brand): the words end above it.
+  const footH = P.mirror ? 196 : FOOT_H;
+  const footY = SIZE - footH;
+  const copyBottom = P.mirror ? footY - 24 : COPY_BOTTOM;
   const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
   const colW = P.mirror ? 470 : light ? 500 : 560;
   // The column's left edge: on the left, or on the right when mirrored.
@@ -795,10 +798,10 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
 
   // ── Footer: who is saying it, the hashtags, the brand ──────────────────
   ctx.fillStyle = T.foot;
-  ctx.fillRect(0, FOOT_Y, SIZE, FOOT_H);
+  ctx.fillRect(0, footY, SIZE, footH);
   ctx.fillStyle = T.footLine;
-  ctx.fillRect(0, FOOT_Y, SIZE, T.footLineW);
-  const cy = FOOT_Y + FOOT_H / 2 + 2;
+  ctx.fillRect(0, footY, SIZE, T.footLineW + (P.mirror ? 2 : 0));
+  const cy = footY + footH / 2 + 2;
   // The writer's name and party position, set smaller if long, never past 300px.
   const NAME_W = 300;
   let x = LEFT;
@@ -811,7 +814,7 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
       g.addColorStop(0, light ? 'rgba(255,170,80,0.55)' : 'rgba(255,140,40,0.5)');
       g.addColorStop(1, 'rgba(255,140,40,0)');
       ctx.save();
-      ctx.beginPath(); ctx.rect(0, 0, SIZE, FOOT_Y); ctx.clip();
+      ctx.beginPath(); ctx.rect(0, 0, SIZE, footY); ctx.clip();
       ctx.fillStyle = g;
       ctx.fillRect(meBox.x - meBox.w * 0.4, meBox.y - meBox.h * 0.2, meBox.w * 1.8, meBox.h * 1.2);
       ctx.restore();
@@ -824,13 +827,13 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     // under it: to the right of the photo, or centred without one. No
     // hashtags on the Sangh's card.
     const left = meBox ? meBox.x + meBox.w + 24 : 220;
-    const right = SIZE - 240;
+    const right = SIZE - 290;
     const mid = (left + right) / 2;
     const nameW = right - left - 70;
-    let ns = 64;
-    while (ns > 34 && width(`700 ${ns}px ${KHAND}`, author) > nameW) ns -= 2;
-    let rs = 27;
-    while (rs > 18 && width(`600 ${rs}px ${HIND}`, role) > nameW + 50) rs -= 1;
+    let ns = 84;
+    while (ns > 40 && width(`700 ${ns}px ${KHAND}`, author) > nameW) ns -= 2;
+    let rs = 32;
+    while (rs > 20 && width(`600 ${rs}px ${HIND}`, role) > nameW + 50) rs -= 1;
     ctx.textAlign = 'center';
     ctx.fillStyle = T.brand;
     ctx.font = `700 ${ns}px ${KHAND}`;
@@ -851,11 +854,11 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     }
     ctx.textAlign = 'right';
     ctx.fillStyle = T.brand;
-    ctx.font = `700 34px ${POPPINS}`;
-    ctx.fillText('RSS-GPT', SIZE - 36, cy + 2);
+    ctx.font = `700 44px ${POPPINS}`;
+    ctx.fillText('RSS-GPT', SIZE - 36, cy + 4);
     ctx.fillStyle = T.muted;
-    ctx.font = `600 21px ${HIND}`;
-    ctx.fillText('AI से बनी पोस्ट', SIZE - 36, cy + 33);
+    ctx.font = `600 25px ${HIND}`;
+    ctx.fillText('AI से बनी पोस्ट', SIZE - 36, cy + 42);
     ctx.textAlign = 'left';
     return;
   }
