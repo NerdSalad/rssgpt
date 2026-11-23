@@ -359,7 +359,7 @@ export default {
     errTooMany: 'Too many messages from here. Please try again in a few minutes.',
   },
   guest: {
-    name: 'Namo Aryavart',
+    name: 'Vikram Aryavart',
     initial: 'N',
     strip: 'You are a BJP guest',
     stripSangh: 'You are a swayamsevak guest',

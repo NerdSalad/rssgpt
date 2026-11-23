@@ -806,7 +806,7 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     // under it: to the right of the photo, or centred without one. No
     // hashtags on the Sangh's card.
     const left = meBox ? meBox.x + meBox.w + 24 : 220;
-    const right = SIZE - 210;
+    const right = SIZE - 240;
     const mid = (left + right) / 2;
     const nameW = right - left - 70;
     let ns = 64;
@@ -833,11 +833,11 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     }
     ctx.textAlign = 'right';
     ctx.fillStyle = T.brand;
-    ctx.font = `700 27px ${POPPINS}`;
-    ctx.fillText('RSS-GPT', SIZE - 40, cy);
+    ctx.font = `700 34px ${POPPINS}`;
+    ctx.fillText('RSS-GPT', SIZE - 36, cy + 2);
     ctx.fillStyle = T.muted;
-    ctx.font = `600 19px ${HIND}`;
-    ctx.fillText('AI से बनी पोस्ट', SIZE - 40, cy + 28);
+    ctx.font = `600 21px ${HIND}`;
+    ctx.fillText('AI से बनी पोस्ट', SIZE - 36, cy + 33);
     ctx.textAlign = 'left';
     return;
   }
