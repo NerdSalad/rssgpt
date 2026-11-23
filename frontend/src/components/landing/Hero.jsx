@@ -59,7 +59,7 @@ export default function Hero() {
         <p className="sb-fade-in bd m-0 max-w-[600px] text-[18px] leading-[1.7] text-ink-2 sm:text-[20px]">{t('landing.hero.sub')}</p>
 
         <div className="sb-fade-in flex flex-wrap gap-3">
-          <RollButton to="/signup" variant="accent" size="lg">
+          <RollButton to="/start" variant="accent" size="lg">
             {t('landing.hero.ctaStart')}
           </RollButton>
           <RollButton

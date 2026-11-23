@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { cx, PillGroup, PlatformLogo, PLATFORMS } from '../sb'
+import { cx, Icons, PillGroup, PlatformLogo, PLATFORMS } from '../sb'
 
 // Each mark in its own colour; X's follows the text, so it shows on the dark selected pill too.
 const LOGO_COLOUR = { whatsapp: '#25D366', facebook: '#1877F2', reddit: '#FF4500' }
@@ -30,12 +30,14 @@ export function PlatformPicker({ value, onChange, scroll = false }) {
             aria-checked={on}
             onClick={() => onChange(p)}
             className={cx(
-              'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink px-5 text-[16px] transition-colors duration-300',
-              on ? 'bg-ink font-semibold text-paper' : 'bg-transparent font-medium text-ink hover:bg-paper-2',
+              'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border-[1.5px] px-5 text-[16px] transition-colors duration-300',
+              on ? 'border-saffron bg-saffron-tint font-bold text-ink shadow-[0_0_0_3px_var(--color-saffron-tint)]' : 'border-line bg-transparent font-medium text-ink-2 hover:border-ink',
             )}
           >
             <span className="shrink-0" style={{ color: LOGO_COLOUR[p] }}><PlatformLogo platform={p} size={18} /></span>
             {t(`common.platforms.${p}`)}
+            {/* Picked, not pressed: a tick says which one the narrative is written for. */}
+            {on && <Icons.Check size={17} className="shrink-0 text-saffron-deep" />}
           </button>
         )
       })}

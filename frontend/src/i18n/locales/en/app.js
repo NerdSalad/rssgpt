@@ -52,7 +52,7 @@ export default {
     pickStory: 'Pick a narrative first.',
 
     voice: 'Voice',
-    platform: 'Platform',
+    platform: 'Which platform is it for? (pick one)',
     tone: 'Tone',
     tones: { informative: 'Informative', inspiring: 'Inspiring', assertive: 'Assertive', conversational: 'Conversational' },
     styleOf: 'Speak in the style of',
@@ -387,6 +387,7 @@ export default {
       speaker: 'Speaker',
       allSpeakers: 'All speakers',
       month: 'Month',
+      allTopics: 'All topics',
       allMonths: 'All months',
       topic: 'Topic',
       none: 'No narrative matches these filters.',

@@ -52,7 +52,7 @@ export default {
     pickStory: 'पहले एक नैरेटिव चुनें।',
 
     voice: 'आवाज़',
-    platform: 'प्लेटफ़ॉर्म',
+    platform: 'किस प्लेटफ़ॉर्म के लिए लिखें? (एक चुनें)',
     tone: 'अंदाज़',
     tones: { informative: 'जानकारी भरा', inspiring: 'प्रेरक', assertive: 'आत्मविश्वासी', conversational: 'बातचीत वाला' },
     styleOf: 'किसकी शैली में लिखें',
@@ -61,7 +61,7 @@ export default {
     language: 'नैरेटिव की भाषा',
     write: 'नैरेटिव लिखें',
 
-    preview: 'पूर्वावलोकन',
+    preview: 'Preview',
     previewEmpty: 'एक नैरेटिव चुनें और “नैरेटिव लिखें” दबाएँ। आपका ड्राफ़्ट यहाँ दिखेगा।',
     generating: 'आपका नैरेटिव लिखा जा रहा है…',
     postTo: { x: 'X पर पोस्ट करें', whatsapp: 'WhatsApp पर भेजें', instagram: 'Instagram के लिए कॉपी करें', facebook: 'Facebook पर पोस्ट करें', reddit: 'Reddit पर पोस्ट करें' },
@@ -387,6 +387,7 @@ export default {
       speaker: 'वक्ता',
       allSpeakers: 'सभी वक्ता',
       month: 'महीना',
+      allTopics: 'सभी विषय',
       allMonths: 'सभी महीने',
       topic: 'विषय',
       none: 'इन फ़िल्टर से कोई नैरेटिव नहीं मिला।',

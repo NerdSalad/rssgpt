@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import * as api from '../../api'
 import { charCount, cx, Icons, PLATFORM_LIMITS, PostCard, RollButton } from '../sb'
 import useCopy, { postText, shareTarget, withoutHashtags } from './useCopy'
-import { GuestPanel, noCopy } from './GuestLock.jsx'
+import { noCopy } from './GuestLock.jsx'
 import HashtagEditor from './HashtagEditor.jsx'
 import PostImagePanel from './PostImagePanel.jsx'
 import usePostImage from './usePostImage'
@@ -82,9 +82,9 @@ export default function PreviewPanel({
       type="button"
       onClick={() => setImageFor(post.id)}
       disabled={busy}
-      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink bg-saffron-tint px-4 text-[16px] font-semibold text-ink transition-colors duration-300 hover:bg-saffron disabled:opacity-50"
+      className="inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] border-ink bg-ink px-5 text-[17px] font-semibold text-paper transition-colors duration-300 hover:bg-saffron-deep disabled:opacity-50"
     >
-      <Icons.Image size={19} />
+      <Icons.Image size={20} />
       {t('app.image.make')}
     </button>
   )
@@ -197,12 +197,7 @@ export default function PreviewPanel({
         </div>
       )}
 
-      {post && guest && !busy && !imageMode && (
-        <>
-          {imageButton}
-          <GuestPanel />
-        </>
-      )}
+      {post && guest && !busy && !imageMode && imageButton}
 
       {post && imageMode && (
         <PostImagePanel file={image.file} text={text} look={look} onLook={setLook} onBack={() => setImageFor(null)} />

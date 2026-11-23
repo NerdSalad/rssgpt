@@ -505,7 +505,10 @@ export default function Write() {
         <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-28">
           {storyContext}
 
-          <PlatformPicker value={platform} onChange={setPlatform} />
+          <fieldset className="m-0 border-0 p-0">
+            <legend className="mb-2 p-0 text-[14px] font-semibold text-ink-2">{t('app.write.platform')}</legend>
+            <PlatformPicker value={platform} onChange={setPlatform} />
+          </fieldset>
 
           <section aria-label={t('app.write.voice')} className="flex flex-col gap-3">
             <button

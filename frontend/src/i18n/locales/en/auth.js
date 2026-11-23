@@ -138,6 +138,15 @@ export default {
       create: 'Create account',
     },
   },
+  start: {
+    title: 'What would you like to do?',
+    sub: 'Everything is one tap away.',
+    signup: 'Create an account',
+    signupNote: 'Free: write every day, copy and share',
+    login: 'Log in',
+    loginNote: 'I already have an account',
+    guestLabel: 'Or try it as a guest',
+  },
   guest: {
     sanghButton: 'Continue as a swayamsevak guest',
     sanghNote: 'No account: read the Sangh\'s narratives, write 5 a day',

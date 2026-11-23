@@ -96,7 +96,7 @@ export default function Header() {
           <LangToggle id="site-lang-toggle" />
           {/* Wrapped: RollButton's own inline-flex would override `hidden`. */}
           <span className="hidden sm:contents">
-            <RollButton to="/signup" size="sm">
+            <RollButton to="/start" size="sm">
               {t('landing.nav.start')}
             </RollButton>
           </span>
@@ -135,7 +135,7 @@ export default function Header() {
           ))}
         </nav>
         <div className="lp-menu-item flex flex-col gap-4" style={{ '--i': NAV.length }}>
-          <RollButton to="/signup" variant="accent" size="lg" full>
+          <RollButton to="/start" variant="accent" size="lg" full>
             {t('landing.nav.start')}
           </RollButton>
           <a

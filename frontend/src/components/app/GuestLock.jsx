@@ -32,11 +32,12 @@ export function GuestStrip() {
   const { user } = useAuth()
   const signUp = useGuestSignUp()
   return (
-    <div role="note" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b-[1.5px] border-ink bg-saffron-tint px-4 py-2.5 text-center">
-      <span className="text-[15px] font-medium text-ink">
-        <span className="font-bold">{t(user?.guestAudience === 'sangh' ? 'app.guest.stripSangh' : 'app.guest.strip')}</span> · {t('app.guest.stripNote')}
+    <div role="note" className="flex items-center justify-center gap-3 border-b-[1.5px] border-ink bg-saffron-tint px-4 py-1.5 text-center">
+      <span className="min-w-0 truncate text-[14px] font-medium text-ink">
+        <span className="font-bold">{t(user?.guestAudience === 'sangh' ? 'app.guest.stripSangh' : 'app.guest.strip')}</span>
+        <span className="hidden sm:inline"> · {t('app.guest.stripNote')}</span>
       </span>
-      <button type="button" onClick={signUp} className="inline-flex min-h-10 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-paper hover:bg-saffron-deep">
+      <button type="button" onClick={signUp} className="inline-flex min-h-8 shrink-0 items-center rounded-full bg-ink px-3.5 text-[13px] font-semibold text-paper hover:bg-saffron-deep">
         {t('app.guest.signUp')}
       </button>
     </div>

@@ -11,7 +11,7 @@ export default function Closing() {
   return (
     <section className="flex flex-col gap-14 overflow-hidden bg-ink px-4 pt-[clamp(64px,9vw,140px)] pb-12 text-dark-text sm:px-[clamp(16px,4vw,48px)]">
       <div className="flex flex-wrap items-end justify-between gap-10">
-        <Link to="/signup" aria-label={k('label')} className="lp-cl-link hd lp-close flex flex-col text-[clamp(60px,11vw,180px)] text-dark-text no-underline">
+        <Link to="/start" aria-label={k('label')} className="lp-cl-link hd lp-close flex flex-col text-[clamp(60px,11vw,180px)] text-dark-text no-underline">
           <span className="lp-cl">{k('l1')}</span>
           <span className="lp-cl">{k('l2')}</span>
           <span className="lp-cl">{k('l3')}</span>
@@ -23,7 +23,7 @@ export default function Closing() {
           <span lang="hi" className="font-serif text-[40px] leading-[1.3] font-extrabold text-saffron sm:text-[44px]">जय श्री राम</span>
           {/* TODO(placeholder): free plan and limits. */}
           <p className="bd m-0 text-dark-muted">{k('freeNote')}</p>
-          <RollButton to="/signup" variant="accent" size="lg">
+          <RollButton to="/start" variant="accent" size="lg">
             {k('startFree')}
           </RollButton>
           <span className="text-[15px] text-dark-muted">

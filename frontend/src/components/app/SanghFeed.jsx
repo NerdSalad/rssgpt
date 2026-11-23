@@ -80,7 +80,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
       className="flex flex-col gap-6 px-4 pt-4 pb-28 sm:px-8 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:pt-3 lg:pb-12 min-[1280px]:grid-cols-[340px_minmax(0,1fr)]"
     >
       {/* The glowing banner: on top on a phone, the left panel on a desktop (like the neta rail). */}
-      <aside className="sangh-banner relative overflow-hidden rounded-[28px] bg-ink p-6 text-paper sm:p-9 lg:sticky lg:top-[84px] lg:flex lg:min-h-[calc(100dvh-100px)] lg:flex-col lg:rounded-[24px] lg:p-7">
+      <aside className="sangh-banner relative overflow-hidden rounded-[24px] bg-ink p-5 text-paper sm:rounded-[28px] sm:p-9 lg:sticky lg:top-[84px] lg:flex lg:min-h-[calc(100dvh-100px)] lg:flex-col lg:rounded-[24px] lg:p-7">
         <div aria-hidden="true" className="absolute -top-32 -right-24 size-[420px] rounded-full bg-[#E2611C]/25 blur-[110px]" />
         <div aria-hidden="true" className="sangh-rays absolute -right-10 -bottom-24 size-[360px] opacity-[.14] lg:-right-32 lg:-bottom-20 lg:size-[440px] lg:opacity-[.2]" />
         <div className="relative flex flex-col gap-4 lg:gap-5">
@@ -91,10 +91,10 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
             </span>
             <span className="ml-auto font-mono text-[13px] text-dark-muted lg:ml-0 lg:w-full">{dateline}</span>
           </div>
-          <h1 id="sangh-h" className="hd m-0 text-[clamp(38px,5.4vw,64px)] leading-[1] lg:text-[44px] min-[1280px]:text-[50px]">
+          <h1 id="sangh-h" className="hd m-0 text-[clamp(30px,5.4vw,64px)] leading-[1] lg:text-[44px] min-[1280px]:text-[50px]">
             {t('app.sangh.title1')} <span className="text-saffron">{t('app.sangh.title2')}</span>
           </h1>
-          <p className="m-0 max-w-[680px] text-[17px] leading-relaxed text-dark-muted sm:text-[18.5px] lg:text-[16.5px]">{t('app.sangh.sub')}</p>
+          <p className="m-0 hidden max-w-[680px] text-[17px] leading-relaxed text-dark-muted sm:block sm:text-[18.5px] lg:text-[16.5px]">{t('app.sangh.sub')}</p>
         </div>
       </aside>
 
@@ -117,9 +117,9 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
       </div>
 
       {!loading && !error && stories.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-[22px] border border-line bg-card p-4">
-          <div className="flex flex-wrap gap-2.5">
-            <label className="relative flex min-w-[220px] flex-[2_1_260px] items-center">
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap gap-2">
+            <label className="relative flex min-w-0 flex-[1_1_100%] items-center sm:flex-[2_1_260px]">
               <Icons.Search size={17} className="pointer-events-none absolute left-4 text-muted" />
               <span className="sr-only-sb">{t('app.sangh.f.search')}</span>
               <input
@@ -130,31 +130,19 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
                 className={cx(selectCls, 'w-full pl-11')}
               />
             </label>
-            <select aria-label={t('app.sangh.f.month')} value={month} onChange={(e) => pick(setMonth)(e.target.value)} className={cx(selectCls, 'flex-[1_1_170px]')}>
+            <select aria-label={t('app.sangh.f.topic')} value={topic} onChange={(e) => pick(setTopic)(e.target.value)} className={cx(selectCls, 'flex-[1_1_150px]')}>
+              {[{ id: '' }, ...TOPICS].map((x) => <option key={x.id || 'all'} value={x.id}>{x.id ? t(`app.sangh.topics.${x.id}`) : t('app.sangh.f.allTopics')}</option>)}
+            </select>
+            <select aria-label={t('app.sangh.f.month')} value={month} onChange={(e) => pick(setMonth)(e.target.value)} className={cx(selectCls, 'flex-[1_1_140px]')}>
               <option value="">{t('app.sangh.f.allMonths')}</option>
               {months.map(([key, { n, d }]) => <option key={key} value={key}>{`${monthFmt.format(d)} (${n})`}</option>)}
             </select>
           </div>
-          <div role="radiogroup" aria-label={t('app.sangh.f.topic')} className="flex flex-wrap gap-2">
-            {[{ id: '' }, ...TOPICS].map((x) => (
-              <button
-                key={x.id || 'all'}
-                type="button"
-                role="radio"
-                aria-checked={topic === x.id}
-                onClick={() => pick(setTopic)(x.id)}
-                className={cx('min-h-9 rounded-full border-[1.5px] px-3.5 text-[14.5px] font-semibold transition-colors',
-                  topic === x.id ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink hover:border-saffron')}
-              >
-                {t(`app.sangh.topics.${x.id || 'all'}`)}
-              </button>
-            ))}
-            {anyFilter && (
-              <button type="button" onClick={clear} className="ml-auto min-h-9 px-1 text-[14.5px] font-semibold text-saffron-deep underline underline-offset-4">
-                {t('app.feed.clear')}
-              </button>
-            )}
-          </div>
+          {anyFilter && (
+            <button type="button" onClick={clear} className="self-end px-1 text-[14px] font-semibold text-saffron-deep underline underline-offset-4">
+              {t('app.feed.clear')}
+            </button>
+          )}
         </div>
       )}
 

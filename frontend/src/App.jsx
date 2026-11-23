@@ -6,6 +6,7 @@ import { NotForGuest, RequireAuth } from './auth/AuthContext.jsx'
 const Landing = lazy(() => import('./pages/Landing.jsx'))
 const Login = lazy(() => import('./pages/Login.jsx'))
 const Signup = lazy(() => import('./pages/Signup.jsx'))
+const Start = lazy(() => import('./pages/Start.jsx'))
 const AppLayout = lazy(() => import('./layouts/AppLayout.jsx'))
 const Write = lazy(() => import('./pages/Write.jsx'))
 const Posts = lazy(() => import('./pages/Posts.jsx'))
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/start" element={<Start />} />
         <Route path="/donate" element={<Donate />} />
         <Route path="/join" element={<Join />} />
         <Route path="/contact" element={<Contact />} />
