@@ -573,7 +573,13 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
 
-  // Party: logo in a white ring, name and line.
+  // Party: logo in a white ring, name and line. On the Sangh's card the
+  // block sits flush with the right margin, leaving no empty strip there.
+  ctx.save();
+  if (P.mirror) {
+    const hw = 84 + Math.max(width(`700 33px ${HIND}`, P.name), width(`600 23px ${HIND}`, P.line));
+    ctx.translate(Math.max(0, SIZE - 48 - (X + hw)), 0);
+  }
   if (P.swastika) {
     ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
     drawSwastika(ctx, X + 34, TOP + 34, 46, '#e2611c');
@@ -591,6 +597,7 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   ctx.fillStyle = T.muted;
   ctx.font = `${P.mirror ? 600 : 500} ${P.mirror ? 23 : 20}px ${HIND}`;
   ctx.fillText(P.line, X + 84, TOP + (P.mirror ? 62 : 58));
+  ctx.restore();
 
   const [line1, line2] = headlineLines(headline);
   const kicker = String(card.kicker || P.kicker).trim();
@@ -681,6 +688,15 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     B.punchTop = copyBottom - B.punchLines.length * punchSize * 1.38;
   }
 
+  // The Sangh's column: when the words do not fill it, the block moves right
+  // so its widest line meets the right margin (it stays left-aligned within).
+  ctx.save();
+  if (P.mirror) {
+    const kickerW = width(`700 30px ${HIND}`, kicker) + 64;
+    const punchW = Math.max(0, ...B.punchLines.map((l) => width(`500 ${punchSize}px ${HIND}`, l.map((x) => x.w).join(' '))));
+    const blockW = Math.max(B.head.widest, kickerW, punchW, ...B.subLines.map((l) => width(`600 40px ${HIND}`, l) + 26));
+    ctx.translate(Math.max(0, colW - blockW), 0);
+  }
   // Kicker pill.
   ctx.font = `700 30px ${HIND}`;
   const kw = ctx.measureText(kicker).width + 64;
@@ -753,6 +769,8 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
       x += ctx.measureText(text).width;
     });
   });
+
+  ctx.restore();
 
   // ── The party's other leaders, top right, each on its own ──────────────
   // Mirrored (the Sangh): the six in a row on the left, above the map.
