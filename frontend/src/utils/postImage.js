@@ -424,7 +424,7 @@ function drawSwastika(ctx, cx, cy, size, color) {
  * Draws the card on `canvas` (made 1080x1080). Resolves when it is done.
  * `card` is the post's {kicker, sub, chips, highlight}, any of them optional.
  */
-export async function drawPostImage(canvas, { headline, body, hashtags = [], party = 'bjp', look = 'dark', card = {}, author = '', role = '' }) {
+export async function drawPostImage(canvas, { headline, body, hashtags = [], party = 'bjp', look = 'dark', card = {}, author = '', role = '', photo = '' }) {
   const P = PARTIES[party] || PARTIES.bjp;
   const T = (LOOKS[look] || LOOKS.dark)[party] || LOOKS.dark.bjp;
   const light = look === 'light';
@@ -432,9 +432,20 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
   await loadFonts();
-  const [logo, leader, symbol, map, mapLine, flag, ...teamPhotos] = await Promise.all([
-    loadImage(P.logo), loadImage(P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag), ...P.team.map(loadImage),
+  const [logo, leader, symbol, map, mapLine, flag, me, ...teamPhotos] = await Promise.all([
+    loadImage(P.logo), loadImage(P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
+    loadImage(P.mirror ? photo : ''), ...P.team.map(loadImage),
   ]);
+  // The writer's own photo (background removed on the device), bottom right
+  // on the Sangh's card, standing on the footer; the words keep above it.
+  let meBox = null;
+  if (me) {
+    const s = Math.min(380 / me.height, 360 / me.width);
+    meBox = { w: me.width * s, h: me.height * s };
+    meBox.x = SIZE - 24 - meBox.w;
+    meBox.y = FOOT_Y - meBox.h + 2;
+  }
+  const copyBottom = meBox ? meBox.y - 18 : COPY_BOTTOM;
   const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
   const colW = P.mirror ? 470 : light ? 500 : 560;
   // The column's left edge: on the left, or on the right when mirrored.
@@ -621,7 +632,7 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     }
     B.contentBottom = y;
     B.punchLines = wrapWords(words, colW, (s, strong) => width(`${strong ? 700 : 500} ${punchSize}px ${HIND}`, s));
-    B.punchTop = COPY_BOTTOM - B.punchLines.length * punchSize * 1.38;
+    B.punchTop = copyBottom - B.punchLines.length * punchSize * 1.38;
     return { B, fits: y + 24 <= B.punchTop };
   };
 
@@ -636,7 +647,9 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   let sub = String(card.sub || '').trim();
   let laid = layout({ h1, h2, punchSize, chips, sub });
   // Too tall: a smaller post, then a smaller headline, then fewer extras.
-  while (!laid.fits && (punchSize > 28 || h1 > 52)) {
+  // With the writer's photo the headline may go smaller still, to stay above it.
+  const h1Min = meBox ? 40 : 52;
+  while (!laid.fits && (punchSize > 28 || h1 > h1Min)) {
     if (punchSize > 28) punchSize -= 1;
     else { h1 -= 2; h2 -= 2; }
     laid = layout({ h1, h2, punchSize, chips, sub });
@@ -659,10 +672,10 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   const B = laid.B;
   if (!laid.fits) {
     // Last resort: the lines of the post that fit, ending on an ellipsis.
-    const room = Math.max(1, Math.floor((COPY_BOTTOM - B.contentBottom - 24) / (punchSize * 1.38)));
+    const room = Math.max(1, Math.floor((copyBottom - B.contentBottom - 24) / (punchSize * 1.38)));
     B.punchLines = B.punchLines.slice(0, room);
     B.punchLines[B.punchLines.length - 1]?.push({ w: '…', strong: false });
-    B.punchTop = COPY_BOTTOM - B.punchLines.length * punchSize * 1.38;
+    B.punchTop = copyBottom - B.punchLines.length * punchSize * 1.38;
   }
 
   // Kicker pill.
@@ -757,6 +770,21 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
     tx += 2 * R + GAP;
   });
 
+  if (me && meBox) {
+    const gx = meBox.x + meBox.w / 2;
+    const gy = meBox.y + meBox.h * 0.42;
+    const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, meBox.w * 0.75);
+    g.addColorStop(0, light ? 'rgba(255,170,80,0.55)' : 'rgba(255,140,40,0.45)');
+    g.addColorStop(1, 'rgba(255,140,40,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(meBox.x - meBox.w * 0.4, meBox.y - meBox.h * 0.2, meBox.w * 1.8, meBox.h * 1.3);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+    // Its foot fades into the footer, so the cut of the photo does not show.
+    ctx.drawImage(fadedFoot(me, meBox.w, meBox.h, 70), meBox.x, meBox.y, meBox.w, meBox.h);
+    ctx.restore();
+  }
+
   // ── Footer: who is saying it, the hashtags, the brand ──────────────────
   ctx.fillStyle = T.foot;
   ctx.fillRect(0, FOOT_Y, SIZE, FOOT_H);
@@ -766,6 +794,40 @@ export async function drawPostImage(canvas, { headline, body, hashtags = [], par
   // The writer's name and party position, set smaller if long, never past 300px.
   const NAME_W = 300;
   let x = LEFT;
+  if (P.mirror) {
+    // Centred: the name large in Khand between two small saffron marks, the
+    // role under it. No hashtags on the Sangh's card.
+    const nameW = 560;
+    let ns = 46;
+    while (ns > 28 && width(`700 ${ns}px ${KHAND}`, author) > nameW) ns -= 2;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = T.brand;
+    ctx.font = `700 ${ns}px ${KHAND}`;
+    const ny = role ? cy + 6 : cy + ns * 0.36;
+    if (author) {
+      ctx.fillText(author, SIZE / 2, ny);
+      const half = width(`700 ${ns}px ${KHAND}`, author) / 2;
+      ctx.fillStyle = T.bar;
+      for (const dx of [-(half + 26), half + 26]) {
+        ctx.save(); ctx.translate(SIZE / 2 + dx, ny - ns * 0.3); ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+      }
+    }
+    if (role) {
+      ctx.fillStyle = T.muted;
+      ctx.font = `600 21px ${HIND}`;
+      ctx.fillText(role, SIZE / 2, ny + 32);
+    }
+    ctx.textAlign = 'right';
+    ctx.fillStyle = T.brand;
+    ctx.font = `700 22px ${POPPINS}`;
+    ctx.fillText('RSS-GPT', SIZE - 40, cy - 2);
+    ctx.fillStyle = T.muted;
+    ctx.font = `500 15px ${HIND}`;
+    ctx.fillText('AI से बनी पोस्ट', SIZE - 40, cy + 22);
+    ctx.textAlign = 'left';
+    return;
+  }
   if (author || role) {
     const shrink = (text, weight, max, min) => {
       let size = max;

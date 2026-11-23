@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import * as api from '../../api'
 import { drawPostImage } from '../../utils/postImage'
 
 /**
@@ -8,7 +7,7 @@ import { drawPostImage } from '../../utils/postImage'
  * with nothing awaited first. Draws only while `active`, and again whenever
  * the words, the look or the writer change.
  */
-export default function usePostImage({ active, post, look, author, role }) {
+export default function usePostImage({ active, post, look, author, role, photo = '' }) {
   const canvasRef = useRef(null)
   const [file, setFile] = useState(null)
   const headline = post?.headline || ''
@@ -24,11 +23,9 @@ export default function usePostImage({ active, post, look, author, role }) {
     setFile(null)
     const paras = text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)
     const rest = headline ? paras : paras.slice(1)
-    // A Sangh post runs long: its body is cut down to fit the card (the
-    // couplet stays as it is). Without the short text, its first paragraph.
-    const bodyFor = sangh && id
-      ? api.cardText(id).then((s) => s || rest.slice(0, 1).join('\n')).catch(() => rest.slice(0, 1).join('\n'))
-      : Promise.resolve(rest.join('\n'))
+    // The Sangh's card carries the headline (the couplet) alone, and the
+    // writer's photo when there is one.
+    const bodyFor = Promise.resolve(sangh ? '' : rest.join('\n'))
     bodyFor.then((body) => live && canvasRef.current && drawPostImage(canvasRef.current, {
       headline: headline || paras[0] || '',
       body,
@@ -38,6 +35,7 @@ export default function usePostImage({ active, post, look, author, role }) {
       card: card || {},
       author: author || '',
       role: role || '',
+      photo: sangh ? photo : '',
     }))
       .then(() => new Promise((resolve) => (live && canvasRef.current ? canvasRef.current.toBlob(resolve, 'image/png') : resolve(null))))
       .then((blob) => {
@@ -46,7 +44,7 @@ export default function usePostImage({ active, post, look, author, role }) {
     return () => {
       live = false
     }
-  }, [active, headline, text, tags, card, look, author, role, id, sangh])
+  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo])
 
   return { canvasRef, file }
 }

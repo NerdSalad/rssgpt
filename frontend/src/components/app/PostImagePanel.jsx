@@ -8,7 +8,46 @@ import { cx, Icons, PLATFORM_BRAND, PlatformLogo, RollButton } from '../sb'
  * share button per platform, Download, and the way back to the text post.
  * `file` is the drawn card as a PNG (usePostImage), null while drawing.
  */
-export default function PostImagePanel({ file, text, look, onLook, onBack }) {
+function PhotoPicker({ photo }) {
+  const { t } = useTranslation()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const pick = async (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    setBusy(true)
+    setError('')
+    try {
+      const { cutOutPerson } = await import('../../utils/cutout')
+      photo.set(await cutOutPerson(f))
+    } catch {
+      setError(t('app.image.photoFailed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-[14px] bg-paper-2 p-3">
+      <div className="flex flex-wrap items-center gap-2.5">
+        {photo.value && <img src={photo.value} alt="" className="size-12 rounded-full bg-saffron-tint object-cover object-top" />}
+        <label className={cx('inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-ink px-4 text-[15px] font-semibold text-paper hover:bg-saffron-deep', busy && 'pointer-events-none opacity-60')}>
+          <input type="file" accept="image/*" className="sr-only-sb" onChange={pick} disabled={busy} />
+          {busy ? <span className="sb-spin block size-4 rounded-full border-2 border-current border-r-transparent" /> : <Icons.Plus size={17} />}
+          {busy ? t('app.image.photoWorking') : photo.value ? t('app.image.photoChange') : t('app.image.photoAdd')}
+        </label>
+        {photo.value && !busy && (
+          <button type="button" onClick={() => photo.set('')} className="min-h-11 px-2 text-[14px] font-semibold text-ink-2 underline underline-offset-4">
+            {t('app.image.photoRemove')}
+          </button>
+        )}
+      </div>
+      <p className="m-0 text-[13px] text-muted">{error || t('app.image.photoNote')}</p>
+    </div>
+  )
+}
+
+export default function PostImagePanel({ file, text, look, onLook, onBack, photo = null }) {
   const { t } = useTranslation()
   const [note, setNote] = useState('')
   const sheet = file ? canShareFile(file) : false
@@ -23,6 +62,7 @@ export default function PostImagePanel({ file, text, look, onLook, onBack }) {
 
   return (
     <div className="flex flex-col gap-4 rounded-[18px] border-[1.5px] border-ink bg-card p-4 sm:p-5">
+      {photo && <PhotoPicker photo={photo} />}
       <div role="radiogroup" aria-label={t('app.image.look')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">
         {['dark', 'light'].map((id) => (
           <button

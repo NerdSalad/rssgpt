@@ -7,6 +7,12 @@ import { noCopy } from './GuestLock.jsx'
 import HashtagEditor from './HashtagEditor.jsx'
 import PostImagePanel from './PostImagePanel.jsx'
 import usePostImage from './usePostImage'
+import { useAuth } from '../../auth/AuthContext.jsx'
+import { savedPhoto, savePhoto } from '../../utils/photoStore'
+
+// The photo a guest's Sangh card shows until it adds its own (set when the
+// team's image is in public/post-card; empty until then).
+const GUEST_PHOTO = ''
 
 function Skeleton({ label }) {
   return (
@@ -75,7 +81,14 @@ export default function PreviewPanel({
   const [imageFor, setImageFor] = useState(null)
   const [look, setLook] = useState('dark')
   const imageMode = Boolean(post && imageFor === post.id)
-  const image = usePostImage({ active: imageMode, post: shown, look, author: name, role })
+  // The writer's own photo on the Sangh's card, kept on this device.
+  const { user } = useAuth()
+  const [photo, setPhotoState] = useState(() => savedPhoto(user?.id))
+  const setPhoto = (v) => {
+    savePhoto(user?.id, v)
+    setPhotoState(v)
+  }
+  const image = usePostImage({ active: imageMode, post: shown, look, author: name, role, photo: photo || (guest ? GUEST_PHOTO : '') })
 
   const imageButton = post && (
     <button
@@ -200,7 +213,10 @@ export default function PreviewPanel({
       {post && guest && !busy && !imageMode && imageButton}
 
       {post && imageMode && (
-        <PostImagePanel file={image.file} text={text} look={look} onLook={setLook} onBack={() => setImageFor(null)} />
+        <PostImagePanel
+          file={image.file} text={text} look={look} onLook={setLook} onBack={() => setImageFor(null)}
+          photo={post.sangh ? { value: photo, set: setPhoto } : null}
+        />
       )}
 
       {post && !guest && !imageMode && (
