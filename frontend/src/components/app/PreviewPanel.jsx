@@ -10,9 +10,9 @@ import usePostImage from './usePostImage'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { savedPhoto, savePhoto } from '../../utils/photoStore'
 
-// The photo a guest's Sangh card shows until it adds its own (set when the
-// team's image is in public/post-card; empty until then).
-const GUEST_PHOTO = ''
+// The photo a guest's Sangh card shows until it adds its own: Kalpik Singh
+// ji as a sadhu (the team's image, background removed).
+const GUEST_PHOTO = '/post-card/leaders/guest-sangh.webp'
 
 function Skeleton({ label }) {
   return (
