@@ -399,7 +399,7 @@ export default {
       none: 'इन फ़िल्टर से कोई नैरेटिव नहीं मिला।',
       more: '{{n}} और दिखाएँ ({{left}} बाकी)',
     },
-    topics: { all: 'सभी', hindutva: 'हिंदुत्व', azadi: 'आज़ादी का संघर्ष', rashtrabhakti: 'राष्ट्रभक्ति', sanatan: 'सनातन धर्म', sanskriti: 'संस्कृति व विरासत', akhand: 'अखंड भारत व एकता', swadeshi: 'स्वदेशी व स्वाभिमान', samrasta: 'समरसता', seva: 'सेवा', sangh: 'संघ कार्य', matrushakti: 'मातृशक्ति व परिवार', yuva: 'युवा' },
+    topics: { all: 'सभी', hindutva: 'हिंदुत्व', azadi: 'आज़ादी का संघर्ष', rashtrabhakti: 'राष्ट्रभक्ति', sanatan: 'सनातन धर्म', sanskriti: 'संस्कृति व विरासत', akhand: 'अखंड भारत व एकता', swadeshi: 'स्वदेशी व स्वाभिमान', samrasta: 'समरसता', seva: 'सेवा', sangh: 'संघ कार्य', matrushakti: 'मातृशक्ति व परिवार', yuva: 'युवा', jeevan: 'जीवन मूल्य', paryavaran: 'पर्यावरण', samvad: 'संवाद व मीडिया', other: 'अन्य' },
     eyebrow: 'संघ के उद्बोधन',
     title1: 'संघ का विचार,',
     title2: 'आपके शब्दों में।',

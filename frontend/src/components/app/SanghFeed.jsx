@@ -8,22 +8,28 @@ import { PAGE_SIZE } from './feedShared.jsx'
 // its headline and summary.
 const TOPICS = [
   { id: 'hindutva', words: ['हिंदुत्व', 'हिंदू राष्ट्र', 'हिंदू समाज', 'हिन्दू', 'हिंदू'] },
-  { id: 'azadi', words: ['स्वतंत्रता', 'आज़ादी', 'आजादी', 'स्वाधीनता', 'स्वराज', 'क्रांतिकारी', 'बलिदान', 'अंग्रेज', 'विदेशी आक्रांता', 'आक्रमण', 'गुलामी', 'दासता'] },
+  { id: 'azadi', words: ['स्वतंत्रता', 'आज़ादी', 'आजादी', 'स्वाधीनता', 'स्वराज', 'क्रांतिकारी', 'बलिदान', 'अंग्रेज', 'विदेशी आक्रांता', 'आक्रमण', 'गुलामी', 'दासता', 'सावरकर'] },
   { id: 'rashtrabhakti', words: ['राष्ट्रभक्ति', 'देशभक्ति', 'भारत माता', 'राष्ट्र निर्माण', 'राष्ट्रीय', 'मातृभूमि', 'राष्ट्र'] },
   { id: 'sanatan', words: ['सनातन', 'धर्म', 'गीता', 'संत', 'मंदिर', 'राम', 'अध्यात्म', 'ईश्वर', 'उपनिषद', 'वेद'] },
   { id: 'sanskriti', words: ['संस्कृति', 'परंपरा', 'संस्कार', 'इतिहास', 'भाषा', 'विरासत', 'गौरव', 'सभ्यता'] },
   { id: 'akhand', words: ['अखंड', 'एकता', 'एकात्म', 'विविधता', 'अखंडता', 'सीमा', 'सुरक्षा'] },
-  { id: 'swadeshi', words: ['स्वदेशी', 'आत्मनिर्भर', 'स्वावलंबन', 'स्व का', 'स्वबोध', 'स्वत्व'] },
+  { id: 'swadeshi', words: ['स्वदेशी', 'आत्मनिर्भर', 'स्वावलंबन', 'स्व का', 'स्वबोध', 'स्वत्व', 'विनिर्माण', 'उद्योग', 'निवेश', 'अर्थव्यवस्था', 'व्यापार', 'कृषि', 'किसान'] },
   { id: 'samrasta', words: ['समरसता', 'जाति', 'छुआछूत', 'भेदभाव', 'सामाजिक'] },
   { id: 'seva', words: ['सेवा', 'आपदा', 'सहायता'] },
-  { id: 'sangh', words: ['संघ कार्य', 'संगठन', 'शाखा', 'स्वयंसेवक', 'शताब्दी', 'पंच परिवर्तन'] },
+  { id: 'sangh', words: ['संघ कार्य', 'संगठन', 'शाखा', 'स्वयंसेवक', 'शताब्दी', 'पंच परिवर्तन', 'हेडगेवार', 'गुरुजी', 'प्रचारक', 'कार्यकर्ता'] },
   { id: 'matrushakti', words: ['मातृशक्ति', 'महिला', 'परिवार', 'कुटुंब', 'नारी'] },
   { id: 'yuva', words: ['युवा', 'विद्यार्थी', 'शिक्षा', 'तरुण'] },
+  { id: 'jeevan', words: ['जीवन', 'मूल्य', 'आचरण', 'आदर्श', 'चरित्र', 'त्याग', 'समर्पण', 'सुख', 'सत्य', 'प्रेरणा', 'संकल्प', 'आदत', 'कर्तव्य', 'नैतिक'] },
+  { id: 'paryavaran', words: ['पर्यावरण', 'प्रकृति', 'जल संरक्षण', 'पानी', 'नदी', 'वृक्ष', 'पेड़', 'प्रदूषण', 'हरित', 'जलवायु', 'गौ माता', 'गोवंश', 'गौसेवा'] },
+  { id: 'samvad', words: ['पत्रकार', 'मीडिया', 'संवाद', 'साहित्य', 'पुस्तक', 'लेखक', 'फेक न्यूज़', 'सोशल मीडिया', 'नारद', 'कृत्रिम बुद्धि', 'तकनीक'] },
 ]
+// "Others": whatever no topic above catches, so no story is left out of the filters.
+const OTHER = { id: 'other' }
 const monthKey = (d) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : '')
 
 function matchesTopic(s, topic) {
   const hay = `${(s.tags || []).join(' ')} ${s.headline} ${s.summary || ''}`
+  if (topic.id === 'other') return !TOPICS.some((t) => matchesTopic(s, t))
   return topic.words.some((w) => hay.includes(w))
 }
 
@@ -56,7 +62,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
   }, [stories])
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const tp = TOPICS.find((x) => x.id === topic)
+    const tp = [...TOPICS, OTHER].find((x) => x.id === topic)
     return stories.filter((s) => (!q || `${s.headline} ${s.summary || ''}`.toLowerCase().includes(q))
       && (!tp || matchesTopic(s, tp))
       && (!month || monthKey(s.date) === month))
@@ -131,7 +137,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
               />
             </label>
             <select aria-label={t('app.sangh.f.topic')} value={topic} onChange={(e) => pick(setTopic)(e.target.value)} className={cx(selectCls, 'flex-[1_1_150px]')}>
-              {[{ id: '' }, ...TOPICS].map((x) => <option key={x.id || 'all'} value={x.id}>{x.id ? t(`app.sangh.topics.${x.id}`) : t('app.sangh.f.allTopics')}</option>)}
+              {[{ id: '' }, ...TOPICS, OTHER].map((x) => <option key={x.id || 'all'} value={x.id}>{x.id ? t(`app.sangh.topics.${x.id}`) : t('app.sangh.f.allTopics')}</option>)}
             </select>
             <select aria-label={t('app.sangh.f.month')} value={month} onChange={(e) => pick(setMonth)(e.target.value)} className={cx(selectCls, 'flex-[1_1_140px]')}>
               <option value="">{t('app.sangh.f.allMonths')}</option>
