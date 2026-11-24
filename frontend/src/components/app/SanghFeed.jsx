@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { cx, Icons } from '../sb'
 import Pager from './Pager.jsx'
 import { PAGE_SIZE } from './feedShared.jsx'
+import { shuffled } from '../../utils/feedSeed'
 
 // The topics a swayamsevak looks for, each matched on the story's tags and
 // its headline and summary.
@@ -25,7 +26,6 @@ const TOPICS = [
 ]
 // "Others": whatever no topic above catches, so no story is left out of the filters.
 const OTHER = { id: 'other' }
-const monthKey = (d) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : '')
 
 function matchesTopic(s, topic) {
   const hay = `${(s.tags || []).join(' ')} ${s.headline} ${s.summary || ''}`
@@ -42,33 +42,25 @@ const Dhwaj = ({ size = 22 }) => (
 
 /**
  * /write for a swayamsevak: stories made from Sangh speeches, all of them
- * (no day window), newest first. Each opens the writer like a party story.
+ * (no day window). No dates: the order is shuffled at every log-in, so the
+ * feed reads fresh each visit. Each opens the writer like a party story.
  */
 export default function SanghFeed({ stories, loading, error, onSelect, onSwitch }) {
-  const { t, i18n } = useTranslation()
-  const dateline = new Intl.DateTimeFormat(i18n.language === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())
-  const dayFmt = new Intl.DateTimeFormat(i18n.language === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' })
-  const monthFmt = new Intl.DateTimeFormat(i18n.language === 'hi' ? 'hi-IN' : 'en-IN', { month: 'long', year: 'numeric' })
+  const { t } = useTranslation()
 
-  // Filters: words, topic, month; then a page at a time.
+  // Filters: words and topic; then a page at a time.
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState('')
-  const [month, setMonth] = useState('')
   const [page, setPage] = useState(1)
-  const months = useMemo(() => {
-    const c = new Map()
-    for (const s of stories) if (s.date) c.set(monthKey(s.date), { n: (c.get(monthKey(s.date))?.n || 0) + 1, d: s.date })
-    return [...c.entries()].sort((a, b) => b[0].localeCompare(a[0]))
-  }, [stories])
+  const ordered = useMemo(() => shuffled(stories), [stories])
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     const tp = [...TOPICS, OTHER].find((x) => x.id === topic)
-    return stories.filter((s) => (!q || `${s.headline} ${s.summary || ''}`.toLowerCase().includes(q))
-      && (!tp || matchesTopic(s, tp))
-      && (!month || monthKey(s.date) === month))
-  }, [stories, query, topic, month])
-  const anyFilter = Boolean(query || topic || month)
-  const clear = () => { setQuery(''); setTopic(''); setMonth(''); setPage(1) }
+    return ordered.filter((s) => (!q || `${s.headline} ${s.summary || ''}`.toLowerCase().includes(q))
+      && (!tp || matchesTopic(s, tp)))
+  }, [ordered, query, topic])
+  const anyFilter = Boolean(query || topic)
+  const clear = () => { setQuery(''); setTopic(''); setPage(1) }
   const pick = (setter) => (v) => { setter(v); setPage(1) }
   // Pages like the neta feed: twelve at a time, numbered.
   const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
@@ -95,12 +87,11 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
               <span className="text-paper"><Dhwaj size={16} /></span>
               {t('app.sangh.eyebrow')}
             </span>
-            <span className="ml-auto font-mono text-[13px] text-dark-muted lg:ml-0 lg:w-full">{dateline}</span>
           </div>
           <h1 id="sangh-h" className="hd m-0 text-[clamp(30px,5.4vw,64px)] leading-[1] lg:text-[44px] min-[1280px]:text-[50px]">
             {t('app.sangh.title1')} <span className="text-saffron">{t('app.sangh.title2')}</span>
           </h1>
-          <p className="m-0 hidden max-w-[680px] text-[17px] leading-relaxed text-dark-muted sm:block sm:text-[18.5px] lg:text-[16.5px]">{t('app.sangh.sub')}</p>
+          <p className="m-0 max-w-[680px] text-[16px] leading-relaxed text-dark-muted sm:text-[18.5px] lg:text-[16.5px]">{t('app.sangh.sub')}</p>
         </div>
       </aside>
 
@@ -138,10 +129,6 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
             </label>
             <select aria-label={t('app.sangh.f.topic')} value={topic} onChange={(e) => pick(setTopic)(e.target.value)} className={cx(selectCls, 'flex-[1_1_150px]')}>
               {[{ id: '' }, ...TOPICS, OTHER].map((x) => <option key={x.id || 'all'} value={x.id}>{x.id ? t(`app.sangh.topics.${x.id}`) : t('app.sangh.f.allTopics')}</option>)}
-            </select>
-            <select aria-label={t('app.sangh.f.month')} value={month} onChange={(e) => pick(setMonth)(e.target.value)} className={cx(selectCls, 'flex-[1_1_140px]')}>
-              <option value="">{t('app.sangh.f.allMonths')}</option>
-              {months.map(([key, { n, d }]) => <option key={key} value={key}>{`${monthFmt.format(d)} (${n})`}</option>)}
             </select>
           </div>
           {anyFilter && (
@@ -188,7 +175,6 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
                 <span className="flex items-center gap-2 text-[14px] text-muted">
                   <span className="rounded-full bg-saffron-tint px-2.5 py-0.5 text-[12.5px] font-semibold text-saffron-deep">{t('app.sangh.tag')}</span>
                   <span className="truncate">{s.source}</span>
-                  {s.date && <span className="ml-auto shrink-0 font-mono text-[12.5px]">{dayFmt.format(s.date)}</span>}
                 </span>
                 <span className={cx('feed-hl pb-1 font-serif font-bold', i === 0 ? 'line-clamp-3 text-[24px]' : 'line-clamp-4 text-[19px]')}>{s.headline}</span>
                 <span className="mt-auto">

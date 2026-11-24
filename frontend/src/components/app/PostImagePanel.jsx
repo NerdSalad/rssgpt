@@ -48,7 +48,70 @@ function PhotoPicker({ photo }) {
   )
 }
 
-export default function PostImagePanel({ file, text, look, onLook, onBack, photo = null, bjp = null }) {
+// The name and the role (पद) printed on the card; empty fields fall back to nothing.
+function WhoFields({ who }) {
+  const { t } = useTranslation()
+  const field = 'h-12 w-full min-w-0 rounded-full border-[1.5px] border-ink bg-card px-4 text-[16px] font-semibold text-ink outline-none focus:border-saffron'
+  return (
+    <fieldset className="m-0 flex flex-col gap-2 rounded-[14px] border-0 bg-paper-2 p-3">
+      <legend className="float-left mb-2 flex w-full items-baseline justify-between p-0 text-[14px] font-bold text-ink">
+        {t('app.image.who.title')}
+        {who.changed && (
+          <button type="button" onClick={who.reset} className="min-h-8 px-1 text-[13px] font-semibold text-ink-2 underline underline-offset-4">
+            {t('app.image.who.reset')}
+          </button>
+        )}
+      </legend>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-[13px] text-muted">{t('app.image.who.name')}</span>
+          <input value={who.name} maxLength={40} onChange={(e) => who.set({ name: e.target.value })} placeholder={t('app.image.who.namePh')} className={field} />
+        </label>
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-[13px] text-muted">{t('app.image.who.role')}</span>
+          <input value={who.role} maxLength={50} onChange={(e) => who.set({ role: e.target.value })} placeholder={t('app.image.who.rolePh')} className={field} />
+        </label>
+      </div>
+    </fieldset>
+  )
+}
+
+// The Sangh card's two layouts, each with a small drawing.
+function SanghTemplates({ sangh }) {
+  const { t } = useTranslation()
+  return (
+    <fieldset className="m-0 flex flex-col gap-2 rounded-[14px] border-0 bg-paper-2 p-3">
+      <legend className="float-left mb-2 p-0 text-[14px] font-bold text-ink">{t('app.image.bjp.template')}</legend>
+      <div role="radiogroup" aria-label={t('app.image.bjp.template')} className="grid grid-cols-2 gap-2">
+        {['classic', 'symbols'].map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={sangh.value === id}
+            onClick={() => sangh.set(id)}
+            className={cx(
+              'flex items-center justify-center gap-2.5 rounded-[12px] border-[1.5px] px-2 py-2.5 text-[14px] font-semibold transition-colors',
+              sangh.value === id ? 'border-saffron-deep bg-saffron-tint text-ink' : 'border-ink/30 bg-card text-ink-2 hover:border-ink',
+            )}
+          >
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-ink text-[20px] leading-none text-saffron">
+              {id === 'symbols' ? 'ॐ' : (
+                <svg width="22" height="22" viewBox="0 0 32 32">
+                  <path d="M8 3v27" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                  <path d="M9 4c5 1 9 3.5 15 4.5L17 12l7 3.5C18 17 13 15 9 15.5z" fill="#F07A1A" />
+                </svg>
+              )}
+            </span>
+            {t(`app.image.sanghTemplates.${id}`)}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+export default function PostImagePanel({ file, text, look, onLook, onBack, photo = null, bjp = null, who = null, sangh = null }) {
   const { t } = useTranslation()
   const [note, setNote] = useState('')
   const sheet = file ? canShareFile(file) : false
@@ -64,6 +127,8 @@ export default function PostImagePanel({ file, text, look, onLook, onBack, photo
   return (
     <div className="flex flex-col gap-4 rounded-[18px] border-[1.5px] border-ink bg-card p-4 sm:p-5">
       {bjp && <BjpCardOptions bjp={bjp} />}
+      {sangh && <SanghTemplates sangh={sangh} />}
+      {who && <WhoFields who={who} />}
       {photo && <PhotoPicker photo={photo} />}
       <div role="radiogroup" aria-label={t('app.image.look')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">
         {['dark', 'light'].map((id) => (

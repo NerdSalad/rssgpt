@@ -10,7 +10,7 @@
  *   supporting line        beside an accent bar
  *   0-2 chips              "A -> B"
  *   the post               at the foot of the column, the key phrase coloured
- *   footer                 the writer, the hashtags, RSS-GPT
+ *   footer                 the writer's name large, RSS-GPT
  *   the main leaders       large on the right: Modi ji, Amit Shah ji behind him
  *   round photos           Yogi ji, Atal ji, Rajnath ji, top right
  *
@@ -40,6 +40,8 @@ const FOOT_Y = SIZE - FOOT_H;
 const COPY_BOTTOM = SIZE - 170;
 // How far the main leaders stand above the footer; their foot fades out.
 const LIFT = 70;
+
+import { BOW, LION, LOTUS } from './sanghSymbols';
 
 const KHAND = '"PC Khand", "Noto Sans Devanagari Variable", sans-serif';
 const HIND = '"PC Hind", "Noto Sans Devanagari Variable", sans-serif';
@@ -392,6 +394,162 @@ function drawDhwaj(ctx, x, y, k = 1) {
   ctx.restore();
 }
 
+/** A 512-box outline (sanghSymbols.js) at (cx, cy), `size` across. */
+function drawIcon(ctx, d, cx, cy, size, color) {
+  ctx.save();
+  ctx.translate(cx - size / 2, cy - size / 2);
+  ctx.scale(size / 512, size / 512);
+  ctx.fillStyle = color;
+  ctx.fill(new Path2D(d));
+  ctx.restore();
+}
+
+// The symbols drawn in code, each in a 100 box centred on (cx, cy).
+function inBox(ctx, cx, cy, size, draw) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(size / 100, size / 100);
+  draw();
+  ctx.restore();
+}
+
+/** Shiva's trishul: three prongs on a shaft, a band below them. */
+function drawTrishul(ctx, cx, cy, size, color) {
+  inBox(ctx, cx, cy, size, () => {
+    ctx.strokeStyle = color; ctx.fillStyle = color;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(0, -36); ctx.lineTo(0, 48); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-23, -36); ctx.quadraticCurveTo(-25, -6, 0, -4); ctx.quadraticCurveTo(25, -6, 23, -36); ctx.stroke();
+    for (const [x, top] of [[0, -50], [-23, -48], [23, -48]]) {
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + 7, top + 15); ctx.lineTo(x - 7, top + 15); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillRect(-10, 8, 20, 7);
+  });
+}
+
+/** Hanuman ji's gada: a ribbed head on a handle, a knob on top. */
+function drawGada(ctx, cx, cy, size, color, bg) {
+  inBox(ctx, cx, cy, size, () => {
+    ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = 'round';
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, 46); ctx.stroke();
+    ctx.fillRect(-9, 40, 18, 8);
+    ctx.beginPath(); ctx.ellipse(0, -14, 25, 29, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -47, 7, 0, Math.PI * 2); ctx.fill();
+    // The ribs, as bands of the ground across the head.
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, -14, 25, 29, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.strokeStyle = bg; ctx.lineWidth = 3.5;
+    for (const y of [-27, -14, -1]) { ctx.beginPath(); ctx.moveTo(-30, y); ctx.lineTo(30, y); ctx.stroke(); }
+    ctx.restore();
+  });
+}
+
+/** A clay diya with its flame. */
+function drawDiya(ctx, cx, cy, size, color) {
+  inBox(ctx, cx, cy, size, () => {
+    const fl = ctx.createLinearGradient(0, -50, 0, -2);
+    fl.addColorStop(0, '#ffd23f'); fl.addColorStop(1, '#ff7a00');
+    ctx.fillStyle = fl;
+    ctx.beginPath(); ctx.moveTo(4, -50);
+    ctx.bezierCurveTo(20, -30, 15, -4, 2, -3); ctx.bezierCurveTo(-12, -4, -14, -28, 4, -50); ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.moveTo(-44, 2); ctx.lineTo(30, 2); ctx.lineTo(48, -8); ctx.lineTo(40, 8);
+    ctx.bezierCurveTo(30, 36, -30, 40, -44, 2); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-14, 30, 28, 9);
+  });
+}
+
+/** A saffron tilak: the U of sandal paste, a red line in the middle. */
+function drawTilak(ctx, cx, cy, size, color) {
+  inBox(ctx, cx, cy, size, () => {
+    ctx.strokeStyle = color; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-18, -42); ctx.lineTo(-18, 8); ctx.quadraticCurveTo(-18, 36, 0, 36); ctx.quadraticCurveTo(18, 36, 18, 8); ctx.lineTo(18, -42); ctx.stroke();
+    ctx.fillStyle = '#d61f1f';
+    roundRect(ctx, -5, -40, 10, 58, 5); ctx.fill();
+  });
+}
+
+/**
+ * The symbols card's hero, on the left: a rising sun with Om at its heart,
+ * eight symbols round it (swastika, trishul, bow and arrow, Hanuman ji's gada,
+ * lion, lotus, tilak, diya) and a Sanskrit line under. Smaller and higher
+ * when the writer's photo stands at the bottom left.
+ */
+function drawSymbols(ctx, { T, light, small }) {
+  const k = small ? 0.72 : 1;
+  const cx = 276;
+  const cy = small ? 356 : 486;
+  // The sun's rays, long and short by turns, fading outwards.
+  const R0 = 120 * k;
+  const R1 = 290 * k;
+  ctx.save();
+  const rg = ctx.createRadialGradient(cx, cy, R0 * 0.8, cx, cy, R1);
+  rg.addColorStop(0, light ? 'rgba(226,87,15,0.5)' : 'rgba(255,153,51,0.5)');
+  rg.addColorStop(1, 'rgba(255,153,51,0)');
+  ctx.fillStyle = rg;
+  const N = 24;
+  for (let i = 0; i < N; i++) {
+    const a = (i * 2 * Math.PI) / N;
+    const w = (Math.PI / N) * 0.6;
+    const r = i % 2 ? R1 * 0.8 : R1;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a - w) * R0, cy + Math.sin(a - w) * R0);
+    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    ctx.lineTo(cx + Math.cos(a + w) * R0, cy + Math.sin(a + w) * R0);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // The sun, Om at its heart.
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,140,30,0.75)'; ctx.shadowBlur = 70 * k;
+  const sg = ctx.createRadialGradient(cx - 30 * k, cy - 30 * k, 10, cx, cy, 112 * k);
+  sg.addColorStop(0, '#ffe08a'); sg.addColorStop(0.55, '#ffad33'); sg.addColorStop(1, '#e2611c');
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.arc(cx, cy, 112 * k, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = '#6a1c04';
+  ctx.font = `700 ${Math.round(150 * k)}px ${HIND}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('ॐ', cx, cy + 8 * k);
+  ctx.restore();
+  // Eight symbols round it, each in a cream medallion ringed in saffron.
+  const RM = 206 * k;
+  const r = 50 * k;
+  const ink = '#b33a08';
+  const ground = light ? '#fffaf0' : '#fdf3e4';
+  ['swastika', 'trishul', 'bow', 'gada', 'lion', 'lotus', 'tilak', 'diya'].forEach((id, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 8;
+    const x = cx + Math.cos(a) * RM;
+    const y = cy + Math.sin(a) * RM;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 18 * k; ctx.shadowOffsetY = 6 * k;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = ground; ctx.fill();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.lineWidth = 4 * k; ctx.strokeStyle = T.bar; ctx.stroke();
+    const sz = r * 1.32;
+    if (id === 'swastika') drawSwastika(ctx, x, y, sz * 0.86, ink);
+    else if (id === 'trishul') drawTrishul(ctx, x, y, sz, ink);
+    else if (id === 'bow') drawIcon(ctx, BOW, x, y, sz * 1.15, ink);
+    else if (id === 'gada') drawGada(ctx, x, y, sz, ink, ground);
+    else if (id === 'lion') drawIcon(ctx, LION, x, y, sz, ink);
+    else if (id === 'lotus') drawIcon(ctx, LOTUS, x, y, sz, ink);
+    else if (id === 'tilak') drawTilak(ctx, x, y, sz, ink);
+    else drawDiya(ctx, x, y, sz, ink);
+  });
+  // The Sanskrit line under it (no room for it beside the writer's photo).
+  if (!small) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = `700 50px ${KHAND}`;
+    ctx.fillStyle = T.strong;
+    ctx.shadowColor = light ? 'rgba(0,0,0,0)' : 'rgba(255,140,30,0.45)'; ctx.shadowBlur = 20;
+    ctx.fillText('धर्मो रक्षति रक्षितः', cx, cy + RM + r + 76);
+    ctx.restore();
+  }
+}
+
 /**
  * The Hindu swastika (卐: arms turning clockwise, a dot in each quarter),
  * centred on (cx, cy), `size` across.
@@ -465,19 +623,22 @@ export function noDashes(text) {
 }
 
 export async function drawPostImage(canvas, {
-  headline: rawHeadline, body: rawBody, hashtags = [], party = 'bjp', look = 'dark', card = {}, author = '', role = '', photo = '',
+  headline: rawHeadline, body: _body, hashtags: _hashtags = [], party = 'bjp', look = 'dark', card = {}, author = '', role = '', photo = '',
   // The BJP's card only: 'classic' (the leaders right), 'mirror' (left) or
   // 'poster' (the headline across the top, the leaders below it); the two
   // leaders in front (one set photo, or two cut-outs); 0-4 round photos.
   template = 'classic', front = null, team: teamOverride = null,
 }) {
+  // The Sangh's card: 'classic' (Akhand Bharat and the dhwaj) or 'symbols'.
+  const symbols = PARTIES[party]?.mirror && template === 'symbols';
   const headline = noDashes(rawHeadline);
   const P = PARTIES[party] || PARTIES.bjp;
   const tpl = P.mirror ? 'sangh' : (['classic', 'mirror', 'poster'].includes(template) ? template : 'classic');
   const flip = tpl === 'mirror';
   const poster = tpl === 'poster';
-  // The poster carries the headline alone.
-  const body = poster ? '' : noDashes(rawBody);
+  // Every card carries the headline alone, as the Sangh's does: no body, no
+  // hashtags; the name large in the footer.
+  const body = '';
   const frontSrc = !P.mirror && Array.isArray(front) && front.length ? front.slice(0, 2) : null;
   const teamSrc = !P.mirror && Array.isArray(teamOverride) ? teamOverride.slice(0, 4) : P.team;
   const T = (LOOKS[look] || LOOKS.dark)[party] || LOOKS.dark.bjp;
@@ -551,7 +712,9 @@ export async function drawPostImage(canvas, {
   }
 
   // ── The main leader ─────────────────────────────────────────────────────
-  if (P.mirror) {
+  if (P.mirror && symbols) {
+    drawSymbols(ctx, { T, light, small: Boolean(meBox) });
+  } else if (P.mirror) {
     drawRising(ctx, { map, mapLine, flag, T });
   } else if (poster) {
     // Drawn after the column, under the headline.
@@ -719,13 +882,13 @@ export async function drawPostImage(canvas, {
   // never overflows, and it leaves room for the rest.
   let h1 = 108;
   let h2 = 128;
-  const maxLines = P.mirror ? 8 : poster ? 3 : 4;
-  const maxHead = P.mirror ? 620 : poster ? 290 : 380;
+  const maxLines = P.mirror ? 8 : poster ? 3 : 6;
+  const maxHead = P.mirror ? 620 : poster ? 290 : Math.max(260, copyBottom - (TOP + 68 + 44 + 78) - 24);
   for (let a = headAt(h1, h2); h1 > 52 && (a.lines > maxLines || a.height > maxHead || a.widest > colW); a = headAt(h1, h2)) { h1 -= 2; h2 -= 2; }
   const h1Start = h1;
   let punchSize = 37;
-  let chips = poster ? [] : (card.chips || []).slice(0, 2);
-  let sub = poster ? '' : String(card.sub || '').trim();
+  let chips = [];
+  let sub = '';
   let laid = layout({ h1, h2, punchSize, chips, sub });
   // Too tall: a smaller post, then a smaller headline, then fewer extras.
   // With the writer's photo the headline may go smaller still, to stay above it.
@@ -751,6 +914,14 @@ export async function drawPostImage(canvas, {
     }
   }
   const B = laid.B;
+  if (laid.fits && !P.mirror && !poster) {
+    // The words sit a little below the top, in the room the column has.
+    const extra = Math.max(0, B.punchTop - 24 - B.contentBottom);
+    const down = Math.round(extra * 0.42);
+    B.kickerY += down;
+    B.headY += down;
+    B.contentBottom += down;
+  }
   if (!laid.fits) {
     // Last resort: the lines of the post that fit, ending on an ellipsis.
     const room = Math.max(1, Math.floor((copyBottom - B.contentBottom - 24) / (punchSize * 1.38)));
@@ -936,15 +1107,12 @@ export async function drawPostImage(canvas, {
     tx += 2 * R + GAP;
   });
 
-  // ── Footer: who is saying it, the hashtags, the brand ──────────────────
+  // ── Footer: who is saying it, and the brand ────────────────────────────
   ctx.fillStyle = T.foot;
   ctx.fillRect(0, footY, SIZE, footH);
   ctx.fillStyle = T.footLine;
   ctx.fillRect(0, footY, SIZE, T.footLineW + (P.mirror ? 2 : 0));
   const cy = footY + footH / 2 + 2;
-  // The writer's name and party position, set smaller if long, never past 300px.
-  const NAME_W = 300;
-  let x = LEFT;
   if (P.mirror) {
     // The writer's photo over the footer's left end, a saffron glow behind it.
     if (me && meBox) {
@@ -1003,44 +1171,43 @@ export async function drawPostImage(canvas, {
     ctx.textAlign = 'left';
     return;
   }
-  if (author || role) {
-    const shrink = (text, weight, max, min) => {
-      let size = max;
-      while (size > min && width(`${weight} ${size}px ${HIND}`, text) > NAME_W) size -= 1;
-      let t = text;
-      while (t.length > 1 && width(`${weight} ${size}px ${HIND}`, t) > NAME_W) t = `${t.slice(0, -2)}…`;
-      return { size, t };
-    };
-    const n = shrink(author, 700, 30, 22);
-    const r = shrink(role, 500, 21, 16);
-    ctx.fillStyle = T.brand;
-    ctx.font = `700 ${n.size}px ${HIND}`;
-    ctx.fillText(n.t, LEFT, role ? cy - 4 : cy + n.size * 0.35);
-    if (role) {
-      ctx.fillStyle = T.muted;
-      ctx.font = `500 ${r.size}px ${HIND}`;
-      ctx.fillText(r.t, LEFT, cy + 26);
+  // The BJP's footer, as the Sangh's: the name large in Khand between two
+  // saffron marks, the role under it in the accent, the brand on the right.
+  // No hashtags. Centred in the room left of the brand.
+  {
+    const left = 40;
+    const right = SIZE - 250;
+    const mid = (left + right) / 2;
+    const nameW = right - left - 70;
+    let ns = 66;
+    while (ns > 34 && width(`700 ${ns}px ${KHAND}`, author) > nameW) ns -= 2;
+    let rs = 31;
+    while (rs > 20 && width(`700 ${rs}px ${HIND}`, role) > nameW + 50) rs -= 1;
+    ctx.textAlign = 'center';
+    const ny = role ? cy + ns * 0.16 : cy + ns * 0.36;
+    if (author) {
+      ctx.fillStyle = T.brand;
+      ctx.font = `700 ${ns}px ${KHAND}`;
+      ctx.fillText(author, mid, ny);
+      const half = width(`700 ${ns}px ${KHAND}`, author) / 2;
+      ctx.fillStyle = T.bar;
+      for (const dx of [-(half + 24), half + 24]) {
+        ctx.save(); ctx.translate(mid + dx, ny - ns * 0.3); ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+      }
     }
-    x = LEFT + Math.max(width(`700 ${n.size}px ${HIND}`, n.t), role ? width(`500 ${r.size}px ${HIND}`, r.t) : 0) + 32;
-  }
-  const brandW = 190;
-  const tagsX = x;
-  const tagsW = SIZE - 48 - brandW - 24 - tagsX;
-  const tagText = hashtags.slice(0, 3).join('   ');
-  if (tagText) {
-    const tf = fit(tagText, { width: tagsW, height: 70, max: 27, min: 20, lineHeight: 1.25,
-      measureAt: (size, s) => width(`600 ${size}px ${HIND}`, s) });
-    ctx.font = `600 ${tf.size}px ${HIND}`;
-    ctx.fillStyle = T.tags;
-    const top = cy - (tf.lines.length * tf.size * 1.25) / 2;
-    tf.lines.forEach((l, i) => ctx.fillText(l, tagsX, top + tf.size * 0.95 + i * tf.size * 1.25));
+    if (role) {
+      ctx.fillStyle = T.strong;
+      ctx.font = `700 ${rs}px ${HIND}`;
+      ctx.fillText(role, mid, ny + rs + 8);
+    }
   }
   ctx.textAlign = 'right';
   ctx.fillStyle = T.brand;
-  ctx.font = `700 24px ${POPPINS}`;
-  ctx.fillText('RSS-GPT', SIZE - 48, cy - 2);
+  ctx.font = `700 38px ${POPPINS}`;
+  ctx.fillText('RSS-GPT', SIZE - 40, cy + 2);
   ctx.fillStyle = T.muted;
-  ctx.font = `500 17px ${HIND}`;
-  ctx.fillText('AI से बनी पोस्ट', SIZE - 48, cy + 24);
+  ctx.font = `600 22px ${HIND}`;
+  ctx.fillText('AI से बनी पोस्ट', SIZE - 40, cy + 36);
   ctx.textAlign = 'left';
 }

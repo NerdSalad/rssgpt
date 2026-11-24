@@ -41,7 +41,13 @@ PART_CHARS = 36000
 CHANNEL_HI = {
     "Organiser Weekly": "ऑर्गनाइज़र",
     "Rashtriya Swayamsevak Sangh": "राष्ट्रीय स्वयंसेवक संघ",
+    "ANI News": "एएनआई",
 }
+# --bhagwat: stories only from what the Sarsanghchalak himself says.
+BHAGWAT_ONLY = (
+    "\nTake stories ONLY from what Dr Mohan Bhagwat himself says in this programme. "
+    "Skip the anchors, the other speakers and the introductions; every quote must be his words."
+)
 # One spelling per speaker; the model varies them between programmes.
 SPEAKER_ALIASES = {
     "मुकुल कनिटकर": "मुकुल कानिटकर",
@@ -143,13 +149,14 @@ def quote_time(quote: str, blocks: list[tuple[float, str]]) -> float | None:
     return None
 
 
-def ask_stories(client, model: str, system: str, rec: dict, part: str, n: int, part_no: int, parts: int) -> list[dict]:
+def ask_stories(client, model: str, system: str, rec: dict, part: str, n: int, part_no: int, parts: int, bhagwat: bool = False) -> list[dict]:
     lang = "हिंदी" if rec.get("lang", "hi").startswith("hi") else "अंग्रेज़ी"
     user = (
         f"Programme title: {rec['title']}\n"
         f"Channel: {rec['channel']}\n"
         f"Spoken language: {lang}"
         + (f"\nThis is part {part_no} of {parts} of the transcript." if parts > 1 else "")
+        + (BHAGWAT_ONLY if bhagwat else "")
         + f"\nReturn at most {n} stories.\n\nTranscript (auto-captions, [t=...] are seconds):\n{part}"
     )
     resp = client.chat.completions.create(
@@ -239,6 +246,7 @@ def main() -> None:
     ap.add_argument("--dates", required=True)
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--write", action="store_true", help="store in rssgpt.sangh_news (default: preview file only)")
+    ap.add_argument("--bhagwat", action="store_true", help="only stories from Dr Mohan Bhagwat's own words")
     ap.add_argument("--skip-done", action="store_true", help="skip videos already in sangh_news")
     args = ap.parse_args()
 
@@ -278,12 +286,14 @@ def main() -> None:
         for i, part in enumerate(parts, 1):
             n = max(1, round(n_total * len(part) / sum(len(p) for p in parts)))
             try:
-                stories += ask_stories(client, model, system, rec, part, n, i, len(parts))
+                stories += ask_stories(client, model, system, rec, part, n, i, len(parts), args.bhagwat)
             except Exception as exc:  # noqa: BLE001 - one bad part must not stop the run
                 print(f"{rec['id']} part {i} failed: {exc}", flush=True)
         kept, dropped = [], []
         for s in stories:
             why = check(s, blocks)
+            if not why and args.bhagwat and "भागवत" not in str(s.get("speaker") or ""):
+                why = f"not Bhagwat ({s.get('speaker')})"
             if not why and len(kept) >= n_total:
                 why = "over the story limit"
             (dropped if why else kept).append((s, why))

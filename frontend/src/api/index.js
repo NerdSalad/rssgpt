@@ -6,6 +6,7 @@ import { getRefreshToken, request, setToken, USE_MOCK } from './client'
 import * as mock from './mock'
 import { LEADERS } from '../data/leaders'
 import { regionName } from '../data/regions'
+import { newFeedSeed } from '../utils/feedSeed'
 
 export { ApiError, getToken } from './client'
 export { USE_MOCK }
@@ -442,15 +443,21 @@ export const sendOtp = (body) => impl.sendOtp(body)
  *  @returns {Promise<{user: object}>} */
 export async function verifyOtp(body) {
   const res = await impl.verifyOtp(body)
-  setToken(res.tokens || res.token)
+  startSession(res)
   return res
 }
 
 /** Email or mobile and a password: only for accounts given a password by hand. */
 export async function passwordLogin(body) {
   const res = await impl.passwordLogin(body)
-  setToken(res.tokens || res.token)
+  startSession(res)
   return res
+}
+
+/** A log-in or sign-up: keep the session, and shuffle the Sangh feed anew. */
+function startSession(res) {
+  setToken(res.tokens || res.token)
+  newFeedSeed()
 }
 
 const DEVICE_KEY = 'rssgpt.device'
@@ -471,7 +478,7 @@ function deviceId() {
 /** Continue as a guest, BJP ('neta') or swayamsevak ('sangh'): this browser's ready-made account for that side. */
 export async function guestLogin(audience = 'neta') {
   const res = await impl.guestLogin({ deviceId: deviceId(), audience })
-  setToken(res.tokens || res.token)
+  startSession(res)
   return res
 }
 
@@ -481,7 +488,7 @@ export const getSanghStories = (query) => (impl.getSanghStories ? impl.getSanghS
 /** @param {{credential: string}} body Google ID token from Google Identity Services. */
 export async function googleLogin(body) {
   const res = await impl.googleLogin(body)
-  setToken(res.tokens || res.token)
+  startSession(res)
   return res
 }
 

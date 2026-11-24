@@ -37,9 +37,11 @@ export default function StoryDetail({ story, loading, compact = false }) {
     ? story.description
     : ''
   const minutes = readingMinutes(summary, extra)
-  const date = story.date
+  // A Sangh story shows no date: its feed is shuffled, never dated.
+  const sanghStory = story.category === 'sangh' || story.tenant === 'rss'
+  const date = sanghStory ? '' : story.date
     ? new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(story.date)
-    : story.time
+    : story.time || ''
   const kind = story.contentType === 'press_conference' ? t('app.storyDetail.pressConference') : t('app.storyDetail.news')
   const showBody = !compact || open
 

@@ -74,8 +74,8 @@ def test_a_signed_up_account_has_no_guest_cap(monkeypatch):
     svc._check_guest_limit("u1")
 
 
-@pytest.mark.parametrize("guest, code", [(True, 403), (False, 200)])
-def test_translate_is_refused_to_a_guest_before_the_service(monkeypatch, guest, code):
+@pytest.mark.parametrize("guest", [True, False])
+def test_translate_is_open_to_a_guest(monkeypatch, guest):
     from backend.api.v1 import posts as posts_api
     from backend.core.dependencies import get_current_user_id
 
@@ -85,6 +85,4 @@ def test_translate_is_refused_to_a_guest_before_the_service(monkeypatch, guest, 
     app.include_router(posts_api.router)
     app.dependency_overrides[get_current_user_id] = lambda: "u1"
     r = TestClient(app).post("/posts/p1/translate", json={"target_language": "en"})
-    assert r.status_code == code
-    if guest:
-        assert r.json()["detail"]["code"] == "guest_locked"
+    assert r.status_code == 200

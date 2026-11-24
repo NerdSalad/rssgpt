@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../api'
-import { charCount, cx, Icons, PLATFORM_LIMITS, PostCard, RollButton } from '../sb'
+import { charCount, cx, Icons, PLATFORM_BRAND, PLATFORM_LIMITS, PlatformLogo, PostCard, RollButton } from '../sb'
 import useCopy, { postText, shareTarget, withoutHashtags } from './useCopy'
-import { noCopy } from './GuestLock.jsx'
 import HashtagEditor from './HashtagEditor.jsx'
 import PostImagePanel from './PostImagePanel.jsx'
 import usePostImage from './usePostImage'
+import { SHARE_PLATFORMS } from '../../utils/shareImage'
 import { useAuth } from '../../auth/AuthContext.jsx'
-import { savedPhoto, savePhoto } from '../../utils/photoStore'
+import { savedCardWho, savedPhoto, saveCardWho, savePhoto } from '../../utils/photoStore'
 import { savedCardChoice, saveCardChoice } from '../../data/bjpLeaders'
 
 // The photo a guest's Sangh card shows until it adds its own: Kalpik Singh
@@ -43,7 +43,7 @@ const iconBtn =
 
 /**
  * Preview zone: skeleton while generating, the post with its arrival
- * animation, the platform action, copy, regenerate and refine.
+ * animation, a button per platform, copy, regenerate and refine.
  */
 export default function PreviewPanel({
   post, platform, generating, refining, error, notice, animateKey, name,
@@ -91,6 +91,15 @@ export default function PreviewPanel({
     savePhoto(user?.id, v)
     setPhotoState(v)
   }
+  // The name and role on the card: the account's, or what the writer types.
+  const [who, setWhoState] = useState(() => savedCardWho(user?.id))
+  const setWho = (patch) => {
+    const next = { ...who, ...patch }
+    saveCardWho(user?.id, next)
+    setWhoState(next)
+  }
+  const cardName = who.name ?? name ?? ''
+  const cardRole = who.role ?? role ?? ''
   // The BJP card's template and leaders, kept on this device.
   const [bjpChoice, setBjpState] = useState(savedCardChoice)
   const setBjpChoice = (v) => {
@@ -98,11 +107,20 @@ export default function PreviewPanel({
     setBjpState(v)
   }
   const sanghPost = Boolean(post?.sangh)
+  // The Sangh card's layout: Akhand Bharat and the dhwaj, or the symbols.
+  const [sanghTpl, setSanghTplState] = useState(() => {
+    try { return localStorage.getItem('rssgpt.sanghCard') === 'symbols' ? 'symbols' : 'classic' } catch { return 'classic' }
+  })
+  const setSanghTpl = (v) => {
+    try { localStorage.setItem('rssgpt.sanghCard', v) } catch { /* this visit only */ }
+    setSanghTplState(v)
+  }
   const image = usePostImage({
-    active: imageMode, post: shown, look, author: name, role,
+    active: imageMode, post: shown, look, author: cardName.trim(), role: cardRole.trim(),
     // Kalpik ji's photo stands in for a guest on the Sangh's card only.
     photo: photo || (guest && sanghPost ? GUEST_PHOTO : ''),
     bjp: sanghPost ? null : bjpChoice,
+    sanghTemplate: sanghTpl,
   })
 
   const imageButton = post && (
@@ -118,33 +136,38 @@ export default function PreviewPanel({
   )
 
   const [pasteMsg, setPasteMsg] = useState('')
-  const mainAction = () => {
-    const target = shareTarget(platform, text)
+  // One button per platform, under the finished post: each opens that
+  // platform with the post in it (the post is no longer written for one).
+  const shareTo = (p) => {
+    const name = t(`common.platforms.${p}`)
+    // Reddit takes no hashtags.
+    const body = postText(p === 'reddit' && viewed ? withoutHashtags(viewed) : shown)
     setPasteMsg('')
-    // A post written for another platform can be far over this one's limit
-    // (a 1,152 character Reddit post sent to X): X's composer then fails to
-    // load at all. Say so instead of opening a broken page.
-    const limit = PLATFORM_LIMITS[platform]
-    if (target && limit && charCount(text) > limit) {
-      setGateMsg(t('app.write.tooLong', { n: charCount(text), limit, platform: t(`common.platforms.${platform}`) }))
+    // Sharing publishes, and publishing is what the daily limit counts.
+    if (!posted && !canPublish) {
+      setGateMsg(publishLimitText)
       return
     }
-    if (target) {
-      // Sharing publishes, and publishing is what the daily limit counts.
-      if (!posted && !canPublish) {
-        setGateMsg(publishLimitText)
-        return
-      }
-      setGateMsg('')
-      if (target.copy) {
-        copy(text)
-        setPasteMsg(t('app.write.pasteIn', { platform: t(`common.platforms.${platform}`) }))
-      }
-      window.open(target.url, '_blank', 'noopener,noreferrer')
+    setGateMsg('')
+    const limit = PLATFORM_LIMITS[p]
+    if (limit && charCount(body) > limit) {
+      // Over X's 280 its composer fails to load: it opens with the start of
+      // the post, and the whole post is on the clipboard.
+      copy(body)
+      const cut = [...body].slice(0, limit - 12).join('').replace(/\s+\S*$/, '')
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${cut}…`)}`, '_blank', 'noopener,noreferrer')
+      setPasteMsg(t('app.write.tooLongOpened', { platform: name, limit }))
       onShared?.(post)
-    } else {
-      copy(text)
+      return
     }
+    const target = shareTarget(p, body)
+    if (!target) return
+    if (target.copy) {
+      copy(body)
+      setPasteMsg(t('app.write.pasteIn', { platform: name }))
+    }
+    window.open(target.url, '_blank', 'noopener,noreferrer')
+    onShared?.(post)
   }
 
   const toggleTranslation = async () => {
@@ -200,7 +223,7 @@ export default function PreviewPanel({
           )}
         </div>
       ) : post ? (
-        <div className="flex flex-col gap-2" {...(guest ? noCopy : {})}>
+        <div className="flex flex-col gap-2">
           <PostCard
             key={animateKey}
             animateKey={animateKey}
@@ -213,11 +236,6 @@ export default function PreviewPanel({
             name={name}
             className="border-[1.5px]! border-ink! shadow-[6px_6px_0_var(--color-ink)]"
           />
-          {post.platform && post.platform !== platform && (
-            <p className="m-0 text-[14px] text-muted">
-              {t('app.write.platformChanged', { platform: t(`common.platforms.${post.platform}`) })}
-            </p>
-          )}
         </div>
       ) : (
         <div className="grid min-h-60 place-items-center rounded-[18px] border-[1.5px] border-dashed border-line p-8 text-center text-[16px] text-muted">
@@ -225,24 +243,43 @@ export default function PreviewPanel({
         </div>
       )}
 
-      {post && guest && !busy && !imageMode && imageButton}
-
       {post && imageMode && (
         <PostImagePanel
           file={image.file} text={text} look={look} onLook={setLook} onBack={() => setImageFor(null)}
           photo={{ value: photo, set: setPhoto }}
+          who={{ name: cardName, role: cardRole, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
           bjp={post.sangh ? null : { value: bjpChoice, set: setBjpChoice }}
+          sangh={post.sangh ? { value: sanghTpl, set: setSanghTpl } : null}
         />
       )}
 
-      {post && !guest && !imageMode && (
+      {post && !imageMode && (
         <>
+          <div className="flex flex-col gap-2">
+            <span className="text-[14px] font-semibold text-ink-2">{t('app.write.shareOn')}</span>
+            <div className="grid grid-cols-2 gap-2.5">
+              {SHARE_PLATFORMS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => shareTo(p)}
+                  disabled={busy}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full px-3 text-[15px] font-bold text-white transition hover:brightness-110 disabled:opacity-50"
+                  style={{ background: PLATFORM_BRAND[p]?.bg }}
+                >
+                  <PlatformLogo platform={p} size={18} />
+                  {t(`common.platforms.${p}`)}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <RollButton onClick={mainAction} disabled={busy} className="min-w-0 flex-[1_1_200px]">
-              {!shareTarget(platform, '') && copied ? t('app.write.copied') : t(`app.write.postTo.${platform}`)}
-            </RollButton>
-            <button type="button" aria-label={copied ? t('app.write.copied') : t('app.write.copy')} title={t('app.write.copy')} onClick={() => copy(text)} disabled={busy} className={iconBtn}>
+            <button
+              type="button" onClick={() => copy(text)} disabled={busy}
+              className="inline-flex min-h-14 min-w-0 flex-[1_1_200px] items-center justify-center gap-2.5 rounded-full border-[1.5px] border-ink px-5 text-[17px] font-semibold text-ink transition-colors duration-300 hover:bg-paper-2 disabled:opacity-50"
+            >
               {copied ? <Icons.Check size={20} /> : <Icons.Copy size={20} />}
+              {copied ? t('app.write.copied') : t('app.write.copy')}
             </button>
             <button type="button" aria-label={t('app.write.regen')} title={t('app.write.regen')} onClick={frame ? onNextAngle : onRegenerate} disabled={busy || (!frame && !canRefine)} className={iconBtn}>
               <Icons.Refresh size={20} />

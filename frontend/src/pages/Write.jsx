@@ -8,7 +8,7 @@ import { roleLabel } from '../data/partyRoles'
 import { cx, PLATFORMS, RollButton } from '../components/sb'
 import StoryFeed, { TABS } from '../components/app/StoryFeed.jsx'
 import { LEVELS } from '../components/app/feedShared.jsx'
-import { PlatformPicker, TONES, VoiceOptions } from '../components/app/VoicePanel.jsx'
+import { TONES, VoiceOptions } from '../components/app/VoicePanel.jsx'
 import PreviewPanel from '../components/app/PreviewPanel.jsx'
 import RoleVoice from '../components/app/RoleVoice.jsx'
 import StoryDetail from '../components/app/StoryDetail.jsx'
@@ -46,6 +46,8 @@ export default function Write() {
   // Preselection from ?issue=, and ?story=&platform= (My posts → Regenerate).
   // The voice comes from the user's role, so ?voice= is no longer read here.
   const initialIssue = ISSUE_SLUGS.includes(params.get('issue')) ? params.get('issue') : null
+  // No platform is picked before writing any more (WhatsApp's length is the
+  // default); the finished post has a button for every platform.
   const initialPlatform = PLATFORMS.includes(params.get('platform')) ? params.get('platform') : PLATFORMS[0]
 
   const [issue, setIssue] = useState(initialIssue)
@@ -291,8 +293,8 @@ export default function Write() {
 
   // A topic-flow post: its hashtags are saved and the post text comes back
   // ending with them.
-  // While the narrative is shown as an image, the story and the platform
-  // picker step aside; "Back to the text" brings them back.
+  // While the narrative is shown as an image, the story steps aside;
+  // "Back to the text" brings it back.
   const [imageOpen, setImageOpen] = useState(false)
   const [tagsSaving, setTagsSaving] = useState(false)
   const [tagsError, setTagsError] = useState('')
@@ -355,7 +357,7 @@ export default function Write() {
   )
   // Once a post exists, describe the post, not the current picker settings.
   const shownLang = post?.language || language
-  const previewMeta = [t(`common.platforms.${platform}`), summary[0], shownLang === 'hi' ? 'हिंदी' : 'English'].join(' · ')
+  const previewMeta = [summary[0], shownLang === 'hi' ? 'हिंदी' : 'English'].join(' · ')
   const dateline = new Intl.DateTimeFormat(uiLang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())
 
   const roleVoice = isSangh ? null : <RoleVoice user={user} prefs={prefs} overrides={overrides} onChange={setOverrides} />
@@ -477,7 +479,7 @@ export default function Write() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 pt-6 pb-2 sm:px-10 sm:pt-8">
         {backLink}
-        <span className="font-mono text-[13px] text-muted">{dateline}</span>
+        {!isSangh && <span className="font-mono text-[13px] text-muted">{dateline}</span>}
       </div>
 
       {isDesktop ? (
@@ -497,12 +499,6 @@ export default function Write() {
           {/* Right: how the post is written. */}
           <section aria-labelledby="voice-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-[26px]">
             <ZoneHeading id="voice-h">{t('app.write.voice')}</ZoneHeading>
-            {!imageOpen && (
-              <fieldset className="m-0 border-0 p-0">
-                <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.write.platform')}</legend>
-                <PlatformPicker value={platform} onChange={setPlatform} />
-              </fieldset>
-            )}
             {roleVoice}
             {options}
           </section>
@@ -511,12 +507,6 @@ export default function Write() {
         <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-28">
           {!imageOpen && storyContext}
 
-          {!imageOpen && (
-            <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-2 p-0 text-[14px] font-semibold text-ink-2">{t('app.write.platform')}</legend>
-              <PlatformPicker value={platform} onChange={setPlatform} />
-            </fieldset>
-          )}
 
           <section aria-label={t('app.write.voice')} className="flex flex-col gap-3">
             <button

@@ -19,8 +19,9 @@ model calls and produce posts for use:
   - the same browser (a device id it keeps) gets the same account back;
   - one network address can make GUEST_ACCOUNTS_PER_IP_PER_DAY in a day;
   - a guest writes GUEST_POSTS_PER_DAY posts a day (posts_service);
-  - publish, translate and refine are refused (refuse_guest); copy and share
-    happen in the browser and are hidden there.
+  - otherwise a guest has every post feature a signed-up account has (copy,
+    share, publish, translate, refine, the image card); only the profile and
+    settings stay ready-made (auth_service refuses a guest's profile edit).
 The device id and the address are stored as keyed hashes only.
 """
 from __future__ import annotations
@@ -88,19 +89,6 @@ def guest_audience(user_id: str) -> str | None:
     if not user.get("is_guest"):
         return None
     return user.get("guest_audience") or "neta"
-
-
-def refuse_guest(user_id: str, feature: str) -> None:
-    """A 403 when a guest account asks for something only a signed-up account can do."""
-    if is_guest_account(user_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "code": "guest_locked",
-                "feature": feature,
-                "message": "Sign up free to publish, translate or refine a post.",
-            },
-        )
 
 
 class GuestService:

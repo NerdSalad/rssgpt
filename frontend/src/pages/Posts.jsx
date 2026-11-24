@@ -5,8 +5,6 @@ import * as api from '../api'
 import { cx, Icons, PillGroup, RollButton } from '../components/sb'
 import Popover, { menuItemCls } from '../components/app/Popover.jsx'
 import useCopy, { postText, shareTarget, withoutHashtags } from '../components/app/useCopy.js'
-import { noCopy, useGuestSignUp } from '../components/app/GuestLock.jsx'
-import { useAuth } from '../auth/AuthContext.jsx'
 import { charCount, PLATFORM_LIMITS } from '../components/sb'
 import './app.css'
 
@@ -36,9 +34,6 @@ function PostItem({ post, lang, onChange, onDelete }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [copied, copy] = useCopy()
-  const { user } = useAuth()
-  const guest = Boolean(user?.isGuest)
-  const guestSignUp = useGuestSignUp()
   const [confirming, setConfirming] = useState(false)
   // Reddit takes no hashtags.
   const text = postText(post.platform === 'reddit' ? withoutHashtags(post) : post)
@@ -101,7 +96,6 @@ function PostItem({ post, lang, onChange, onDelete }) {
         onClick={open}
         aria-label={t('app.posts.open')}
         className="flex flex-col gap-2 text-left after:absolute after:inset-0 after:content-['']"
-        {...(guest ? noCopy : {})}
       >
         {post.headline && <span className="feed-hl line-clamp-2 font-serif text-[17px] leading-[1.55] font-bold whitespace-pre-line">{post.headline}</span>}
         <span className="line-clamp-4 font-serif text-[15px] leading-[1.65] text-ink-2 whitespace-pre-line">{post.text}</span>
@@ -120,11 +114,6 @@ function PostItem({ post, lang, onChange, onDelete }) {
         </div>
       ) : (
         <div className="relative z-10 mt-auto flex items-center gap-2 border-t border-line pt-2.5">
-          {guest ? (
-            <button type="button" onClick={guestSignUp} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-saffron px-4 text-[14px] font-semibold text-ink">
-              {t('app.guest.useThis')}
-            </button>
-          ) : (
           <button
             type="button"
             onClick={main}
@@ -133,7 +122,6 @@ function PostItem({ post, lang, onChange, onDelete }) {
             {url ? <Icons.Send size={16} /> : copied ? <Icons.Check size={16} /> : <Icons.Copy size={16} />}
             {url ? (post.platform === 'x' ? t('app.posts.post') : t('app.posts.share')) : copied ? t('app.posts.copied') : t('app.posts.copy')}
           </button>
-          )}
           <span className="sr-only-sb" aria-live="polite">{copied ? t('app.posts.copied') : ''}</span>
           <button type="button" onClick={open} className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-saffron-deep hover:bg-saffron-tint">
             {t('app.posts.open')} <Icons.ArrowRight size={16} />
@@ -146,11 +134,9 @@ function PostItem({ post, lang, onChange, onDelete }) {
             >
               {(close) => (
                 <>
-                  {!guest && (
-                    <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); copy(text) }}>
-                      <Icons.Copy size={18} /> {t('app.posts.copy')}
-                    </button>
-                  )}
+                  <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); copy(text) }}>
+                    <Icons.Copy size={18} /> {t('app.posts.copy')}
+                  </button>
                   <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); regenerate() }}>
                     <Icons.Refresh size={18} /> {t('app.posts.regenerate')}
                   </button>

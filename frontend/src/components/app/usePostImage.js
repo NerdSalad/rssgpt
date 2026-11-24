@@ -8,7 +8,7 @@ import { cardLeaders } from '../../data/bjpLeaders'
  * with nothing awaited first. Draws only while `active`, and again whenever
  * the words, the look or the writer change.
  */
-export default function usePostImage({ active, post, look, author, role, photo = '', bjp = null }) {
+export default function usePostImage({ active, post, look, author, role, photo = '', bjp = null, sanghTemplate = 'classic' }) {
   const canvasRef = useRef(null)
   const [file, setFile] = useState(null)
   const headline = post?.headline || ''
@@ -39,7 +39,7 @@ export default function usePostImage({ active, post, look, author, role, photo =
       author: author || '',
       role: role || '',
       photo,
-      ...(sangh || !bjp ? {} : { template: bjp.template, ...cardLeaders(bjp.front, bjp.team) }),
+      ...(sangh ? { template: sanghTemplate } : !bjp ? {} : { template: bjp.template, ...cardLeaders(bjp.front, bjp.team) }),
     }))
       .then(() => new Promise((resolve) => (live && canvasRef.current ? canvasRef.current.toBlob(resolve, 'image/png') : resolve(null))))
       .then((blob) => {
@@ -49,7 +49,7 @@ export default function usePostImage({ active, post, look, author, role, photo =
       live = false
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- bjp is read through bjpKey
-  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey])
+  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey, sanghTemplate])
 
   return { canvasRef, file }
 }

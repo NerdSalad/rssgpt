@@ -40,3 +40,9 @@ scindia            Jyotiraditya Scindia: https://commons.wikimedia.org/wiki/File
 shivmangal-tomar   Shivmangal Singh Tomar: https://mpvidhansabha.nic.in/13mlaprofile.htm (official site, no license stated (MP Vidhan Sabha member profile; photo embedded in the PDF))
 shivraj            Shivraj Singh Chouhan: https://commons.wikimedia.org/wiki/File:Shivraj_Singh_Chouhan_2025.jpg (GODL-India (President's Secretariat, 2025))
 vijayvargiya       Kailash Vijayvargiya: https://commons.wikimedia.org/wiki/File:Kailash_Vijayvargiya_BJP.jpg (CC BY-SA 4.0 (Pranjalvsv, 2016))
+
+Symbols on the Sangh's symbols card (src/utils/sanghSymbols.js), game-icons.net, CC BY 3.0:
+lion               "Lion" by Lorc: https://game-icons.net/1x1/lorc/lion.html
+lotus              "Lotus" by Lorc: https://game-icons.net/1x1/lorc/lotus.html
+bow                "Bow arrow" by Delapouite: https://game-icons.net/1x1/delapouite/bow-arrow.html
+The swastika, trishul, gada, diya, tilak and the sun are drawn in code (src/utils/postImage.js).
