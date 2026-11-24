@@ -41,8 +41,6 @@ const COPY_BOTTOM = SIZE - 170;
 // How far the main leaders stand above the footer; their foot fades out.
 const LIFT = 70;
 
-import { BOW, LION, LOTUS } from './sanghSymbols';
-
 const KHAND = '"PC Khand", "Noto Sans Devanagari Variable", sans-serif';
 const HIND = '"PC Hind", "Noto Sans Devanagari Variable", sans-serif';
 const POPPINS = '"PC Poppins", "Inter Variable", sans-serif';
@@ -68,6 +66,9 @@ export const PARTIES = {
     mapLine: '/post-card/akhand-bharat-line.png',
     // The Om bhagwa dhwaj at the map's heart (the team's image, cleaned).
     flag: '/post-card/bhagwa-om.png',
+    // The second card's Prabhu Shri Ram, and Hanuman ji on both (silhouettes).
+    ram: '/post-card/ram-archer.webp',
+    hanuman: '/post-card/hanuman.webp',
     mirror: true,
     ring: '#fff6ea',
   },
@@ -394,160 +395,93 @@ function drawDhwaj(ctx, x, y, k = 1) {
   ctx.restore();
 }
 
-/** A 512-box outline (sanghSymbols.js) at (cx, cy), `size` across. */
-function drawIcon(ctx, d, cx, cy, size, color) {
-  ctx.save();
-  ctx.translate(cx - size / 2, cy - size / 2);
-  ctx.scale(size / 512, size / 512);
-  ctx.fillStyle = color;
-  ctx.fill(new Path2D(d));
-  ctx.restore();
-}
-
-// The symbols drawn in code, each in a 100 box centred on (cx, cy).
-function inBox(ctx, cx, cy, size, draw) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(size / 100, size / 100);
-  draw();
-  ctx.restore();
-}
-
-/** Shiva's trishul: three prongs on a shaft, a band below them. */
-function drawTrishul(ctx, cx, cy, size, color) {
-  inBox(ctx, cx, cy, size, () => {
-    ctx.strokeStyle = color; ctx.fillStyle = color;
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(0, -36); ctx.lineTo(0, 48); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-23, -36); ctx.quadraticCurveTo(-25, -6, 0, -4); ctx.quadraticCurveTo(25, -6, 23, -36); ctx.stroke();
-    for (const [x, top] of [[0, -50], [-23, -48], [23, -48]]) {
-      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + 7, top + 15); ctx.lineTo(x - 7, top + 15); ctx.closePath(); ctx.fill();
-    }
-    ctx.fillRect(-10, 8, 20, 7);
-  });
-}
-
-/** Hanuman ji's gada: a ribbed head on a handle, a knob on top. */
-function drawGada(ctx, cx, cy, size, color, bg) {
-  inBox(ctx, cx, cy, size, () => {
-    ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = 'round';
-    ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, 46); ctx.stroke();
-    ctx.fillRect(-9, 40, 18, 8);
-    ctx.beginPath(); ctx.ellipse(0, -14, 25, 29, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(0, -47, 7, 0, Math.PI * 2); ctx.fill();
-    // The ribs, as bands of the ground across the head.
-    ctx.save();
-    ctx.beginPath(); ctx.ellipse(0, -14, 25, 29, 0, 0, Math.PI * 2); ctx.clip();
-    ctx.strokeStyle = bg; ctx.lineWidth = 3.5;
-    for (const y of [-27, -14, -1]) { ctx.beginPath(); ctx.moveTo(-30, y); ctx.lineTo(30, y); ctx.stroke(); }
-    ctx.restore();
-  });
-}
-
-/** A clay diya with its flame. */
-function drawDiya(ctx, cx, cy, size, color) {
-  inBox(ctx, cx, cy, size, () => {
-    const fl = ctx.createLinearGradient(0, -50, 0, -2);
-    fl.addColorStop(0, '#ffd23f'); fl.addColorStop(1, '#ff7a00');
-    ctx.fillStyle = fl;
-    ctx.beginPath(); ctx.moveTo(4, -50);
-    ctx.bezierCurveTo(20, -30, 15, -4, 2, -3); ctx.bezierCurveTo(-12, -4, -14, -28, 4, -50); ctx.fill();
-    ctx.fillStyle = color;
-    ctx.beginPath(); ctx.moveTo(-44, 2); ctx.lineTo(30, 2); ctx.lineTo(48, -8); ctx.lineTo(40, 8);
-    ctx.bezierCurveTo(30, 36, -30, 40, -44, 2); ctx.closePath(); ctx.fill();
-    ctx.fillRect(-14, 30, 28, 9);
-  });
-}
-
-/** A saffron tilak: the U of sandal paste, a red line in the middle. */
-function drawTilak(ctx, cx, cy, size, color) {
-  inBox(ctx, cx, cy, size, () => {
-    ctx.strokeStyle = color; ctx.lineWidth = 10; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-18, -42); ctx.lineTo(-18, 8); ctx.quadraticCurveTo(-18, 36, 0, 36); ctx.quadraticCurveTo(18, 36, 18, 8); ctx.lineTo(18, -42); ctx.stroke();
-    ctx.fillStyle = '#d61f1f';
-    roundRect(ctx, -5, -40, 10, 58, 5); ctx.fill();
-  });
+/** A silhouette (black on clear) in one colour, at w x h. */
+function tinted(img, w, h, color) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(w);
+  c.height = Math.round(h);
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  return c;
 }
 
 /**
- * The symbols card's hero, on the left: a rising sun with Om at its heart,
- * eight symbols round it (swastika, trishul, bow and arrow, Hanuman ji's gada,
- * lion, lotus, tilak, diya) and a Sanskrit line under. Smaller and higher
+ * The second Sangh card's hero, on the left: Prabhu Shri Ram, large, drawing
+ * his bow, a sun behind him and its rays spreading out. Smaller and higher
  * when the writer's photo stands at the bottom left.
  */
-function drawSymbols(ctx, { T, light, small }) {
-  const k = small ? 0.72 : 1;
-  const cx = 276;
-  const cy = small ? 356 : 486;
-  // The sun's rays, long and short by turns, fading outwards.
-  const R0 = 120 * k;
-  const R1 = 290 * k;
+function drawRam(ctx, { ram, light, small, footY }) {
+  if (!ram) return;
+  const H = small ? 470 : 700;
+  const w = (ram.width / ram.height) * H;
+  const bottom = small ? 600 : footY + 4;
+  const top = bottom - H;
+  const x = 292 - w / 2;
+  const sx = x + w * 0.52;
+  const sy = top + H * 0.36;
+  const R = H * 0.36;
+  // The rays, long and short by turns, fading out; kept off the words.
   ctx.save();
-  const rg = ctx.createRadialGradient(cx, cy, R0 * 0.8, cx, cy, R1);
-  rg.addColorStop(0, light ? 'rgba(226,87,15,0.5)' : 'rgba(255,153,51,0.5)');
+  ctx.beginPath(); ctx.rect(0, 0, 600, footY); ctx.clip();
+  const rg = ctx.createRadialGradient(sx, sy, R * 0.9, sx, sy, R * 1.9);
+  rg.addColorStop(0, light ? 'rgba(226,87,15,0.55)' : 'rgba(255,153,51,0.55)');
   rg.addColorStop(1, 'rgba(255,153,51,0)');
   ctx.fillStyle = rg;
-  const N = 24;
+  const N = 28;
   for (let i = 0; i < N; i++) {
     const a = (i * 2 * Math.PI) / N;
-    const w = (Math.PI / N) * 0.6;
-    const r = i % 2 ? R1 * 0.8 : R1;
+    const half = (Math.PI / N) * 0.55;
+    const r = i % 2 ? R * 1.6 : R * 1.95;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a - w) * R0, cy + Math.sin(a - w) * R0);
-    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-    ctx.lineTo(cx + Math.cos(a + w) * R0, cy + Math.sin(a + w) * R0);
+    ctx.moveTo(sx + Math.cos(a - half) * R, sy + Math.sin(a - half) * R);
+    ctx.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r);
+    ctx.lineTo(sx + Math.cos(a + half) * R, sy + Math.sin(a + half) * R);
     ctx.closePath(); ctx.fill();
   }
   ctx.restore();
-  // The sun, Om at its heart.
+  // The sun.
   ctx.save();
-  ctx.shadowColor = 'rgba(255,140,30,0.75)'; ctx.shadowBlur = 70 * k;
-  const sg = ctx.createRadialGradient(cx - 30 * k, cy - 30 * k, 10, cx, cy, 112 * k);
-  sg.addColorStop(0, '#ffe08a'); sg.addColorStop(0.55, '#ffad33'); sg.addColorStop(1, '#e2611c');
+  ctx.shadowColor = 'rgba(255,140,30,0.8)'; ctx.shadowBlur = 80;
+  const sg = ctx.createRadialGradient(sx - R * 0.3, sy - R * 0.3, 10, sx, sy, R);
+  sg.addColorStop(0, '#ffd56a'); sg.addColorStop(0.6, '#ffa22e'); sg.addColorStop(1, '#ef7418');
   ctx.fillStyle = sg;
-  ctx.beginPath(); ctx.arc(cx, cy, 112 * k, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(sx, sy, R, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // Shri Ram, dark against the sun, a saffron glow round him on the dark card.
+  ctx.save();
+  if (!light) { ctx.shadowColor = 'rgba(255,150,50,0.85)'; ctx.shadowBlur = 22; }
+  ctx.drawImage(tinted(ram, w, H, light ? '#3b1206' : '#140501'), x, top, w, H);
+  ctx.restore();
+}
+
+/**
+ * Hanuman ji with the bhagwa dhwaj, on both Sangh cards: bottom right,
+ * standing on the footer under the words, a sun behind him. `top` is where the
+ * words end; he is as tall as the room below them allows.
+ */
+function drawHanuman(ctx, { img, light, top, footY }) {
+  if (!img) return;
+  const H = Math.max(200, Math.min(360, footY - top - 16));
+  const w = (img.width / img.height) * H;
+  const x = SIZE - 40 - w;
+  const y = footY - H;
+  const cx = x + w * 0.52;
+  const cy = y + H * 0.46;
+  const R = H * 0.42;
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,140,30,0.7)'; ctx.shadowBlur = 50;
+  const g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, 6, cx, cy, R);
+  g.addColorStop(0, '#ffc74d'); g.addColorStop(1, '#f07a1a');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   ctx.save();
-  ctx.fillStyle = '#6a1c04';
-  ctx.font = `700 ${Math.round(150 * k)}px ${HIND}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('ॐ', cx, cy + 8 * k);
+  if (!light) { ctx.shadowColor = 'rgba(255,150,50,0.7)'; ctx.shadowBlur = 16; }
+  ctx.drawImage(tinted(img, w, H, light ? '#2a0c03' : '#140501'), x, y, w, H);
   ctx.restore();
-  // Eight symbols round it, each in a cream medallion ringed in saffron.
-  const RM = 206 * k;
-  const r = 50 * k;
-  const ink = '#b33a08';
-  const ground = light ? '#fffaf0' : '#fdf3e4';
-  ['swastika', 'trishul', 'bow', 'gada', 'lion', 'lotus', 'tilak', 'diya'].forEach((id, i) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 8;
-    const x = cx + Math.cos(a) * RM;
-    const y = cy + Math.sin(a) * RM;
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 18 * k; ctx.shadowOffsetY = 6 * k;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = ground; ctx.fill();
-    ctx.restore();
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.lineWidth = 4 * k; ctx.strokeStyle = T.bar; ctx.stroke();
-    const sz = r * 1.32;
-    if (id === 'swastika') drawSwastika(ctx, x, y, sz * 0.86, ink);
-    else if (id === 'trishul') drawTrishul(ctx, x, y, sz, ink);
-    else if (id === 'bow') drawIcon(ctx, BOW, x, y, sz * 1.15, ink);
-    else if (id === 'gada') drawGada(ctx, x, y, sz, ink, ground);
-    else if (id === 'lion') drawIcon(ctx, LION, x, y, sz, ink);
-    else if (id === 'lotus') drawIcon(ctx, LOTUS, x, y, sz, ink);
-    else if (id === 'tilak') drawTilak(ctx, x, y, sz, ink);
-    else drawDiya(ctx, x, y, sz, ink);
-  });
-  // The Sanskrit line under it (no room for it beside the writer's photo).
-  if (!small) {
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = `700 50px ${KHAND}`;
-    ctx.fillStyle = T.strong;
-    ctx.shadowColor = light ? 'rgba(0,0,0,0)' : 'rgba(255,140,30,0.45)'; ctx.shadowBlur = 20;
-    ctx.fillText('धर्मो रक्षति रक्षितः', cx, cy + RM + r + 76);
-    ctx.restore();
-  }
 }
 
 /**
@@ -629,8 +563,8 @@ export async function drawPostImage(canvas, {
   // leaders in front (one set photo, or two cut-outs); 0-4 round photos.
   template = 'classic', front = null, team: teamOverride = null,
 }) {
-  // The Sangh's card: 'classic' (Akhand Bharat and the dhwaj) or 'symbols'.
-  const symbols = PARTIES[party]?.mirror && template === 'symbols';
+  // The Sangh's card: 'classic' (Akhand Bharat and the dhwaj) or 'ram' (Shri Ram before the sun).
+  const ramHero = PARTIES[party]?.mirror && template === 'ram';
   const headline = noDashes(rawHeadline);
   const P = PARTIES[party] || PARTIES.bjp;
   const tpl = P.mirror ? 'sangh' : (['classic', 'mirror', 'poster'].includes(template) ? template : 'classic');
@@ -647,6 +581,7 @@ export async function drawPostImage(canvas, {
   canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
   await loadFonts();
+  const [ram, hanuman] = P.mirror ? await Promise.all([loadImage(ramHero ? P.ram : ''), loadImage(P.hanuman)]) : [null, null];
   const [logo, leaderSet, symbol, map, mapLine, flag, me, front2, ...teamPhotos] = await Promise.all([
     loadImage(P.logo), loadImage(frontSrc ? frontSrc[0] : P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
     loadImage(photo), loadImage(frontSrc && frontSrc.length > 1 ? frontSrc[1] : ''), ...teamSrc.map(loadImage),
@@ -674,7 +609,7 @@ export async function drawPostImage(canvas, {
   const footH = P.mirror ? 196 : FOOT_H;
   const footY = SIZE - footH;
   // The poster's words keep to the top; the leaders take the rest.
-  const copyBottom = P.mirror ? footY - 24 : poster ? FOOT_Y - 470 : meBox ? meBox.y - 18 : COPY_BOTTOM;
+  const copyBottom = P.mirror ? footY - 24 - (hanuman ? 210 : 0) : poster ? FOOT_Y - 470 : meBox ? meBox.y - 18 : COPY_BOTTOM;
   const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
   const colW = P.mirror ? 470 : poster ? SIZE - 2 * LEFT : light ? 500 : 560;
   // The column's left edge: on the left, or on the right when mirrored.
@@ -712,8 +647,8 @@ export async function drawPostImage(canvas, {
   }
 
   // ── The main leader ─────────────────────────────────────────────────────
-  if (P.mirror && symbols) {
-    drawSymbols(ctx, { T, light, small: Boolean(meBox) });
+  if (P.mirror && ramHero) {
+    drawRam(ctx, { ram, light, small: Boolean(meBox), footY });
   } else if (P.mirror) {
     drawRising(ctx, { map, mapLine, flag, T });
   } else if (poster) {
@@ -1022,6 +957,8 @@ export async function drawPostImage(canvas, {
   });
 
   ctx.restore();
+
+  if (P.mirror) drawHanuman(ctx, { img: hanuman, light, top: B.contentBottom, footY });
 
   // A round photo in a ring of the accent colour; the photo sits 4px inside.
   const ring = (img, cx, cy, R) => {

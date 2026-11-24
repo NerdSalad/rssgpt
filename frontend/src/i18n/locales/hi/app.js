@@ -8,7 +8,7 @@ export default {
   credit: 'RSS-GPT © 2026',
 
   image: {
-    sanghTemplates: { classic: 'अखंड भारत व ध्वज', symbols: 'प्रतीक' },
+    sanghTemplates: { classic: 'अखंड भारत व ध्वज', ram: 'श्री राम' },
     who: { title: 'कार्ड पर आपका नाम', name: 'नाम', role: 'पद', namePh: 'अपना नाम लिखें', rolePh: 'जैसे: स्वयंसेवक, मंडल अध्यक्ष', reset: 'खाते वाला नाम' },
     photoAdd: 'अपनी फ़ोटो लगाएँ',
     photoChange: 'फ़ोटो बदलें',

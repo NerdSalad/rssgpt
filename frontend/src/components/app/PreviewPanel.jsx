@@ -108,9 +108,9 @@ export default function PreviewPanel({
     setBjpState(v)
   }
   const sanghPost = Boolean(post?.sangh)
-  // The Sangh card's layout: Akhand Bharat and the dhwaj, or the symbols.
+  // The Sangh card's layout: Akhand Bharat and the dhwaj, or Shri Ram before the sun.
   const [sanghTpl, setSanghTplState] = useState(() => {
-    try { return localStorage.getItem('rssgpt.sanghCard') === 'symbols' ? 'symbols' : 'classic' } catch { return 'classic' }
+    try { return ['ram', 'symbols'].includes(localStorage.getItem('rssgpt.sanghCard')) ? 'ram' : 'classic' } catch { return 'classic' }
   })
   const setSanghTpl = (v) => {
     try { localStorage.setItem('rssgpt.sanghCard', v) } catch { /* this visit only */ }

@@ -8,7 +8,7 @@ export default {
   credit: 'RSS-GPT © 2026',
 
   image: {
-    sanghTemplates: { classic: 'Akhand Bharat & flag', symbols: 'Symbols' },
+    sanghTemplates: { classic: 'Akhand Bharat & flag', ram: 'Shri Ram' },
     who: { title: 'Your name on the card', name: 'Name', role: 'Role', namePh: 'Type your name', rolePh: 'e.g. Swayamsevak, Mandal president', reset: 'Account name' },
     photoAdd: 'Add your photo',
     photoChange: 'Change photo',

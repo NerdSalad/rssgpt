@@ -83,7 +83,7 @@ function SanghTemplates({ sangh }) {
     <fieldset className="m-0 flex flex-col gap-2 rounded-[14px] border-0 bg-paper-2 p-3">
       <legend className="float-left mb-2 p-0 text-[14px] font-bold text-ink">{t('app.image.bjp.template')}</legend>
       <div role="radiogroup" aria-label={t('app.image.bjp.template')} className="grid grid-cols-2 gap-2">
-        {['classic', 'symbols'].map((id) => (
+        {['classic', 'ram'].map((id) => (
           <button
             key={id}
             type="button"
@@ -96,7 +96,7 @@ function SanghTemplates({ sangh }) {
             )}
           >
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-ink text-[20px] leading-none text-saffron">
-              {id === 'symbols' ? 'ॐ' : (
+              {id === 'ram' ? <img src="/brand/ram-archer.webp" alt="" className="h-8 w-auto invert" /> : (
                 <svg width="22" height="22" viewBox="0 0 32 32">
                   <path d="M8 3v27" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
                   <path d="M9 4c5 1 9 3.5 15 4.5L17 12l7 3.5C18 17 13 15 9 15.5z" fill="#F07A1A" />
