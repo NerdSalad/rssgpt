@@ -75,6 +75,7 @@ export default {
     tooLong: 'This narrative is {{n}} characters; {{platform}} takes {{limit}}. Write it again for {{platform}}, or copy it.',
     pasteIn: 'Narrative copied. {{platform}} has opened: paste it there (Ctrl+V, or long-press and Paste).',
     copied: 'Copied',
+    copiedToast: 'Copied to clipboard',
     regen: 'Regenerate narrative',
     refineLabel: 'Refine the narrative',
     refinePh: 'Refine: make it shorter, add a question…',
