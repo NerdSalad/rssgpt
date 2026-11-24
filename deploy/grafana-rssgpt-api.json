@@ -1,0 +1,317 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_CLOUDWATCH",
+      "label": "CloudWatch",
+      "type": "datasource",
+      "pluginId": "cloudwatch",
+      "pluginName": "Amazon CloudWatch"
+    }
+  ],
+  "id": null,
+  "uid": "rssgpt-lambda",
+  "title": "RSS-GPT API",
+  "tags": [
+    "rssgpt",
+    "lambda"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "templating": {
+    "list": [
+      {
+        "name": "lambda_function",
+        "label": "Lambda function",
+        "type": "textbox",
+        "query": "rssgpt-api",
+        "current": {
+          "text": "rssgpt-api",
+          "value": "rssgpt-api"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "API requests",
+      "description": "Requests received by the Lambda Function URL.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${DS_CLOUDWATCH}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${DS_CLOUDWATCH}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "default",
+          "namespace": "AWS/Lambda",
+          "metricName": "UrlRequestCount",
+          "dimensions": {
+            "FunctionName": [
+              "$lambda_function"
+            ]
+          },
+          "matchExact": true,
+          "statistic": "Sum",
+          "period": "",
+          "label": "Requests"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "HTTP errors",
+      "description": "4xx and 5xx responses returned by the Function URL.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${DS_CLOUDWATCH}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${DS_CLOUDWATCH}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "default",
+          "namespace": "AWS/Lambda",
+          "metricName": "Url4xxCount",
+          "dimensions": {
+            "FunctionName": [
+              "$lambda_function"
+            ]
+          },
+          "matchExact": true,
+          "statistic": "Sum",
+          "period": "",
+          "label": "HTTP 4xx"
+        },
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${DS_CLOUDWATCH}"
+          },
+          "refId": "B",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "default",
+          "namespace": "AWS/Lambda",
+          "metricName": "Url5xxCount",
+          "dimensions": {
+            "FunctionName": [
+              "$lambda_function"
+            ]
+          },
+          "matchExact": true,
+          "statistic": "Sum",
+          "period": "",
+          "label": "HTTP 5xx"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Request latency",
+      "description": "Function URL latency and Lambda execution duration in milliseconds.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${DS_CLOUDWATCH}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${DS_CLOUDWATCH}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "default",
+          "namespace": "AWS/Lambda",
+          "metricName": "UrlRequestLatency",
+          "dimensions": {
+            "FunctionName": [
+              "$lambda_function"
+            ]
+          },
+          "matchExact": true,
+          "statistic": "Average",
+          "period": "",
+          "label": "API latency (average)"
+        },
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${DS_CLOUDWATCH}"
+          },
+          "refId": "B",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "default",
+          "namespace": "AWS/Lambda",
+          "metricName": "UrlRequestLatency",
+          "dimensions": {
+            "FunctionName": [
+              "$lambda_function"
+            ]
+          },
+          "matchExact": true,
+          "statistic": "Maximum",
+          "period": "",
+          "label": "API latency (max)"
+        },
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${DS_CLOUDWATCH}"
+          },
+          "refId": "C",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "default",
+          "namespace": "AWS/Lambda",
+          "metricName": "Duration",
+          "dimensions": {
+            "FunctionName": [
+              "$lambda_function"
+            ]
+          },
+          "matchExact": true,
+          "statistic": "p95",
+          "period": "",
+          "label": "Lambda duration (p95)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Lambda errors and throttles",
+      "description": "Lambda invocation errors and throttled invocations.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${DS_CLOUDWATCH}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${DS_CLOUDWATCH}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "default",
+          "namespace": "AWS/Lambda",
+          "metricName": "Errors",
+          "dimensions": {
+            "FunctionName": [
+              "$lambda_function"
+            ]
+          },
+          "matchExact": true,
+          "statistic": "Sum",
+          "period": "",
+          "label": "Invocation errors"
+        },
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${DS_CLOUDWATCH}"
+          },
+          "refId": "B",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "default",
+          "namespace": "AWS/Lambda",
+          "metricName": "Throttles",
+          "dimensions": {
+            "FunctionName": [
+              "$lambda_function"
+            ]
+          },
+          "matchExact": true,
+          "statistic": "Sum",
+          "period": "",
+          "label": "Throttles"
+        }
+      ]
+    }
+  ]
+}

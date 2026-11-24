@@ -6,10 +6,12 @@ import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import { LoaderProvider } from './components/sb/TransitionLoader.jsx'
+import PostHogPageviews from './observability/PostHogPageviews.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
+      <PostHogPageviews />
       <LoaderProvider>
         <AuthProvider>
           <App />

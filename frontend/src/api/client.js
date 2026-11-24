@@ -3,6 +3,8 @@
 // VITE_API_MOCK=true routes every call in src/api/* to the in-browser mock in
 // src/api/mock.js instead, for working on the UI without the backend.
 
+import { captureApiSuccess } from '../observability/posthog.js'
+
 export const USE_MOCK = import.meta.env.VITE_API_MOCK === 'true'
 const BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 const TOKEN_KEY = 'rssgpt.token'
@@ -133,5 +135,6 @@ export async function request(path, { method = 'GET', body, query, signal, auth 
 
   const data = res.status === 204 ? null : await res.json().catch(() => null)
   if (!res.ok) throw toApiError(res, data)
+  captureApiSuccess(method, path)
   return data
 }
