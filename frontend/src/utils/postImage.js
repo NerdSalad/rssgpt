@@ -419,8 +419,11 @@ function drawRam(ctx, { ram, light, small, footY }) {
   const w = (ram.width / ram.height) * H;
   const bottom = small ? 600 : footY + 4;
   const top = bottom - H;
-  const x = 292 - w / 2;
-  const sx = x + w * 0.52;
+  // His weight (46% across: the bow reaches out right) and the sun on the
+  // middle of the room left of the words.
+  const mid = 298;
+  const x = Math.min(560 - w, mid - w * 0.456);
+  const sx = mid;
   const sy = top + H * 0.36;
   const R = H * 0.36;
   // The rays, long and short by turns, fading out; kept off the words.
@@ -458,29 +461,17 @@ function drawRam(ctx, { ram, light, small, footY }) {
 }
 
 /**
- * Hanuman ji with the bhagwa dhwaj, on both Sangh cards: bottom right,
- * standing on the footer under the words, a sun behind him. `top` is where the
- * words end; he is as tall as the room below them allows.
+ * Hanuman ji with the bhagwa dhwaj, on both Sangh cards: a large saffron
+ * shadow at the bottom right, standing on the footer, behind the words (as
+ * Prabhu Shri Ram is on the feed's cards). No sun: that is Shri Ram's.
  */
-function drawHanuman(ctx, { img, light, top, footY }) {
+function drawHanuman(ctx, { img, light, footY }) {
   if (!img) return;
-  const H = Math.max(200, Math.min(360, footY - top - 16));
+  const H = 600;
   const w = (img.width / img.height) * H;
-  const x = SIZE - 40 - w;
-  const y = footY - H;
-  const cx = x + w * 0.52;
-  const cy = y + H * 0.46;
-  const R = H * 0.42;
   ctx.save();
-  ctx.shadowColor = 'rgba(255,140,30,0.7)'; ctx.shadowBlur = 50;
-  const g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, 6, cx, cy, R);
-  g.addColorStop(0, '#ffc74d'); g.addColorStop(1, '#f07a1a');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-  ctx.save();
-  if (!light) { ctx.shadowColor = 'rgba(255,150,50,0.7)'; ctx.shadowBlur = 16; }
-  ctx.drawImage(tinted(img, w, H, light ? '#2a0c03' : '#140501'), x, y, w, H);
+  ctx.globalAlpha = light ? 0.16 : 0.2;
+  ctx.drawImage(tinted(img, w, H, light ? '#c2501a' : '#ff9933'), SIZE - 24 - w, footY - H, w, H);
   ctx.restore();
 }
 
@@ -609,7 +600,7 @@ export async function drawPostImage(canvas, {
   const footH = P.mirror ? 196 : FOOT_H;
   const footY = SIZE - footH;
   // The poster's words keep to the top; the leaders take the rest.
-  const copyBottom = P.mirror ? footY - 24 - (hanuman ? 210 : 0) : poster ? FOOT_Y - 470 : meBox ? meBox.y - 18 : COPY_BOTTOM;
+  const copyBottom = P.mirror ? footY - 24 : poster ? FOOT_Y - 470 : meBox ? meBox.y - 18 : COPY_BOTTOM;
   const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
   const colW = P.mirror ? 470 : poster ? SIZE - 2 * LEFT : light ? 500 : 560;
   // The column's left edge: on the left, or on the right when mirrored.
@@ -733,6 +724,8 @@ export async function drawPostImage(canvas, {
     ctx.fillStyle = fade;
     ctx.fillRect(0, FOOT_Y - 150, SIZE, 150);
   }
+
+  if (P.mirror) drawHanuman(ctx, { img: hanuman, light, footY });
 
   // ── Party stripe ────────────────────────────────────────────────────────
   P.stripe.forEach((c, i, all) => { ctx.fillStyle = c; ctx.fillRect((i * SIZE) / all.length, 0, SIZE / all.length + 1, 12); });
@@ -957,8 +950,6 @@ export async function drawPostImage(canvas, {
   });
 
   ctx.restore();
-
-  if (P.mirror) drawHanuman(ctx, { img: hanuman, light, top: B.contentBottom, footY });
 
   // A round photo in a ring of the accent colour; the photo sits 4px inside.
   const ring = (img, cx, cy, R) => {
