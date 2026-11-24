@@ -52,7 +52,11 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState('')
   const [page, setPage] = useState(1)
-  const ordered = useMemo(() => shuffled(stories), [stories])
+  // The stories the team put on top (newest first), then the rest shuffled.
+  const ordered = useMemo(() => [
+    ...stories.filter((s) => s.featured).sort((a, b) => (b.date || 0) - (a.date || 0)),
+    ...shuffled(stories.filter((s) => !s.featured)),
+  ], [stories])
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     const tp = [...TOPICS, OTHER].find((x) => x.id === topic)

@@ -56,5 +56,7 @@ class NewsResponse(BaseModel):
     # Who held the press conference or gave the speech (the main one, when
     # several spoke), from RSS-GPT's topic card: {"hi": ..., "en": ...}.
     speaker: Optional[dict] = None
+    # A Sangh story the team put at the top of the feed (above the shuffled rest).
+    featured: bool = False
     created_at: datetime
     updated_at: datetime

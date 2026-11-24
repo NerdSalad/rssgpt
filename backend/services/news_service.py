@@ -166,6 +166,7 @@ class NewsService:
             legacy_source=doc.get("legacy_source") if show_sources() else None,
             original_sort_timestamp=doc.get("original_sort_timestamp"),
             speaker=_speaker(doc),
+            featured=bool(doc.get("featured")),
             created_at=doc["created_at"],
             updated_at=doc["updated_at"],
         )
