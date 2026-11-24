@@ -447,7 +447,6 @@ export default function Write() {
       tagsError={tagsError}
       role={myRole}
       onToggleVersion={toggleVersion}
-      guest={Boolean(user?.isGuest)}
       actionsEl={isDesktop && post ? actionsEl : null}
     />
   )

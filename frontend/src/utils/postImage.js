@@ -267,6 +267,48 @@ function loadImage(src) {
   });
 }
 
+/**
+ * Where the writer's photo goes, until they add one (the preview only; the
+ * shared file has none): a shadowy head and shoulders, dashed round, with
+ * "+ अपनी फ़ोटो जोड़ें" across the chest. 400 x 500.
+ */
+function photoPlaceholder(light) {
+  const c = document.createElement('canvas');
+  c.width = 400;
+  c.height = 500;
+  const g = c.getContext('2d');
+  const fill = light ? 'rgba(90,42,20,0.22)' : 'rgba(255,255,255,0.16)';
+  const line = light ? 'rgba(90,42,20,0.55)' : 'rgba(255,255,255,0.5)';
+  const figure = () => {
+    g.beginPath();
+    g.arc(200, 128, 84, 0, Math.PI * 2);
+    g.moveTo(24, 500);
+    g.bezierCurveTo(24, 318, 92, 252, 200, 252);
+    g.bezierCurveTo(308, 252, 376, 318, 376, 500);
+    g.closePath();
+  };
+  figure();
+  g.fillStyle = fill;
+  g.fill();
+  g.setLineDash([14, 10]);
+  g.lineWidth = 4;
+  g.strokeStyle = line;
+  figure();
+  g.stroke();
+  g.setLineDash([]);
+  // The words, on a pill across the chest.
+  g.font = `700 34px ${HIND}`;
+  const label = '+ अपनी फ़ोटो जोड़ें';
+  const tw = g.measureText(label).width;
+  roundRect(g, 200 - tw / 2 - 22, 352, tw + 44, 62, 31);
+  g.fillStyle = light ? '#7a2008' : '#ff9933';
+  g.fill();
+  g.fillStyle = light ? '#ffffff' : '#1d0b02';
+  g.textAlign = 'center';
+  g.fillText(label, 200, 395);
+  return c;
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   const rr = Math.min(r, h / 2, w / 2);
   ctx.beginPath();
@@ -553,6 +595,8 @@ export async function drawPostImage(canvas, {
   // 'poster' (the headline across the top, the leaders below it); the two
   // leaders in front (one set photo, or two cut-outs); 0-4 round photos.
   template = 'classic', front = null, team: teamOverride = null,
+  // No photo yet: show where it goes (the on-screen preview, never the file).
+  placeholder = false,
 }) {
   // The Sangh's card: 'classic' (Akhand Bharat and the dhwaj) or 'ram' (Shri Ram before the sun).
   const ramHero = PARTIES[party]?.mirror && template === 'ram';
@@ -573,10 +617,11 @@ export async function drawPostImage(canvas, {
   const ctx = canvas.getContext('2d');
   await loadFonts();
   const [ram, hanuman] = P.mirror ? await Promise.all([loadImage(ramHero ? P.ram : ''), loadImage(P.hanuman)]) : [null, null];
-  const [logo, leaderSet, symbol, map, mapLine, flag, me, front2, ...teamPhotos] = await Promise.all([
+  const [logo, leaderSet, symbol, map, mapLine, flag, meImg, front2, ...teamPhotos] = await Promise.all([
     loadImage(P.logo), loadImage(frontSrc ? frontSrc[0] : P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
     loadImage(photo), loadImage(frontSrc && frontSrc.length > 1 ? frontSrc[1] : ''), ...teamSrc.map(loadImage),
   ]);
+  const me = meImg || (placeholder ? photoPlaceholder(look === 'light') : null);
   // Two cut-outs are set together here; one source is already a set photo.
   const leader = leaderSet && front2 ? composeDuo(leaderSet, front2) : leaderSet;
   // The writer's own photo (background removed on the device), bottom right

@@ -29,7 +29,7 @@ export default function usePostImage({ active, post, look, author, role, photo =
     // The Sangh's card carries the headline (the couplet) alone, and the
     // writer's photo when there is one.
     const bodyFor = Promise.resolve(sangh ? '' : rest.join('\n'))
-    bodyFor.then((body) => live && canvasRef.current && drawPostImage(canvasRef.current, {
+    const opts = (body) => ({
       headline: headline || paras[0] || '',
       body,
       hashtags: tags ? tags.split(' ') : [],
@@ -40,8 +40,17 @@ export default function usePostImage({ active, post, look, author, role, photo =
       role: role || '',
       photo,
       ...(sangh ? { template: sanghTemplate } : !bjp ? {} : { template: bjp.template, ...cardLeaders(bjp.front, bjp.team) }),
-    }))
-      .then(() => new Promise((resolve) => (live && canvasRef.current ? canvasRef.current.toBlob(resolve, 'image/png') : resolve(null))))
+    })
+    // On screen, with no photo yet, the card shows where it goes ("add your
+    // photo"); the file to share is drawn apart, without that.
+    bodyFor.then((body) => live && canvasRef.current && drawPostImage(canvasRef.current, { ...opts(body), placeholder: !photo })
+      .then(async () => {
+        if (photo) return canvasRef.current
+        const off = document.createElement('canvas')
+        await drawPostImage(off, opts(body))
+        return off
+      }))
+      .then((c) => new Promise((resolve) => (live && c ? c.toBlob(resolve, 'image/png') : resolve(null))))
       .then((blob) => {
         if (live && blob) setFile(new File([blob], `rssgpt-post-${id || 'new'}-${look}.png`, { type: 'image/png' }))
       })

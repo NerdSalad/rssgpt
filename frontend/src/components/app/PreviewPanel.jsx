@@ -12,10 +12,6 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 import { savedCardWho, savedPhoto, saveCardWho, savePhoto } from '../../utils/photoStore'
 import { savedCardChoice, saveCardChoice } from '../../data/bjpLeaders'
 
-// The photo a guest's Sangh card shows until it adds its own: Kalpik Singh
-// ji as a sadhu (the team's image, background removed).
-const GUEST_PHOTO = '/post-card/leaders/guest-sangh.webp'
-
 function Skeleton({ label }) {
   return (
     <div
@@ -48,7 +44,7 @@ const iconBtn =
  */
 export default function PreviewPanel({
   post, platform, generating, refining, error, notice, animateKey, name,
-  canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion, guest = false,
+  canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion,
   onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '', onImageMode, actionsEl = null,
 }) {
   const { t } = useTranslation()
@@ -118,8 +114,8 @@ export default function PreviewPanel({
   }
   const image = usePostImage({
     active: imageMode, post: shown, look, author: cardName.trim(), role: cardRole.trim(),
-    // Kalpik ji's photo stands in for a guest on the Sangh's card only.
-    photo: photo || (guest && sanghPost ? GUEST_PHOTO : ''),
+    // No photo by default: the card shows where one goes until it is added.
+    photo,
     bjp: sanghPost ? null : bjpChoice,
     sanghTemplate: sanghTpl,
   })
