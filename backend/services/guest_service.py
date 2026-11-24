@@ -18,7 +18,6 @@ A guest needs no sign-up, so without limits it would be a free way to spend
 model calls and produce posts for use:
   - the same browser (a device id it keeps) gets the same account back;
   - one network address can make GUEST_ACCOUNTS_PER_IP_PER_DAY in a day;
-  - a guest writes GUEST_POSTS_PER_DAY posts a day (posts_service);
   - otherwise a guest has every post feature a signed-up account has (copy,
     share, publish, translate, refine, the image card); only the profile and
     settings stay ready-made (auth_service refuses a guest's profile edit).
@@ -38,7 +37,6 @@ from backend.core.auth_constants import AUTH_PROVIDER_GUEST
 from backend.core.config import settings
 
 GUEST_ACCOUNTS_PER_IP_PER_DAY = 5
-GUEST_POSTS_PER_DAY = 5
 GUEST_PARTY = "Bharatiya Janata Party"
 GUEST_ROLE = "rashtriya_pravakta"
 

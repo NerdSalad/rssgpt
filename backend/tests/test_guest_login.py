@@ -52,28 +52,6 @@ def test_one_address_makes_five_guest_accounts_a_day():
     assert e.value.detail["code"] == "guest_limit"
 
 
-def test_a_guest_writes_five_posts_a_day(monkeypatch):
-    from backend.services.posts_service import PostsService
-
-    monkeypatch.setattr(gs, "is_guest_account", lambda uid: True)
-    svc = PostsService.__new__(PostsService)
-    svc.repo = type("R", (), {"count_today": lambda self, uid: 4})()
-    svc._check_guest_limit("u1")  # the fifth is allowed
-    svc.repo = type("R", (), {"count_today": lambda self, uid: 5})()
-    with pytest.raises(HTTPException) as e:
-        svc._check_guest_limit("u1")
-    assert e.value.status_code == 429
-
-
-def test_a_signed_up_account_has_no_guest_cap(monkeypatch):
-    from backend.services.posts_service import PostsService
-
-    monkeypatch.setattr(gs, "is_guest_account", lambda uid: False)
-    svc = PostsService.__new__(PostsService)
-    svc.repo = type("R", (), {"count_today": lambda self, uid: 50})()
-    svc._check_guest_limit("u1")
-
-
 @pytest.mark.parametrize("guest", [True, False])
 def test_translate_is_open_to_a_guest(monkeypatch, guest):
     from backend.api.v1 import posts as posts_api

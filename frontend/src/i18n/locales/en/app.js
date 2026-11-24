@@ -380,11 +380,9 @@ export default {
     initial: 'N',
     strip: 'You are a BJP guest',
     stripSangh: 'You are a swayamsevak guest',
-    stripNote: 'Write, copy and share 5 narratives a day; sign up free for your own profile.',
+    stripNote: 'Write, copy and share narratives; sign up free for your own profile.',
     signUp: 'Sign up free',
-    limit: 'A guest can write 5 narratives a day. Sign up free to write more.',
     locked: 'This is for signed-up accounts. Sign up free.',
-    quota: '{{n}} of {{limit}} narratives left to write today',
   },
   audience: {
     title: 'How will you write?',

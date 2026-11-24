@@ -28,7 +28,6 @@ def _setup(monkeypatch):
     svc.repo.collection = fake.posts
     svc.news_repo = type("N", (), {"get_by_id": lambda self, i: None})()
     monkeypatch.setattr(svc, "_is_test_account", lambda uid: True)
-    monkeypatch.setattr(svc, "_check_guest_limit", lambda uid: None)
     monkeypatch.setattr(svc, "_fit_platform", lambda text, platform: text)
     monkeypatch.setattr(ps.settings, "deepseek_api_key", "test-key")
     return ps, svc, fake, str(uid), str(sid)
