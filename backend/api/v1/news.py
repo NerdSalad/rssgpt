@@ -55,6 +55,40 @@ def list_news(
     )
 
 
+@router.get("/sangh/brief")
+def list_sangh_brief(limit: int = Query(default=6000, ge=1, le=10000)) -> list[dict]:
+    """
+    The swayamsevak feed's list: every Sangh story, newest first, with only what
+    the feed shows and filters on (the headline, the start of the summary, the
+    tags). Small enough that the whole store fits Lambda's 6 MB response limit;
+    a story opens in full through /{news_id}.
+    """
+    from backend.db.mongo import db
+    from backend.pipeline.text_clean import no_dashes
+
+    docs = (
+        db["sangh_news"]
+        .find(
+            {"hidden_from_ui": {"$ne": True}},
+            {"headline": 1, "summary": 1, "description": 1, "tags": 1, "source_name": 1, "published_at": 1, "featured": 1},
+        )
+        .sort("published_at", -1)
+        .limit(limit)
+    )
+    return [
+        {
+            "id": str(d["_id"]),
+            "headline": no_dashes(d["headline"]),
+            "summary": no_dashes(d.get("summary") or d.get("description") or "")[:100],
+            "tags": d.get("tags", [])[:5],
+            "source_name": d.get("source_name"),
+            "published_at": d.get("published_at"),
+            "featured": bool(d.get("featured")),
+        }
+        for d in docs
+    ]
+
+
 @router.get("/sangh", response_model=list[NewsResponse])
 def list_sangh_news(limit: int = Query(default=500, ge=1, le=1000)) -> list[NewsResponse]:
     """

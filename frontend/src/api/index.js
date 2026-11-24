@@ -330,7 +330,8 @@ const real = {
   },
   async getSanghStories({ lang = 'hi' } = {}) {
     // All of RSS-GPT's own Sangh store, archive included (GET /news/sangh).
-    const rows = await request('/news/sangh', { query: { limit: 1000 } })
+    // The whole store, brief (the feed shows headlines; a story opens in full).
+    const rows = await request('/news/sangh/brief', { query: { limit: 6000 } })
     return rows.map((n) => ({ ...toStory(n, lang), category: 'sangh', source: n.source_name || toStory(n, lang).source, featured: Boolean(n.featured) }))
   },
   async generatePost({ storyId, platform, tone, voice, language, profileOverrides }) {
