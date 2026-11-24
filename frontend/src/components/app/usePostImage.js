@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { drawPostImage } from '../../utils/postImage'
+import { cardLeaders } from '../../data/bjpLeaders'
 
 /**
  * The post drawn on the image card (utils/postImage.js), kept ready as a PNG
@@ -7,7 +8,7 @@ import { drawPostImage } from '../../utils/postImage'
  * with nothing awaited first. Draws only while `active`, and again whenever
  * the words, the look or the writer change.
  */
-export default function usePostImage({ active, post, look, author, role, photo = '' }) {
+export default function usePostImage({ active, post, look, author, role, photo = '', bjp = null }) {
   const canvasRef = useRef(null)
   const [file, setFile] = useState(null)
   const headline = post?.headline || ''
@@ -16,6 +17,8 @@ export default function usePostImage({ active, post, look, author, role, photo =
   const card = post?.imageCard
   const id = post?.id
   const sangh = Boolean(post?.sangh)
+  // The BJP card's template and leaders (data/bjpLeaders.js), as one key for the effect.
+  const bjpKey = bjp ? JSON.stringify(bjp) : ''
 
   useEffect(() => {
     if (!active || !text || !canvasRef.current) return undefined
@@ -35,7 +38,8 @@ export default function usePostImage({ active, post, look, author, role, photo =
       card: card || {},
       author: author || '',
       role: role || '',
-      photo: sangh ? photo : '',
+      photo,
+      ...(sangh || !bjp ? {} : { template: bjp.template, ...cardLeaders(bjp.front, bjp.team) }),
     }))
       .then(() => new Promise((resolve) => (live && canvasRef.current ? canvasRef.current.toBlob(resolve, 'image/png') : resolve(null))))
       .then((blob) => {
@@ -44,7 +48,8 @@ export default function usePostImage({ active, post, look, author, role, photo =
     return () => {
       live = false
     }
-  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- bjp is read through bjpKey
+  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey])
 
   return { canvasRef, file }
 }

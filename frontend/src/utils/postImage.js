@@ -421,6 +421,35 @@ function drawSwastika(ctx, cx, cy, size, color) {
 }
 
 /**
+ * Two leaders set together, as the Modi ji and Amit Shah ji photo is: the
+ * first in front, a size larger, the second behind him to the right with his
+ * head a little higher. Each cut-out is a waist-up photo, background removed.
+ */
+function composeDuo(front, back) {
+  const W = 600;
+  const a = { w: W, h: (front.height / front.width) * W };
+  const b = { w: W * 0.74, h: (back.height / back.width) * W * 0.74 };
+  a.x = 0;
+  b.x = W * 0.44;
+  // The one behind stands with his head above the front leader's.
+  b.y = 0;
+  a.y = a.h * 0.12;
+  const c = document.createElement('canvas');
+  c.width = Math.round(b.x + b.w);
+  c.height = Math.round(a.y + a.h);
+  const g = c.getContext('2d');
+  // A head-and-shoulders photo behind ends above the front leader's foot:
+  // its cut edge fades out instead of hanging in the air.
+  if (b.y + b.h < c.height - 8) g.drawImage(fadedFoot(back, b.w, b.h, b.h * 0.3), b.x, b.y, b.w, b.h);
+  else g.drawImage(back, b.x, b.y, b.w, b.h);
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 24; g.shadowOffsetX = 10;
+  g.drawImage(front, a.x, a.y, a.w, a.h);
+  g.restore();
+  return c;
+}
+
+/**
  * Draws the card on `canvas` (made 1080x1080). Resolves when it is done.
  * `card` is the post's {kicker, sub, chips, highlight}, any of them optional.
  */
@@ -435,38 +464,60 @@ export function noDashes(text) {
     .replace(/,(\s*)([.!?।])/g, '$2');
 }
 
-export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBody, hashtags = [], party = 'bjp', look = 'dark', card = {}, author = '', role = '', photo = '' }) {
+export async function drawPostImage(canvas, {
+  headline: rawHeadline, body: rawBody, hashtags = [], party = 'bjp', look = 'dark', card = {}, author = '', role = '', photo = '',
+  // The BJP's card only: 'classic' (the leaders right), 'mirror' (left) or
+  // 'poster' (the headline across the top, the leaders below it); the two
+  // leaders in front (one set photo, or two cut-outs); 0-4 round photos.
+  template = 'classic', front = null, team: teamOverride = null,
+}) {
   const headline = noDashes(rawHeadline);
-  const body = noDashes(rawBody);
   const P = PARTIES[party] || PARTIES.bjp;
+  const tpl = P.mirror ? 'sangh' : (['classic', 'mirror', 'poster'].includes(template) ? template : 'classic');
+  const flip = tpl === 'mirror';
+  const poster = tpl === 'poster';
+  // The poster carries the headline alone.
+  const body = poster ? '' : noDashes(rawBody);
+  const frontSrc = !P.mirror && Array.isArray(front) && front.length ? front.slice(0, 2) : null;
+  const teamSrc = !P.mirror && Array.isArray(teamOverride) ? teamOverride.slice(0, 4) : P.team;
   const T = (LOOKS[look] || LOOKS.dark)[party] || LOOKS.dark.bjp;
   const light = look === 'light';
   canvas.width = SIZE;
   canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
   await loadFonts();
-  const [logo, leader, symbol, map, mapLine, flag, me, ...teamPhotos] = await Promise.all([
-    loadImage(P.logo), loadImage(P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
-    loadImage(P.mirror ? photo : ''), ...P.team.map(loadImage),
+  const [logo, leaderSet, symbol, map, mapLine, flag, me, front2, ...teamPhotos] = await Promise.all([
+    loadImage(P.logo), loadImage(frontSrc ? frontSrc[0] : P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
+    loadImage(photo), loadImage(frontSrc && frontSrc.length > 1 ? frontSrc[1] : ''), ...teamSrc.map(loadImage),
   ]);
+  // Two cut-outs are set together here; one source is already a set photo.
+  const leader = leaderSet && front2 ? composeDuo(leaderSet, front2) : leaderSet;
   // The writer's own photo (background removed on the device), bottom right
   // on the Sangh's card, standing on the footer; the words keep above it.
   let meBox = null;
-  if (me) {
+  if (me && P.mirror) {
     // Bottom left, its foot on the card's bottom edge, as tall as half the card.
     const s = Math.min((SIZE / 2) / me.height, 440 / me.width);
     meBox = { w: me.width * s, h: me.height * s };
     meBox.x = 14;
     meBox.y = SIZE - meBox.h;
+  } else if (me) {
+    // The BJP's card: standing on the footer, under the column (left, or
+    // right when the leaders are on the left); the words end above it.
+    const s = Math.min(330 / me.height, 300 / me.width);
+    meBox = { w: me.width * s, h: me.height * s };
+    meBox.x = flip ? SIZE - 40 - meBox.w : 30;
+    meBox.y = FOOT_Y - meBox.h;
   }
   // The Sangh's footer is taller (a larger name and brand): the words end above it.
   const footH = P.mirror ? 196 : FOOT_H;
   const footY = SIZE - footH;
-  const copyBottom = P.mirror ? footY - 24 : COPY_BOTTOM;
+  // The poster's words keep to the top; the leaders take the rest.
+  const copyBottom = P.mirror ? footY - 24 : poster ? FOOT_Y - 470 : meBox ? meBox.y - 18 : COPY_BOTTOM;
   const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
-  const colW = P.mirror ? 470 : light ? 500 : 560;
+  const colW = P.mirror ? 470 : poster ? SIZE - 2 * LEFT : light ? 500 : 560;
   // The column's left edge: on the left, or on the right when mirrored.
-  const X = P.mirror ? SIZE - 48 - colW : LEFT;
+  const X = P.mirror || flip ? SIZE - 48 - colW : LEFT;
   const width = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
 
   // ── Ground ──────────────────────────────────────────────────────────────
@@ -474,7 +525,7 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
   T.bg.forEach((c, i) => g.addColorStop(i / (T.bg.length - 1), c));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, SIZE, SIZE);
-  const gx = P.mirror ? SIZE * 0.24 : SIZE * 0.84;
+  const gx = P.mirror || flip ? SIZE * 0.24 : poster ? SIZE * 0.5 : SIZE * 0.84;
   const glow = ctx.createRadialGradient(gx, SIZE * 0.4, 0, gx, SIZE * 0.4, light ? 700 : 620);
   glow.addColorStop(0, T.glow);
   glow.addColorStop(0.64, 'rgba(0,0,0,0)');
@@ -502,8 +553,10 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
   // ── The main leader ─────────────────────────────────────────────────────
   if (P.mirror) {
     drawRising(ctx, { map, mapLine, flag, T });
+  } else if (poster) {
+    // Drawn after the column, under the headline.
   } else if (light) {
-    const ax = SIZE - 30 - 460;
+    const ax = flip ? 30 : SIZE - 30 - 460;
     const ay = FOOT_Y - 780;
     ctx.save();
     ctx.shadowColor = 'rgba(80,30,0,0.45)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 30;
@@ -549,13 +602,14 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
       photo.y = P.leaderBox.top;
     } else if (leader) {
       // Never wider than the space right of the text column.
-      const s = Math.min(860 / leader.height, 470 / leader.width);
+      // Taller with no round photos above.
+      const s = Math.min((team.length ? 860 : 900) / leader.height, 470 / leader.width);
       photo = { w: leader.width * s, h: leader.height * s };
-      photo.x = SIZE + 6 - photo.w;
+      photo.x = flip ? -6 : SIZE + 6 - photo.w;
       photo.y = FOOT_Y - photo.h - LIFT;
     }
     // The halo sits behind the head, near the top of the photo.
-    const hx = photo ? photo.x + photo.w / 2 : SIZE - 70 - 235;
+    const hx = photo ? photo.x + photo.w / 2 : flip ? 70 + 235 : SIZE - 70 - 235;
     const hy = photo ? Math.max(260, photo.y + photo.h * (photo.faded ? 0.36 : 0.3)) : 355;
     ctx.save();
     ctx.beginPath(); ctx.arc(hx, hy, 253, 0, Math.PI * 2);
@@ -634,7 +688,7 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
   const layout = ({ h1, h2, punchSize, chips, sub }) => {
     let y = TOP + (P.mirror ? 80 : 68) + 44;
     const B = { kickerY: y };
-    y += 56 + 22;
+    y += poster ? 0 : 56 + 22;
     B.head = headAt(h1, h2);
     B.headY = y;
     y += B.head.height;
@@ -665,13 +719,13 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
   // never overflows, and it leaves room for the rest.
   let h1 = 108;
   let h2 = 128;
-  const maxLines = P.mirror ? 8 : 4;
-  const maxHead = P.mirror ? 620 : 380;
+  const maxLines = P.mirror ? 8 : poster ? 3 : 4;
+  const maxHead = P.mirror ? 620 : poster ? 290 : 380;
   for (let a = headAt(h1, h2); h1 > 52 && (a.lines > maxLines || a.height > maxHead || a.widest > colW); a = headAt(h1, h2)) { h1 -= 2; h2 -= 2; }
   const h1Start = h1;
   let punchSize = 37;
-  let chips = (card.chips || []).slice(0, 2);
-  let sub = String(card.sub || '').trim();
+  let chips = poster ? [] : (card.chips || []).slice(0, 2);
+  let sub = poster ? '' : String(card.sub || '').trim();
   let laid = layout({ h1, h2, punchSize, chips, sub });
   // Too tall: a smaller post, then a smaller headline, then fewer extras.
   // With the writer's photo the headline may go smaller still, to stay above it.
@@ -721,7 +775,8 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
     ctx.restore();
     ctx.translate(shift, 0);
   }
-  // Kicker pill.
+  // Kicker pill (not on the poster).
+  if (!poster) {
   ctx.font = `700 30px ${HIND}`;
   const kw = ctx.measureText(kicker).width + 64;
   roundRect(ctx, X, B.kickerY, kw, 56, 28);
@@ -732,6 +787,7 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
   ctx.fillStyle = T.dot; ctx.fill();
   ctx.fillStyle = T.kickerInk;
   ctx.fillText(kicker, X + 42, B.kickerY + 39);
+  }
 
   // Headline: line 1 in the ink, line 2 larger in the accent.
   let hy = B.headY;
@@ -796,24 +852,87 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
 
   ctx.restore();
 
+  // A round photo in a ring of the accent colour; the photo sits 4px inside.
+  const ring = (img, cx, cy, R) => {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = T.bar; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, R - 4, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = T.teamBg; ctx.fill();
+    const d = 2 * (R - 4);
+    const k = Math.max(d / img.width, d / img.height);
+    // A little below the ring's top, so a cap or a crown of hair is not cut.
+    ctx.drawImage(img, cx - (img.width * k) / 2, cy - (R - 4) + (P.mirror ? d * 0.06 : 0), img.width * k, img.height * k);
+    ctx.restore();
+  };
+
+  if (poster) {
+    // Under the headline: the two leaders large in the middle, standing on
+    // the footer; the round photos beside them, two a side, or all on the
+    // right (two by two) when the writer's photo stands at the left.
+    const top = B.contentBottom + 20;
+    const RP = 62;
+    const sideW = team.length ? 2 * RP + 40 : 0;
+    const right = SIZE - (team.length ? (meBox ? 2 * sideW - 30 : sideW) : 30);
+    const left = meBox ? meBox.x + meBox.w - 20 : team.length > 1 ? sideW : 30;
+    const cxL = (left + right) / 2;
+    if (leader) {
+      const k = Math.min((FOOT_Y - top) / leader.height, (right - left) / leader.width);
+      const w = leader.width * k;
+      const h = leader.height * k;
+      const y = FOOT_Y - h;
+      const hg = ctx.createRadialGradient(cxL, y + h * 0.4, 0, cxL, y + h * 0.4, h * 0.7);
+      hg.addColorStop(0, light ? 'rgba(255,160,70,0.45)' : 'rgba(255,153,51,0.3)');
+      hg.addColorStop(1, 'rgba(255,153,51,0)');
+      ctx.fillStyle = hg;
+      ctx.fillRect(cxL - h, y - 40, 2 * h, h + 40);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 20;
+      ctx.drawImage(fadedFoot(leader, w, h, 90), cxL - w / 2, y, w, h);
+      ctx.restore();
+    }
+    // The round photos, centred in the room beside the leaders.
+    const midY = (top + FOOT_Y) / 2;
+    const step = 2 * RP + 28;
+    if (meBox) {
+      // Two columns on the right, row by row.
+      const c1 = SIZE - sideW / 2 - 10;
+      const c2 = c1 - sideW + 20;
+      const rows = Math.ceil(team.length / 2);
+      team.forEach((img, i) => ring(img, i % 2 ? c2 : c1, midY + (Math.floor(i / 2) - (rows - 1) / 2) * step, RP));
+    } else {
+      // Alternately left and right (one alone goes right), each side centred.
+      const sides = [[], []];
+      team.forEach((img, i) => sides[team.length === 1 ? 1 : i % 2].push(img));
+      sides.forEach((list, side) => list.forEach((img, i) => ring(
+        img, side ? SIZE - sideW / 2 - 10 : sideW / 2 + 10, midY + (i - (list.length - 1) / 2) * step, RP,
+      )));
+    }
+  }
+
+  // The writer's own photo on the BJP's card, a saffron glow behind it.
+  if (!P.mirror && me && meBox) {
+    const gx2 = meBox.x + meBox.w / 2;
+    const gy2 = meBox.y + meBox.h * 0.4;
+    const mg = ctx.createRadialGradient(gx2, gy2, 0, gx2, gy2, meBox.w * 0.8);
+    mg.addColorStop(0, light ? 'rgba(255,170,80,0.55)' : 'rgba(255,140,40,0.45)');
+    mg.addColorStop(1, 'rgba(255,140,40,0)');
+    ctx.fillStyle = mg;
+    ctx.fillRect(meBox.x - meBox.w * 0.4, meBox.y - meBox.h * 0.2, meBox.w * 1.8, meBox.h * 1.2);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+    ctx.drawImage(me, meBox.x, meBox.y, meBox.w, meBox.h);
+    ctx.restore();
+  }
+
   // ── The party's other leaders, top right, each on its own ──────────────
   // Mirrored (the Sangh): the six in a row on the left, above the map.
   const R = P.mirror ? 41 : 46;          // ring radius; the photo sits 4px inside it
   const GAP = P.mirror ? 5 : 16;
   const teamY = TOP + (P.mirror ? 34 : 38);
   // Mirrored, the row ends before the header's mark (the column starts at X).
-  let tx = P.mirror ? Math.max(14, X - 30 - (team.length * 2 * R + (team.length - 1) * GAP)) : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
-  team.forEach((img) => {
-    const cx = tx + R;
-    ctx.save();
-    ctx.beginPath(); ctx.arc(cx, teamY, R, 0, Math.PI * 2); ctx.fillStyle = T.bar; ctx.fill();
-    ctx.beginPath(); ctx.arc(cx, teamY, R - 4, 0, Math.PI * 2); ctx.clip();
-    ctx.fillStyle = T.teamBg; ctx.fill();
-    const d = 2 * (R - 4);
-    const s = Math.max(d / img.width, d / img.height);
-    // A little below the ring's top, so a cap or a crown of hair is not cut.
-    ctx.drawImage(img, cx - (img.width * s) / 2, teamY - (R - 4) + (P.mirror ? d * 0.06 : 0), img.width * s, img.height * s);
-    ctx.restore();
+  let tx = P.mirror ? Math.max(14, X - 30 - (team.length * 2 * R + (team.length - 1) * GAP)) : flip ? 48 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
+  (poster ? [] : team).forEach((img) => {
+    ring(img, tx + R, teamY, R);
     tx += 2 * R + GAP;
   });
 

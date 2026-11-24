@@ -9,6 +9,7 @@ import PostImagePanel from './PostImagePanel.jsx'
 import usePostImage from './usePostImage'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { savedPhoto, savePhoto } from '../../utils/photoStore'
+import { savedCardChoice, saveCardChoice } from '../../data/bjpLeaders'
 
 // The photo a guest's Sangh card shows until it adds its own: Kalpik Singh
 // ji as a sadhu (the team's image, background removed).
@@ -90,7 +91,19 @@ export default function PreviewPanel({
     savePhoto(user?.id, v)
     setPhotoState(v)
   }
-  const image = usePostImage({ active: imageMode, post: shown, look, author: name, role, photo: photo || (guest ? GUEST_PHOTO : '') })
+  // The BJP card's template and leaders, kept on this device.
+  const [bjpChoice, setBjpState] = useState(savedCardChoice)
+  const setBjpChoice = (v) => {
+    saveCardChoice(v)
+    setBjpState(v)
+  }
+  const sanghPost = Boolean(post?.sangh)
+  const image = usePostImage({
+    active: imageMode, post: shown, look, author: name, role,
+    // Kalpik ji's photo stands in for a guest on the Sangh's card only.
+    photo: photo || (guest && sanghPost ? GUEST_PHOTO : ''),
+    bjp: sanghPost ? null : bjpChoice,
+  })
 
   const imageButton = post && (
     <button
@@ -217,7 +230,8 @@ export default function PreviewPanel({
       {post && imageMode && (
         <PostImagePanel
           file={image.file} text={text} look={look} onLook={setLook} onBack={() => setImageFor(null)}
-          photo={post.sangh ? { value: photo, set: setPhoto } : null}
+          photo={{ value: photo, set: setPhoto }}
+          bjp={post.sangh ? null : { value: bjpChoice, set: setBjpChoice }}
         />
       )}
 

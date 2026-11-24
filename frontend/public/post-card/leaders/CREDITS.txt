@@ -12,3 +12,31 @@ yogi.webp, vajpayee.webp, rajnath.webp
 sangh-*.webp     The six Sarsanghchalaks' faces, square crops of the photos in public/leaders.
                  The swastika is drawn on the canvas (utils/postImage.js).
 ../bhagwa-om.png The Om bhagwa dhwaj, the team's image: background removed, a corner mark taken out.
+
+BJP card leaders (data/bjpLeaders.js): ../../leaders/<slug>.webp is a waist-up cut-out
+(background removed with rembg), <slug>.webp here a square face crop of it.
+modi, shah, gadkari, yogi, rajnath, vajpayee: the cut-outs already in public/leaders.
+Notes: nadda, the chair behind him painted out before the background was removed;
+the Vidhan Sabha photos had their corner number and border cropped off.
+ambrish-sharma     Ambrish Sharma "Guddu": https://commons.wikimedia.org/wiki/File:Ambrish-Sharma-Guddu.jpg (CC BY-SA 4.0 (Akash.seth385, 2024))
+bharat-kushwah     Bharat Singh Kushwah: https://commons.wikimedia.org/wiki/File:Bharat_Singh_Kushwah.jpg (Attribution (Election Commission of India), per Commons)
+brajesh-pathak     Brajesh Pathak: https://commons.wikimedia.org/wiki/File:Brajesh_Pathak.jpg (CC BY-SA 4.0 (Editorratul, 2016))
+kansana            Aidal Singh Kansana: https://www.mpinfo.org/Home/FrmMinister_Info (official site, no license stated (MP Jansampark, mpinfo.org))
+keshav-maurya      Keshav Prasad Maurya: https://commons.wikimedia.org/wiki/File:Shri_Keshav_Prasad_Maurya_(cropped).jpg (GODL-India (Vice President's Secretariat, 2017))
+lal-singh-arya     Lal Singh Arya: https://mpvidhansabha.nic.in/14mlaprofile.htm (official site, no license stated (MP Vidhan Sabha member profile; photo embedded in the PDF))
+mohan-yadav        Mohan Yadav: https://www.mpinfo.org/Home/FrmMinister_Info (official site, no license stated (MP Jansampark, mpinfo.org))
+nabin              Nitin Nabin: https://commons.wikimedia.org/wiki/File:Nitin_Nabin,_National_President_of_Bharatiya_Janata_Party_meeting_with_the_President_of_India,_Droupadi_Murmu_at_Rashtrapati_Bhavan_(2025)_(cropped).jpg (GODL-India (President's Secretariat, Dec 2025))
+nadda              J. P. Nadda: https://commons.wikimedia.org/wiki/File:Jagat_Prakash_Nadda_in_2026.jpg (GODL-India (Ministry of Health, Jun 2026))
+narendra-kushwah   Narendra Singh Kushwah: https://mpvidhansabha.nic.in/14mlaprofile.htm (official site, no license stated (MP Vidhan Sabha member profile; photo embedded in the PDF))
+narottam           Narottam Mishra: https://commons.wikimedia.org/wiki/File:Dr._Narottam_Mishra_in_2026.jpg (CC BY-SA 3.0 (Suyash.dwivedi, May 2026))
+ns-tomar           Narendra Singh Tomar: https://commons.wikimedia.org/wiki/File:Narendra_Singh_Tomar_addressing_a_press_conference_after_launching_the_Swachh_Sarvekshan_(Gramin)-_2017,_in_New_Delhi_(cropped).jpg (GODL-India (Ministry of Drinking Water & Sanitation, 2017))
+pankaj-chaudhary   Pankaj Chaudhary: https://commons.wikimedia.org/wiki/File:Pankaj_Chaudhary_in_2021_(cropped).jpg (GODL-India (PMO, Jul 2021))
+pradeep-agrawal    Pradeep Agrawal: https://mpvidhansabha.nic.in/14mlaprofile.htm (official site, no license stated (MP Vidhan Sabha member profile; photo embedded in the PDF))
+pradyuman-tomar    Pradyuman Singh Tomar: https://www.mpinfo.org/Home/FrmMinister_Info (official site, no license stated (MP Jansampark, mpinfo.org))
+rajendra-shukla    Rajendra Shukla: https://www.mpinfo.org/Home/FrmMinister_Info (official site, no license stated (MP Jansampark, mpinfo.org))
+rakesh-shukla      Rakesh Shukla: https://www.mpinfo.org/Home/FrmMinister_Info (official site, no license stated (MP Jansampark, mpinfo.org))
+sandhya-ray        Sandhya Ray: https://commons.wikimedia.org/wiki/File:Sandhya_Ray_Lok_Sabha_MP_(cropped).jpg (GODL-India (President's Secretariat, 2020))
+scindia            Jyotiraditya Scindia: https://commons.wikimedia.org/wiki/File:The_official_portrait_of_Minister_Jyotiraditya_Scindia.jpg (GODL-India (PMO, Jul 2021))
+shivmangal-tomar   Shivmangal Singh Tomar: https://mpvidhansabha.nic.in/13mlaprofile.htm (official site, no license stated (MP Vidhan Sabha member profile; photo embedded in the PDF))
+shivraj            Shivraj Singh Chouhan: https://commons.wikimedia.org/wiki/File:Shivraj_Singh_Chouhan_2025.jpg (GODL-India (President's Secretariat, 2025))
+vijayvargiya       Kailash Vijayvargiya: https://commons.wikimedia.org/wiki/File:Kailash_Vijayvargiya_BJP.jpg (CC BY-SA 4.0 (Pranjalvsv, 2016))

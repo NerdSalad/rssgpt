@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { canShareFile, downloadFile, SHARE_PLATFORMS, shareImage } from '../../utils/shareImage'
 import { cx, Icons, PLATFORM_BRAND, PlatformLogo, RollButton } from '../sb'
+import BjpCardOptions from './BjpCardOptions.jsx'
 
 /**
  * Below the post while it is shown as an image: the dark / light switch, a
@@ -47,7 +48,7 @@ function PhotoPicker({ photo }) {
   )
 }
 
-export default function PostImagePanel({ file, text, look, onLook, onBack, photo = null }) {
+export default function PostImagePanel({ file, text, look, onLook, onBack, photo = null, bjp = null }) {
   const { t } = useTranslation()
   const [note, setNote] = useState('')
   const sheet = file ? canShareFile(file) : false
@@ -62,6 +63,7 @@ export default function PostImagePanel({ file, text, look, onLook, onBack, photo
 
   return (
     <div className="flex flex-col gap-4 rounded-[18px] border-[1.5px] border-ink bg-card p-4 sm:p-5">
+      {bjp && <BjpCardOptions bjp={bjp} />}
       {photo && <PhotoPicker photo={photo} />}
       <div role="radiogroup" aria-label={t('app.image.look')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">
         {['dark', 'light'].map((id) => (

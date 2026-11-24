@@ -23,6 +23,18 @@ export default {
     sheet: 'Your phone’s share menu opens with the image and the text.',
     how: 'The image downloads and the text is copied; attach the image in the app that opens.',
     opened: 'Image downloaded and text copied. Attach the image in {{platform}}.',
+    bjp: {
+      template: 'Layout',
+      templates: { classic: 'Leaders right', mirror: 'Leaders left', poster: 'Poster' },
+      front: 'The two leaders in front (both required)',
+      front1: 'In front',
+      front2: 'Behind',
+      team: 'Leaders in the round photos (0 to 4)',
+      teamAdd: '+ Add a leader',
+      teamFull: 'Four leaders added',
+      remove: 'Remove {{name}}',
+      regions: { national: 'National', up: 'Uttar Pradesh', mp: 'Madhya Pradesh' },
+    },
   },
   tags: {
     title: 'Hashtags',
