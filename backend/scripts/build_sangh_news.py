@@ -29,6 +29,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from backend.config import get_settings
+from backend.pipeline.text_clean import no_dashes
 from backend.pipeline.transcript_cleaner import basic_clean
 from backend.pipeline.video_summarizer import deepseek_chat_client
 
@@ -190,12 +191,13 @@ def to_doc(rec: dict, story: dict, idx: int, published: datetime, model: str, bl
     speaker = SPEAKER_ALIASES.get(story["speaker"].strip(), story["speaker"].strip())
     role = (story.get("speaker_role") or "").strip()
     who = f"{speaker}, {role}" if role and role not in speaker else speaker
-    summary = story["summary"].strip() + f"\n\n“{story['quote'].strip()}” — {who}"
+    # No em dash anywhere a writer reads (text_clean.no_dashes).
+    summary = no_dashes(story["summary"].strip()) + f"\n\n“{story['quote'].strip()}” ({who})"
     kind = (story.get("kind") or "").strip()
     return {
         "news_id": f"sangh_{rec['id']}_{idx:02d}",
-        "headline": story["headline"].strip(),
-        "description": (story.get("subheadline") or story["summary"]).strip(),
+        "headline": no_dashes(story["headline"].strip()),
+        "description": no_dashes((story.get("subheadline") or story["summary"]).strip()),
         "summary": summary,
         "source_name": CHANNEL_HI.get(rec["channel"], rec["channel"]),
         # Shown only in local dev (show_sources); never in production.

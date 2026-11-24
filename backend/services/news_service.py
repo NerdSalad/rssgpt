@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import HTTPException, status
 
+from backend.pipeline.text_clean import no_dashes
 from backend.rssgpt import show_sources
 from backend.repositories.news_repo import NewsRepository
 from backend.services.news_migration import normalize_source_url
@@ -145,9 +146,10 @@ class NewsService:
         return NewsResponse(
             id=str(doc["_id"]),
             news_id=doc["news_id"],
-            headline=doc["headline"],
-            description=doc["description"],
-            summary=(doc.get("summary") or doc["description"]) if include_summary else "",
+            # No em dash in anything a writer reads or copies (see text_clean).
+            headline=no_dashes(doc["headline"]),
+            description=no_dashes(doc["description"]),
+            summary=no_dashes(doc.get("summary") or doc["description"]) if include_summary else "",
             source_name=doc.get("source_name"),
             # Internal outside local dev: see backend/rssgpt.py show_sources.
             source_url=doc.get("source_url") if show_sources() else None,

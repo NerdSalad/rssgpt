@@ -424,7 +424,20 @@ function drawSwastika(ctx, cx, cy, size, color) {
  * Draws the card on `canvas` (made 1080x1080). Resolves when it is done.
  * `card` is the post's {kicker, sub, chips, highlight}, any of them optional.
  */
-export async function drawPostImage(canvas, { headline, body, hashtags = [], party = 'bjp', look = 'dark', card = {}, author = '', role = '', photo = '' }) {
+// No em or en dash on a card: one reads as machine-written. A dash between
+// numbers is a range (a hyphen); at a line's start or end it goes; elsewhere a comma.
+export function noDashes(text) {
+  return String(text || '')
+    .replace(/(\d)[ \t]*[—–][ \t]*(?=\d)/g, '$1-')
+    .replace(/^[ \t]*[—–][ \t]*|[ \t]*[—–][ \t]*$/gm, '')
+    .replace(/[ \t]*[—–][ \t]*/g, ', ')
+    .replace(/,\s*,/g, ',')
+    .replace(/,(\s*)([.!?।])/g, '$2');
+}
+
+export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBody, hashtags = [], party = 'bjp', look = 'dark', card = {}, author = '', role = '', photo = '' }) {
+  const headline = noDashes(rawHeadline);
+  const body = noDashes(rawBody);
   const P = PARTIES[party] || PARTIES.bjp;
   const T = (LOOKS[look] || LOOKS.dark)[party] || LOOKS.dark.bjp;
   const light = look === 'light';
