@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../api'
 import { charCount, cx, Icons, PLATFORM_BRAND, PLATFORM_LIMITS, PlatformLogo, PostCard, RollButton } from '../sb'
@@ -48,7 +49,7 @@ const iconBtn =
 export default function PreviewPanel({
   post, platform, generating, refining, error, notice, animateKey, name,
   canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion, guest = false,
-  onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '', onImageMode,
+  onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '', onImageMode, actionsEl = null,
 }) {
   const { t } = useTranslation()
   const [copied, copy] = useCopy()
@@ -200,49 +201,10 @@ export default function PreviewPanel({
     setInstruction('')
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      {(error || gateMsg || translateError) && (
-        <p role="alert" className="m-0 rounded-2xl border-[1.5px] border-critical bg-card px-4 py-3 text-[15px] font-medium text-critical">
-          {error || gateMsg || translateError}
-        </p>
-      )}
-      {(notice || pasteMsg) && !error && (
-        <p role="status" className="m-0 rounded-2xl bg-saffron-tint px-4 py-3 text-[15px] font-medium text-ink">{pasteMsg || notice}</p>
-      )}
-
-      {busy ? (
-        <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
-      ) : imageMode ? (
-        <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)]">
-          <canvas ref={image.canvasRef} aria-label={t('app.image.preview')} className="block h-full w-full" />
-          {!image.file && (
-            <div className="absolute inset-0 grid place-items-center text-paper">
-              <Icons.Refresh size={24} className="animate-spin" />
-            </div>
-          )}
-        </div>
-      ) : post ? (
-        <div className="flex flex-col gap-2">
-          <PostCard
-            key={animateKey}
-            animateKey={animateKey}
-            platform={platform}
-            headline={shown.headline}
-            text={shown.text}
-            fullText={shown.fullText}
-            tags={shown.tags}
-            sources={post.sources}
-            name={name}
-            className="border-[1.5px]! border-ink! shadow-[6px_6px_0_var(--color-ink)]"
-          />
-        </div>
-      ) : (
-        <div className="grid min-h-60 place-items-center rounded-[18px] border-[1.5px] border-dashed border-line p-8 text-center text-[16px] text-muted">
-          <p className="m-0 max-w-xs">{t('app.write.previewEmpty')}</p>
-        </div>
-      )}
-
+  // What can be done with the post (share, copy, image, translate, refine):
+  // under it, or in `actionsEl` (the page's right column on a desktop).
+  const actions = (
+    <>
       {post && imageMode && (
         <PostImagePanel
           file={image.file} text={text} look={look} onLook={setLook} onBack={() => setImageFor(null)}
@@ -352,6 +314,53 @@ export default function PreviewPanel({
           </form>
         </>
       )}
+    </>
+  )
+
+  return (
+    <div className="flex flex-col gap-4">
+      {(error || gateMsg || translateError) && (
+        <p role="alert" className="m-0 rounded-2xl border-[1.5px] border-critical bg-card px-4 py-3 text-[15px] font-medium text-critical">
+          {error || gateMsg || translateError}
+        </p>
+      )}
+      {(notice || pasteMsg) && !error && (
+        <p role="status" className="m-0 rounded-2xl bg-saffron-tint px-4 py-3 text-[15px] font-medium text-ink">{pasteMsg || notice}</p>
+      )}
+
+      {busy ? (
+        <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
+      ) : imageMode ? (
+        <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)]">
+          <canvas ref={image.canvasRef} aria-label={t('app.image.preview')} className="block h-full w-full" />
+          {!image.file && (
+            <div className="absolute inset-0 grid place-items-center text-paper">
+              <Icons.Refresh size={24} className="animate-spin" />
+            </div>
+          )}
+        </div>
+      ) : post ? (
+        <div className="flex flex-col gap-2">
+          <PostCard
+            key={animateKey}
+            animateKey={animateKey}
+            platform={platform}
+            headline={shown.headline}
+            text={shown.text}
+            fullText={shown.fullText}
+            tags={shown.tags}
+            sources={post.sources}
+            name={name}
+            className="border-[1.5px]! border-ink! shadow-[6px_6px_0_var(--color-ink)]"
+          />
+        </div>
+      ) : (
+        <div className="grid min-h-60 place-items-center rounded-[18px] border-[1.5px] border-dashed border-line p-8 text-center text-[16px] text-muted">
+          <p className="m-0 max-w-xs">{t('app.write.previewEmpty')}</p>
+        </div>
+      )}
+
+      {actionsEl ? createPortal(<div className="flex flex-col gap-4">{actions}</div>, actionsEl) : actions}
     </div>
   )
 }

@@ -295,6 +295,9 @@ export default function Write() {
   // While the narrative is shown as an image, the story steps aside;
   // "Back to the text" brings it back.
   const [imageOpen, setImageOpen] = useState(false)
+  // On a desktop, once the post is written, what can be done with it takes
+  // the right column (in place of the voice); writing again means going back.
+  const [actionsEl, setActionsEl] = useState(null)
   const [tagsSaving, setTagsSaving] = useState(false)
   const [tagsError, setTagsError] = useState('')
   const saveHashtags = useCallback(async (next) => {
@@ -445,6 +448,7 @@ export default function Write() {
       role={myRole}
       onToggleVersion={toggleVersion}
       guest={Boolean(user?.isGuest)}
+      actionsEl={isDesktop && post ? actionsEl : null}
     />
   )
 
@@ -490,24 +494,33 @@ export default function Write() {
             </ZoneHeading>
             {!imageOpen && storyContext}
             {preview}
-            <RollButton size="lg" full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
-              {writeLabel}
-            </RollButton>
+            {!post && (
+              <RollButton size="lg" full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
+                {writeLabel}
+              </RollButton>
+            )}
           </section>
 
-          {/* Right: how the post is written. */}
-          <section aria-labelledby="voice-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-[26px]">
-            <ZoneHeading id="voice-h">{t('app.write.voice')}</ZoneHeading>
-            {roleVoice}
-            {options}
-          </section>
+          {/* Right: how the post is written; once it is, what to do with it. */}
+          {post ? (
+            <section aria-labelledby="next-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-5 rounded-[24px] border-[1.5px] border-ink bg-card p-[26px]">
+              <ZoneHeading id="next-h">{t('app.write.next')}</ZoneHeading>
+              <div ref={setActionsEl} />
+            </section>
+          ) : (
+            <section aria-labelledby="voice-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-[26px]">
+              <ZoneHeading id="voice-h">{t('app.write.voice')}</ZoneHeading>
+              {roleVoice}
+              {options}
+            </section>
+          )}
         </main>
       ) : (
         <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-28">
           {!imageOpen && storyContext}
 
 
-          <section aria-label={t('app.write.voice')} className="flex flex-col gap-3">
+          {!post && <section aria-label={t('app.write.voice')} className="flex flex-col gap-3">
             <button
               type="button"
               aria-expanded={optionsOpen}
@@ -535,7 +548,7 @@ export default function Write() {
                 {options}
               </div>
             )}
-          </section>
+          </section>}
 
           <section aria-labelledby="preview-h" className="flex flex-col gap-3">
             <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
@@ -544,11 +557,13 @@ export default function Write() {
             {preview}
           </section>
 
-          <div className="app-sticky-write fixed inset-x-0 z-20 bg-[linear-gradient(180deg,rgba(243,238,228,0)_0%,var(--color-paper)_30%)] px-4 pt-4">
-            <RollButton full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
-              {writeLabel}
-            </RollButton>
-          </div>
+          {!post && (
+            <div className="app-sticky-write fixed inset-x-0 z-20 bg-[linear-gradient(180deg,rgba(243,238,228,0)_0%,var(--color-paper)_30%)] px-4 pt-4">
+              <RollButton full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
+                {writeLabel}
+              </RollButton>
+            </div>
+          )}
         </main>
       )}
     </>

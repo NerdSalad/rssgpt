@@ -5,7 +5,7 @@ import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { cx, Icons, LangToggle, Wordmark } from '../components/sb'
 import Popover, { menuItemCls } from '../components/app/Popover.jsx'
-import { GuestStrip, useGuestSignUp } from '../components/app/GuestLock.jsx'
+import { useGuestSignUp } from '../components/app/GuestLock.jsx'
 import AudiencePopup from '../components/app/AudiencePopup.jsx'
 import { peekAskAudience, readAudience, saveAudience, takeAskAudience } from '../components/app/audience.js'
 import { useLoader } from '../components/sb/TransitionLoader.jsx'
@@ -212,7 +212,6 @@ export default function AppLayout() {
         </div>
       </header>
 
-      {user?.isGuest && <GuestStrip />}
       <div className="flex flex-1 flex-col">
         <Outlet context={{ quota, refreshQuota, audience, askAudience: fixedAudience ? null : askAudience }} />
       </div>

@@ -88,6 +88,7 @@ export default {
     copy: 'Copy narrative',
     tooLong: 'This narrative is {{n}} characters; {{platform}} takes {{limit}}. Write it again for {{platform}}, or copy it.',
     pasteIn: 'Narrative copied. {{platform}} has opened: paste it there (Ctrl+V, or long-press and Paste).',
+    next: 'What next',
     shareOn: 'Where to post it? Tap any:',
     tooLongOpened: '{{platform}} takes {{limit}} characters: the start of the narrative is filled in, and the whole narrative is copied.',
     copied: 'Copied',
@@ -378,9 +379,6 @@ export default {
   guest: {
     name: 'Vikram Aryavart',
     initial: 'N',
-    strip: 'You are a BJP guest',
-    stripSangh: 'You are a swayamsevak guest',
-    stripNote: 'Write, copy and share narratives; sign up free for your own profile.',
     signUp: 'Sign up free',
     locked: 'This is for signed-up accounts. Sign up free.',
   },
