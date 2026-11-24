@@ -593,8 +593,9 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
   // drawn later, its left edge on the column's (see drawHeader below).
   const drawHeader = () => {
   if (P.swastika) {
-    ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
-    drawSwastika(ctx, X + 34, TOP + 34, 46, '#e2611c');
+    // A size larger on the Sangh's card: the mark, the name and the line.
+    ctx.beginPath(); ctx.arc(X + 42, TOP + 38, 46, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
+    drawSwastika(ctx, X + 42, TOP + 38, 56, '#e2611c');
   } else if (logo) {
     ctx.save();
     ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
@@ -604,13 +605,14 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
     ctx.restore();
   }
   ctx.fillStyle = T.ink;
-  ctx.font = `700 ${P.mirror ? 33 : 28}px ${HIND}`;
-  ctx.fillText(P.name, X + 84, TOP + (P.mirror ? 31 : 32));
+  const TX = X + (P.mirror ? 102 : 84);
+  ctx.font = `700 ${P.mirror ? 38 : 28}px ${HIND}`;
+  ctx.fillText(P.name, TX, TOP + (P.mirror ? 34 : 32));
   // The line under the name: on the Sangh's card a little larger, bold and
   // in the accent, so it reads clearly beside the swastika.
   ctx.fillStyle = P.mirror ? T.strong : T.muted;
-  ctx.font = `${P.mirror ? 700 : 500} ${P.mirror ? 25 : 20}px ${HIND}`;
-  ctx.fillText(P.line, X + 84, TOP + (P.mirror ? 63 : 58));
+  ctx.font = `${P.mirror ? 700 : 500} ${P.mirror ? 29 : 20}px ${HIND}`;
+  ctx.fillText(P.line, TX, TOP + (P.mirror ? 71 : 58));
   };
   if (!P.mirror) drawHeader();
 
@@ -630,7 +632,7 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
 
   // The column at given sizes: where each block goes, and whether all fit.
   const layout = ({ h1, h2, punchSize, chips, sub }) => {
-    let y = TOP + 68 + 44;
+    let y = TOP + (P.mirror ? 80 : 68) + 44;
     const B = { kickerY: y };
     y += 56 + 22;
     B.head = headAt(h1, h2);
@@ -712,7 +714,7 @@ export async function drawPostImage(canvas, { headline: rawHeadline, body: rawBo
     const blockW = Math.max(B.head.widest, kickerW, punchW, ...B.subLines.map((l) => width(`600 40px ${HIND}`, l) + 26));
     const shift = Math.max(0, colW - blockW);
     // The header starts where the words start, as long as it fits the margin.
-    const hw = 84 + Math.max(width(`700 33px ${HIND}`, P.name), width(`700 25px ${HIND}`, P.line));
+    const hw = 102 + Math.max(width(`700 38px ${HIND}`, P.name), width(`700 29px ${HIND}`, P.line));
     ctx.save();
     ctx.translate(Math.min(shift, Math.max(0, colW - hw)), 0);
     drawHeader();
