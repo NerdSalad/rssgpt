@@ -480,8 +480,8 @@ function tinted(img, w, h, color) {
  * when the writer's photo stands at the bottom left.
  */
 // How far Shri Ram rises on the tall card, as parts of its extra height.
-const RAM_LIFT = 0.95;
-const RAM_LIFT_SMALL = 0.45;
+const RAM_LIFT = 1.15;
+const RAM_LIFT_SMALL = 0.2;
 
 function drawRam(ctx, { ram, light, small, footY, ex = 0 }) {
   if (!ram) return;
@@ -704,6 +704,18 @@ export async function drawPostImage(canvas, {
   // where the tall card's column starts further left.
   const X0 = P.mirror ? SIZE - 48 - 470 : X;
   const width = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
+  // The Sangh's round photos as large as the top row allows beside its header
+  // (the swastika, the name and the line), and the header just after them.
+  const headW = P.mirror ? 102 + Math.max(width(`700 38px ${HIND}`, P.name), width(`700 29px ${HIND}`, P.line)) : 0;
+  const nTeam = team.length;
+  const GAP = P.mirror ? 4 : 16;
+  let R = P.mirror ? 41 : 46; // ring radius; the photo sits 4px inside it
+  const rowW = (r) => nTeam * 2 * r + Math.max(0, nTeam - 1) * GAP;
+  if (P.mirror && nTeam) {
+    R = 52;
+    while (R > 41 && 12 + rowW(R) + 26 + headW > SIZE - 30) R -= 1;
+  }
+  const HX = P.mirror && nTeam ? Math.max(X0, 12 + rowW(R) + 26) : X0;
 
   // ── Ground ──────────────────────────────────────────────────────────────
   const g = light ? ctx.createLinearGradient(0, 0, SIZE, HT) : ctx.createLinearGradient(SIZE * 0.25, 0, SIZE * 0.75, HT);
@@ -739,7 +751,7 @@ export async function drawPostImage(canvas, {
   if (P.mirror && ramHero) {
     drawRam(ctx, { ram, light, small: Boolean(meBox), footY, ex: EX });
   } else if (P.mirror) {
-    drawRising(ctx, { map, mapLine, flag, T, dy: EX * 0.55 });
+    drawRising(ctx, { map, mapLine, flag, T, dy: EX * 0.3 });
   } else if (poster) {
     // Drawn after the column, under the headline.
   } else if (light) {
@@ -971,7 +983,7 @@ export async function drawPostImage(canvas, {
     // The header starts where the words start, as long as it fits the margin.
     const hw = 102 + Math.max(width(`700 38px ${HIND}`, P.name), width(`700 29px ${HIND}`, P.line));
     ctx.save();
-    ctx.translate(Math.max(X0 - X, Math.min(shift, Math.max(0, colW - hw))), 0);
+    ctx.translate(Math.max(HX - X, Math.min(shift, Math.max(0, colW - hw))), 0);
     drawHeader();
     ctx.restore();
     ctx.translate(shift, 0);
@@ -1127,11 +1139,9 @@ export async function drawPostImage(canvas, {
 
   // ── The party's other leaders, top right, each on its own ──────────────
   // Mirrored (the Sangh): the six in a row on the left, above the map.
-  const R = P.mirror ? 41 : 46;          // ring radius; the photo sits 4px inside it
-  const GAP = P.mirror ? 5 : 16;
   const teamY = TOP + (P.mirror ? 34 : 38);
   // Mirrored, the row ends before the header's mark (the column starts at X).
-  let tx = P.mirror ? Math.max(14, X0 - 30 - (team.length * 2 * R + (team.length - 1) * GAP)) : flip ? 48 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
+  let tx = P.mirror ? Math.max(12, HX - 26 - rowW(R)) : flip ? 48 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
   (poster ? [] : team).forEach((img) => {
     ring(img, tx + R, teamY, R);
     tx += 2 * R + GAP;
