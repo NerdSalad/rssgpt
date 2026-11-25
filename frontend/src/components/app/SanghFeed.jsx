@@ -95,7 +95,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
           <h1 id="sangh-h" className="hd m-0 text-[clamp(30px,5.4vw,64px)] leading-[1] lg:text-[44px] min-[1280px]:text-[50px]">
             {t('app.sangh.title1')} <span className="text-saffron">{t('app.sangh.title2')}</span>
           </h1>
-          <p className="m-0 max-w-[680px] text-[16px] leading-relaxed text-dark-muted sm:text-[18.5px] lg:text-[16.5px]">{t('app.sangh.sub')}</p>
+          <p className="m-0 max-w-[680px] font-serif text-[18px] leading-[1.85] font-medium text-dark-text/90 sm:text-[21px] lg:text-[19px]">{t('app.sangh.sub')}</p>
         </div>
       </aside>
 
