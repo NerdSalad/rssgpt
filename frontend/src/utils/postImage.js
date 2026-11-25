@@ -457,11 +457,12 @@ function tinted(img, w, h, color) {
  */
 function drawRam(ctx, { ram, light, small, footY }) {
   if (!ram) return;
-  // Lower and a little smaller than the room allows, so the bow, the sun and
-  // its rays keep clear of the round photos along the top.
-  const H = small ? 400 : 600;
+  // Large, and set low: the rock he stands on runs on behind the footer (or
+  // the writer's photo), so the bow, the sun and its rays keep clear of the
+  // round photos along the top.
+  const H = small ? 470 : 740;
   const w = (ram.width / ram.height) * H;
-  const bottom = small ? 566 : footY + 4;
+  const bottom = small ? 650 : footY + 110;
   const top = bottom - H;
   // His weight (46% across: the bow reaches out right) and the sun on the
   // middle of the room left of the words.
