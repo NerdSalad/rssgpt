@@ -179,7 +179,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
                 <span className="flex items-center gap-2 text-[14px] text-muted">
                   <span className="rounded-full bg-saffron-tint px-2.5 py-0.5 text-[12.5px] font-semibold text-saffron-deep">{t('app.sangh.tag')}</span>
                 </span>
-                <span className={cx('feed-hl pb-1 font-serif font-bold', i === 0 ? 'line-clamp-3 text-[24px]' : 'line-clamp-4 text-[19px]')}>{s.headline}</span>
+                <span className={cx('feed-hl pb-1 font-serif font-bold leading-[1.5]', i === 0 ? 'line-clamp-3 text-[28px] sm:text-[31px]' : 'line-clamp-4 text-[22px] sm:text-[23px]')}>{s.headline}</span>
                 <span className="mt-auto">
                   <button
                     type="button"

@@ -103,7 +103,7 @@ function GridCard({ story, lead, written, onSelect, i }) {
             <TopicTag story={story} cat={cat} dark big />
             <span className="rounded-full bg-[#F5A524] px-3 py-1 text-[15px] leading-tight font-semibold text-ink">{t('app.feed.top')}</span>
           </span>
-          <span className="feed-hl line-clamp-3 pb-1 font-serif text-[26px] font-bold">{story.headline}</span>
+          <span className="feed-hl line-clamp-3 pb-1 font-serif text-[28px] leading-[1.5] font-bold sm:text-[31px]">{story.headline}</span>
           <Speaker story={story} className="text-[15px] text-[#F5A524]" />
           <span className="mt-auto flex items-center gap-3">
             <WriteButton story={story} onSelect={onSelect} bg={cat.lead} fg="#15120E" />
@@ -120,7 +120,7 @@ function GridCard({ story, lead, written, onSelect, i }) {
         <span className="flex items-center gap-2">
           <TopicTag story={story} cat={cat} big />
         </span>
-        <span className="feed-hl line-clamp-4 pb-1 font-serif text-[19px] font-bold">{story.headline}</span>
+        <span className="feed-hl line-clamp-4 pb-1 font-serif text-[22px] leading-[1.5] font-bold sm:text-[23px]">{story.headline}</span>
         <Speaker story={story} className="text-[14.5px]" />
         <span className="mt-auto flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
@@ -137,7 +137,7 @@ function ListRow({ story, written, onSelect, i }) {
     <li className="feed-rise feed-row relative flex min-h-[66px] items-center gap-4 border-b border-[#E6DED0] pr-4 pl-0 last:border-b-0" style={{ '--i': i, '--cat': cat.c, '--cat-tint': cat.tint, '--cat-deep': cat.deep }}>
       <span aria-hidden="true" className="feed-rowbar w-1.5 self-stretch" style={{ background: cat.c }} />
       <span className="flex w-[120px] shrink-0"><TopicTag story={story} cat={cat} big className="max-w-full text-center" /></span>
-      <span className="feed-hl min-w-0 flex-1 truncate py-2 font-serif text-[18px] font-bold">{story.headline}</span>
+      <span className="feed-hl min-w-0 flex-1 truncate py-2 font-serif text-[20px] font-bold">{story.headline}</span>
       <Speaker story={story} className="max-w-[180px] shrink-0 text-[14px] text-muted" />
       {written && <Written big />}
       <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
@@ -160,7 +160,7 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
           <TopicTag story={story} cat={cat} dark />
           <span className="rounded-full bg-[#F5A524] px-2.5 py-0.5 text-[12px] font-semibold text-ink">{t('app.feed.top')}</span>
         </span>
-        <span className="feed-hl line-clamp-3 font-serif text-[18px] font-bold">{story.headline}</span>
+        <span className="feed-hl line-clamp-3 font-serif text-[20px] leading-[1.5] font-bold">{story.headline}</span>
         <Speaker story={story} className="text-[14px] text-[#F5A524]" />
         <span className="flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.lead} fg="#15120E" />
@@ -177,7 +177,7 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
           <TopicTag story={story} cat={cat} />
           {written && <Written />}
         </span>
-        <span className="feed-hl line-clamp-2 font-serif text-[15.5px] font-bold">{story.headline}</span>
+        <span className="feed-hl line-clamp-2 font-serif text-[17px] leading-[1.5] font-bold">{story.headline}</span>
         <Speaker story={story} className="text-[13px] text-muted" />
       </span>
       <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" round />

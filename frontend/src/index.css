@@ -5,7 +5,8 @@
 @theme {
   --font-display: 'Khand', sans-serif;
   --font-body: 'Hind', system-ui, sans-serif;
-  --font-serif: 'Martel', Georgia, serif;
+  /* Reading Hindi: open letterforms and clear matras (Martel's crowded conjuncts were hard to read). */
+  --font-serif: 'Noto Serif Devanagari', 'Martel', Georgia, serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   --color-paper: #F3EEE4;
