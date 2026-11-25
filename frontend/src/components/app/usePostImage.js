@@ -57,7 +57,7 @@ export default function usePostImage({ active, post, look, author, role, photo =
       role: role || '',
       photo,
       format,
-      ...(sangh ? { template: sanghTemplate } : !bjp ? {} : { template: bjp.template, ...cardLeaders(bjp.front, bjp.team) }),
+      ...(sangh ? { template: sanghTemplate } : !bjp ? {} : { template: 'classic', ...cardLeaders(bjp.front, bjp.team) }),
     }
     lastOpts.current = opts
     // On screen, with no photo yet, the card shows where it goes ("add your

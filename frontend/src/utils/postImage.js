@@ -85,6 +85,8 @@ export const PARTIES = {
     // Modi ji in front, Amit Shah ji behind: one cut-out (public/post-card/leaders).
     leader: '/post-card/leaders/modi-shah.webp',
     team: ['/post-card/leaders/yogi.webp', '/post-card/leaders/vajpayee.webp', '/post-card/leaders/rajnath.webp'],
+    // Hanuman ji, a faint saffron shadow behind the words (as on the Sangh's card).
+    hanuman: '/post-card/hanuman.webp',
   },
   sangh: {
     name: 'राष्ट्रीय स्वयंसेवक संघ', line: 'संघे शक्ति कलौ युगे', kicker: 'संघ दृष्टि',
@@ -285,6 +287,16 @@ function fadedFoot(img, w, h, fade = 160) {
   g.fillStyle = m;
   g.fillRect(0, h - fade, w, fade);
   return c;
+}
+
+// A leader's photo for the large download: its upscaled copy (leaders-8k,
+// made with ffmpeg) when the card is drawn at 4K or more, else the usual one.
+async function loadSharp(src, scale) {
+  if (src && scale >= 4 && src.includes('/leaders/')) {
+    const big = await loadImage(src.replace('/leaders/', '/leaders-8k/'));
+    if (big) return big;
+  }
+  return loadImage(src);
 }
 
 function loadImage(src) {
@@ -540,15 +552,20 @@ function drawRam(ctx, { ram, light, small, footY, ex = 0 }) {
  * shadow at the bottom right, standing on the footer, behind the words (as
  * Prabhu Shri Ram is on the feed's cards). No sun: that is Shri Ram's.
  */
-function drawHanuman(ctx, { img, light, footY }) {
+function drawHanuman(ctx, { img, light, footY, left = null }) {
   if (!img) return;
   const H = 430;
   const w = (img.width / img.height) * H;
   ctx.save();
   ctx.globalAlpha = light ? 0.16 : 0.2;
-  // Mirrored: he faces left, into the card.
-  ctx.translate(SIZE - 30, footY - H);
-  ctx.scale(-1, 1);
+  if (left !== null) {
+    // On the left (the BJP's words are there), facing right, into the card.
+    ctx.translate(left, footY - H);
+  } else {
+    // Mirrored: he faces left, into the card.
+    ctx.translate(SIZE - 30, footY - H);
+    ctx.scale(-1, 1);
+  }
   ctx.drawImage(tinted(img, w, H, light ? '#c2501a' : '#ff9933'), 0, 0, w, H);
   ctx.restore();
 }
@@ -652,21 +669,24 @@ export async function drawPostImage(canvas, {
   // and the footer keep their places from the top and the bottom.
   const HT = format === 'portrait' ? PORTRAIT_H : SIZE;
   const EX = HT - SIZE;
-  const FOOT_Y = HT - FOOT_H;
-  const COPY_BOTTOM = HT - 170;
+  // The BJP's footer, taller on the tall card (as the Sangh's).
+  const BJP_FOOT = EX ? 190 : FOOT_H;
+  const FOOT_Y = HT - BJP_FOOT;
+  const COPY_BOTTOM = FOOT_Y - 20;
   canvas.width = Math.round(SIZE * scale);
   canvas.height = Math.round(HT * scale);
   const ctx = canvas.getContext('2d');
   await loadFonts();
-  const [ram, hanuman] = P.mirror ? await Promise.all([loadImage(ramHero ? P.ram : ''), loadImage(P.hanuman)]) : [null, null];
+  const [ram, hanuman] = await Promise.all([loadImage(P.mirror && ramHero ? P.ram : ''), loadImage(P.hanuman)]);
   const [logo, leaderSet, symbol, map, mapLine, flag, meImg, front2, ...teamPhotos] = await Promise.all([
-    loadImage(P.logo), loadImage(frontSrc ? frontSrc[0] : P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
-    loadImage(photo), loadImage(frontSrc && frontSrc.length > 1 ? frontSrc[1] : ''), ...teamSrc.map(loadImage),
+    loadImage(P.logo), loadSharp(frontSrc ? frontSrc[0] : P.leader, scale), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
+    loadImage(photo), loadSharp(frontSrc && frontSrc.length > 1 ? frontSrc[1] : '', scale), ...teamSrc.map((src) => loadSharp(src, scale)),
   ]);
   // Nothing is awaited from here on: the whole card is drawn at this RES.
   RES = scale;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   scaleShadows(ctx);
+  ctx.imageSmoothingQuality = 'high';
   const me = meImg || (placeholder ? photoPlaceholder(look === 'light') : null);
   // Two cut-outs are set together here; one source is already a set photo.
   const leader = leaderSet && front2 ? composeDuo(leaderSet, front2) : leaderSet;
@@ -683,15 +703,24 @@ export async function drawPostImage(canvas, {
   } else if (me) {
     // The BJP's card: standing on the footer, under the column (left, or
     // right when the leaders are on the left); the words end above it.
-    const s = Math.min(330 / me.height, 300 / me.width);
-    meBox = { w: me.width * s, h: me.height * s };
-    meBox.x = flip ? SIZE - 40 - meBox.w : 30;
-    meBox.y = FOOT_Y - meBox.h;
+    if (flip || poster) {
+      const s = Math.min(330 / me.height, 300 / me.width);
+      meBox = { w: me.width * s, h: me.height * s };
+      meBox.x = flip ? SIZE - 40 - meBox.w : 30;
+      meBox.y = FOOT_Y - meBox.h;
+    } else {
+      // As on the Sangh's card: bottom left, its foot on the card's bottom
+      // edge, over the footer; the name stands to its right.
+      const s = Math.min((EX ? 600 : 480) / me.height, (EX ? 380 : 340) / me.width);
+      meBox = { w: me.width * s, h: me.height * s, standing: true };
+      meBox.x = 14;
+      meBox.y = HT - meBox.h;
+    }
   }
   // The Sangh's footer is taller (a larger name and brand): the words end above it.
-  const footH = P.mirror ? (EX ? 240 : 196) : FOOT_H;
+  const footH = P.mirror ? (EX ? 240 : 196) : BJP_FOOT;
   // The footer's words grow with it on the tall card.
-  const fk = P.mirror ? footH / 196 : 1;
+  const fk = P.mirror ? footH / 196 : footH / FOOT_H;
   const footY = HT - footH;
   // The poster's words keep to the top; the leaders take the rest.
   const copyBottom = P.mirror ? footY - 24 : poster ? FOOT_Y - 470 : meBox ? meBox.y - 18 : COPY_BOTTOM;
@@ -709,7 +738,7 @@ export async function drawPostImage(canvas, {
   const headW = P.mirror ? 102 + Math.max(width(`700 38px ${HIND}`, P.name), width(`700 29px ${HIND}`, P.line)) : 0;
   const nTeam = team.length;
   const GAP = P.mirror ? 4 : 16;
-  let R = P.mirror ? 41 : 46; // ring radius; the photo sits 4px inside it
+  let R = P.mirror ? 41 : EX ? 54 : 46; // ring radius; the photo sits 4px inside it
   const rowW = (r) => nTeam * 2 * r + Math.max(0, nTeam - 1) * GAP;
   if (P.mirror && nTeam) {
     R = 52;
@@ -804,7 +833,7 @@ export async function drawPostImage(canvas, {
     } else if (leader) {
       // Never wider than the space right of the text column.
       // Taller with no round photos above.
-      const s = Math.min(((team.length ? 860 : 900) + EX * 0.5) / leader.height, 470 / leader.width);
+      const s = Math.min(((team.length ? 860 : 900) + EX * 0.5) / leader.height, (EX ? 500 : 470) / leader.width);
       photo = { w: leader.width * s, h: leader.height * s };
       photo.x = flip ? -6 : SIZE + 6 - photo.w;
       photo.y = FOOT_Y - photo.h - LIFT;
@@ -838,6 +867,7 @@ export async function drawPostImage(canvas, {
   }
 
   if (P.mirror) drawHanuman(ctx, { img: hanuman, light, footY });
+  else if (!poster) drawHanuman(ctx, { img: hanuman, light, footY, left: meBox?.standing ? meBox.x + meBox.w * 0.25 : 24 });
 
   // ── Party stripe ────────────────────────────────────────────────────────
   P.stripe.forEach((c, i, all) => { ctx.fillStyle = c; ctx.fillRect((i * SIZE) / all.length, 0, SIZE / all.length + 1, 12); });
@@ -855,21 +885,29 @@ export async function drawPostImage(canvas, {
     drawSwastika(ctx, X + 42, TOP + 38, 56, '#e2611c');
   } else if (logo) {
     ctx.save();
-    ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 38, 0, Math.PI * 2); ctx.fillStyle = P.ring || '#ff9933'; ctx.fill();
-    ctx.beginPath(); ctx.arc(X + 34, TOP + 34, 34, 0, Math.PI * 2); ctx.clip();
-    const ls = Math.min(56 / logo.width, 56 / logo.height);
-    ctx.drawImage(logo, X + 34 - (logo.width * ls) / 2, TOP + 34 - (logo.height * ls) / 2, logo.width * ls, logo.height * ls);
+    // As large as the Sangh's mark.
+    // The lotus in saffron on a cream disc, in a saffron ring: clear at any size
+    // (white on saffron was faint).
+    ctx.beginPath(); ctx.arc(X + 42, TOP + 38, 46, 0, Math.PI * 2); ctx.fillStyle = '#ff9933'; ctx.fill();
+    ctx.beginPath(); ctx.arc(X + 42, TOP + 38, 42, 0, Math.PI * 2); ctx.fillStyle = '#fff6ea'; ctx.fill(); ctx.clip();
+    const ls = Math.min(70 / logo.width, 70 / logo.height);
+    const lw = logo.width * ls; const lh = logo.height * ls;
+    // Its thin outline drawn a little thicker: the lotus laid over itself, nudged round a small circle.
+    const lotus = tinted(logo, lw, lh, '#d9530f');
+    for (let a = 0; a < 8; a++) {
+      ctx.drawImage(lotus, X + 42 - lw / 2 + Math.cos((a * Math.PI) / 4) * 1.1, TOP + 40 - lh / 2 + Math.sin((a * Math.PI) / 4) * 1.1, lw, lh);
+    }
     ctx.restore();
   }
   ctx.fillStyle = T.ink;
-  const TX = X + (P.mirror ? 102 : 84);
-  ctx.font = `700 ${P.mirror ? 38 : 28}px ${HIND}`;
-  ctx.fillText(P.name, TX, TOP + (P.mirror ? 34 : 32));
+  const TX = X + 102;
+  ctx.font = `700 ${P.mirror ? 38 : 36}px ${HIND}`;
+  ctx.fillText(P.name, TX, TOP + 34);
   // The line under the name: on the Sangh's card a little larger, bold and
   // in the accent, so it reads clearly beside the swastika.
-  ctx.fillStyle = P.mirror ? T.strong : T.muted;
-  ctx.font = `${P.mirror ? 700 : 500} ${P.mirror ? 29 : 20}px ${HIND}`;
-  ctx.fillText(P.line, TX, TOP + (P.mirror ? 71 : 58));
+  ctx.fillStyle = T.strong;
+  ctx.font = `700 ${P.mirror ? 29 : 26}px ${HIND}`;
+  ctx.fillText(P.line, TX, TOP + (P.mirror ? 71 : 68));
   };
   if (!P.mirror) drawHeader();
 
@@ -889,7 +927,7 @@ export async function drawPostImage(canvas, {
 
   // The column at given sizes: where each block goes, and whether all fit.
   const layout = ({ h1, h2, punchSize, chips, sub }) => {
-    let y = TOP + (P.mirror ? 80 : 68) + 44;
+    let y = TOP + 80 + 44;
     const B = { kickerY: y };
     y += poster ? 0 : 56 + 22;
     B.head = headAt(h1, h2);
@@ -923,7 +961,7 @@ export async function drawPostImage(canvas, {
   let h1 = EX ? 128 : 108;
   let h2 = EX ? 150 : 128;
   const maxLines = P.mirror ? (EX ? 10 : 8) : poster ? 3 : EX ? 8 : 6;
-  const maxHead = P.mirror ? 620 + EX : poster ? 290 + EX * 0.5 : Math.max(260, copyBottom - (TOP + 68 + 44 + 78) - 24);
+  const maxHead = P.mirror ? 620 + EX : poster ? 290 + EX * 0.5 : Math.max(260, copyBottom - (TOP + 80 + 44 + 78) - 24);
   for (let a = headAt(h1, h2); h1 > 52 && (a.lines > maxLines || a.height > maxHead || a.widest > colW); a = headAt(h1, h2)) { h1 -= 2; h2 -= 2; }
   const h1Start = h1;
   let punchSize = 37;
@@ -1123,7 +1161,7 @@ export async function drawPostImage(canvas, {
   }
 
   // The writer's own photo on the BJP's card, a saffron glow behind it.
-  if (!P.mirror && me && meBox) {
+  if (!P.mirror && me && meBox && !meBox.standing) {
     const gx2 = meBox.x + meBox.w / 2;
     const gy2 = meBox.y + meBox.h * 0.4;
     const mg = ctx.createRadialGradient(gx2, gy2, 0, gx2, gy2, meBox.w * 0.8);
@@ -1217,13 +1255,31 @@ export async function drawPostImage(canvas, {
   // saffron marks, the role under it in the accent, the brand on the right.
   // No hashtags. Centred in the room left of the brand.
   {
-    const left = 40;
-    const right = SIZE - 250;
+    if (me && meBox?.standing) {
+      const gx = meBox.x + meBox.w / 2;
+      const gy = meBox.y + meBox.h * 0.4;
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, meBox.w * 0.8);
+      g.addColorStop(0, light ? 'rgba(255,170,80,0.55)' : 'rgba(255,140,40,0.5)');
+      g.addColorStop(1, 'rgba(255,140,40,0)');
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, SIZE, footY); ctx.clip();
+      ctx.fillStyle = g;
+      ctx.fillRect(meBox.x - meBox.w * 0.4, meBox.y - meBox.h * 0.2, meBox.w * 1.8, meBox.h * 1.2);
+      ctx.restore();
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+      ctx.drawImage(me, meBox.x, meBox.y, meBox.w, meBox.h);
+      ctx.restore();
+    }
+    const left = meBox?.standing ? meBox.x + meBox.w + 16 : 40;
+    // Clear of the brand on the right, whatever its size.
+    const brandW = Math.max(width(`700 ${Math.round(38 * fk)}px ${POPPINS}`, 'RSS-GPT'), width(`600 ${Math.round(22 * fk)}px ${HIND}`, 'AI से बनी पोस्ट'));
+    const right = SIZE - 40 - brandW - 30;
     const mid = (left + right) / 2;
     const nameW = right - left - 70;
-    let ns = 66;
+    let ns = Math.round(66 * fk);
     while (ns > 34 && width(`700 ${ns}px ${KHAND}`, author) > nameW) ns -= 2;
-    let rs = 31;
+    let rs = Math.round(31 * fk);
     while (rs > 20 && width(`700 ${rs}px ${HIND}`, role) > nameW + 50) rs -= 1;
     ctx.textAlign = 'center';
     const ny = role ? cy + ns * 0.16 : cy + ns * 0.36;
@@ -1246,10 +1302,10 @@ export async function drawPostImage(canvas, {
   }
   ctx.textAlign = 'right';
   ctx.fillStyle = T.brand;
-  ctx.font = `700 38px ${POPPINS}`;
-  ctx.fillText('RSS-GPT', SIZE - 40, cy + 2);
+  ctx.font = `700 ${Math.round(38 * fk)}px ${POPPINS}`;
+  ctx.fillText('RSS-GPT', SIZE - 40, cy + 2 * fk);
   ctx.fillStyle = T.muted;
-  ctx.font = `600 22px ${HIND}`;
-  ctx.fillText('AI से बनी पोस्ट', SIZE - 40, cy + 36);
+  ctx.font = `600 ${Math.round(22 * fk)}px ${HIND}`;
+  ctx.fillText('AI से बनी पोस्ट', SIZE - 40, cy + 36 * fk);
   ctx.textAlign = 'left';
 }
