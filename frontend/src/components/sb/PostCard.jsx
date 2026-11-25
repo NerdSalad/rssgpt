@@ -76,10 +76,10 @@ export default function PostCard({
         {header && <div className="ml-auto flex items-center gap-2">{header}</div>}
       </header>
 
-      <div key={animateKey} className={cx('font-serif font-medium text-ink', compact ? 'text-[16px] leading-[1.75]' : 'text-[17px] leading-[1.85] sm:text-[19px]')}>
+      <div key={animateKey} className={cx('font-serif font-medium text-ink', compact ? 'text-[16px] leading-[1.75]' : 'text-[20px] leading-[1.95] sm:text-[23px]')}>
         {headline && (
           <p
-            className={cx('m-0 mb-3 font-bold whitespace-pre-line', compact ? 'text-[17px]' : 'text-[20px]', animateKey !== undefined && 'sb-type')}
+            className={cx('m-0 mb-3 font-bold whitespace-pre-line', compact ? 'text-[17px]' : 'text-[22px] sm:text-[25px]', animateKey !== undefined && 'sb-type')}
           >
             {headline}
           </p>
