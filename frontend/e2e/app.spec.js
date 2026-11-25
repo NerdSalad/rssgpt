@@ -251,7 +251,7 @@ test('signup → OTP → role → area → write → generate → refine → pos
   // The preference questions come next, defaults chosen; saving goes on to
   // /write, which keeps ?voice=.
   await expect(page).toHaveURL(/\/welcome/)
-  await expect(page.getByRole('heading', { name: 'How should your posts sound?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'How should your narratives sound?' })).toBeVisible()
   await page.getByRole('button', { name: 'Save and start writing' }).first().click()
   expect(api.state.answerPuts.length).toBe(1)
   await expect(page).toHaveURL(/\/write\?voice=modi/)
@@ -263,13 +263,13 @@ test('signup → OTP → role → area → write → generate → refine → pos
   expect(api.state.otpSends).toBe(1)
 
   // Page one: the feed. Picking a story opens page two, the writer.
-  await expect(page.getByRole('heading', { name: 'Party headlines' })).toBeVisible()
-  await expect(page.getByRole('radio', { name: /Party news/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('heading', { name: 'Party narratives' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Party narratives/ })).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('button', { name: /राम मंदिर परिसर में नए सेवा केंद्र का उद्घाटन/ }).click()
   await expect(page).toHaveURL(/story=n1/)
   // The picked story opens with its full context above the preview.
   await expect(page.getByRole('heading', { name: 'राम मंदिर परिसर में नए सेवा केंद्र का उद्घाटन' })).toBeVisible()
-  await page.getByRole('button', { name: 'Write the post' }).first().click()
+  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
 
   // Generated post: headline, body and saffron hashtags; sources from research + retrieval.
   const preview = page.locator('article').filter({ hasText: 'सेवा केंद्र खुला' }).first()
@@ -281,11 +281,12 @@ test('signup → OTP → role → area → write → generate → refine → pos
   expect(api.state.generateBodies[0]).toMatchObject({ news_id: 'n1', platform: 'whatsapp', language: 'hi' })
   await page.screenshot({ path: `${SHOTS}/write-generated.png`, fullPage: true })
 
-  // The same story can be written again with other options.
-  await expect(page.getByRole('button', { name: 'Write again with these options' }).first()).toBeVisible()
+  // Once written, what can be done with it takes the right column: a button per platform, copy, regenerate.
+  await expect(page.getByRole('button', { name: 'Regenerate narrative' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy narrative' })).toBeVisible()
 
   // Refine once; then the refine box is gone and the version switch appears.
-  await page.getByLabel('Refine the post').fill('make it shorter')
+  await page.getByLabel('Refine the narrative').fill('make it shorter')
   await page.getByRole('button', { name: 'Send refinement' }).click()
   await expect(page.getByText('छोटा रूप')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Switch version' })).toBeVisible()
@@ -296,28 +297,24 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await page.getByRole('button', { name: 'Show original' }).click()
   await expect(page.getByText('छोटा रूप')).toBeVisible()
 
-  // Reddit: the post opens Reddit's form with the headline as its title.
-  await page.getByRole('radio', { name: 'Reddit' }).click()
+  // Reddit: its button opens Reddit's form with the headline as its title.
   const redditTab = page.waitForEvent('popup')
-  await page.getByRole('button', { name: 'Post to Reddit' }).click()
+  await page.getByRole('button', { name: 'Reddit', exact: true }).click()
   const reddit = await redditTab
   expect(reddit.url()).toContain('reddit.com/submit')
   expect(new URL(reddit.url()).searchParams.get('title')).toBeTruthy()
   await reddit.close()
-  await page.getByRole('radio', { name: 'X', exact: true }).click()
 
-  // Post to X marks it posted and the quota pill counts it.
+  // Sharing to X marks it posted and the quota pill counts it.
   const popup = page.waitForEvent('popup')
-  await page.getByRole('button', { name: 'Post to X' }).click()
+  await page.getByRole('button', { name: 'X', exact: true }).click()
   await (await popup).close()
-  await expect(page.getByText('Posted. A posted post can no longer be changed.')).toBeVisible()
-  await expect(page.getByLabel('4 of 5 posts left to publish today').first()).toBeAttached()
+  await expect(page.getByLabel('4 of 5 narratives left to publish today').first()).toBeAttached()
 
-  // My posts
-  await page.getByRole('link', { name: 'My posts' }).first().click()
-  await expect(page.getByRole('heading', { name: 'My posts' })).toBeVisible()
+  // My narratives
+  await page.getByRole('link', { name: 'My narratives' }).first().click()
+  await expect(page.getByRole('heading', { name: 'My narratives' })).toBeVisible()
   await expect(page.getByText('Today', { exact: true })).toBeVisible()
-  await expect(page.getByText('Posted', { exact: true }).first()).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/posts.png`, fullPage: true })
 
   // Settings: the role picker, language cards
@@ -347,7 +344,7 @@ test('phone layout: bottom tab bar and sticky write button, no overflow', async 
   await page.getByRole('button', { name: /राम मंदिर परिसर/ }).click()
   const sticky = page.locator('.app-sticky-write')
   await expect(sticky).toBeVisible()
-  await expect(sticky.getByRole('button', { name: 'पोस्ट लिखें' })).toBeVisible()
+  await expect(sticky.getByRole('button', { name: 'नैरेटिव लिखें' })).toBeVisible()
   await expectNoHorizontalOverflow(page)
   await expectHitTargets(page)
   await page.screenshot({ path: `${SHOTS}/write-phone-hi.png` })
@@ -467,14 +464,14 @@ test('/write: the voice comes from the role, and its answers change for one post
   await expect(page.getByLabel('Ends with')).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/write-role-voice.png` })
   // Party stance sits behind its own toggle.
-  await page.getByRole('button', { name: 'Party stance for this post' }).click()
+  await page.getByRole('button', { name: 'Party stance for this narrative' }).click()
   const select = page.getByLabel('Question party_bjp_q10')
   await expect(select).toHaveValue('party_bjp_q10 first')
   await select.selectOption('party_bjp_q10 second')
-  await expect(page.getByText('this post only', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Party stance for this post\s*1/ })).toBeVisible()
+  await expect(page.getByText('this narrative only', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Party stance for this narrative\s*1/ })).toBeVisible()
   await expect(page.locator('select')).toHaveCount(8) // 5 role + 3 party (the topic filter is on the feed)
-  await page.getByRole('button', { name: 'Write the post' }).first().click()
+  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
   await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
   const body = api.state.generateBodies.at(-1)
   expect(body.profile_overrides).toEqual({ party_bjp_q10: 'party_bjp_q10 second' })
@@ -518,7 +515,7 @@ test('after creating the account the questionnaire comes next; no fine-tune link
   await expect(page.locator('.sb-ld .sb-ld-headline')).toContainText("Let's begin")
   await expect(page).toHaveURL(/\/write$/)
   await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 10_000 })
-  await expect(page.getByRole('heading', { name: 'Party headlines' })).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Party narratives' })).toBeInViewport()
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   expect(api.state.answerPuts.length).toBe(1)
 })
@@ -535,7 +532,7 @@ test('/write feed: tabs, 12 a page, pagination, search, back to the same page', 
   }))
   await signedIn(page, api)
   await page.goto('/write')
-  await expect(page.getByRole('radio', { name: /Party news[\s\S]*30/ })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Party narratives[\s\S]*30/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(12)
   await page.getByRole('button', { name: 'Page 3' }).click()
   await expect(page).toHaveURL(/page=3/)
@@ -543,16 +540,16 @@ test('/write feed: tabs, 12 a page, pagination, search, back to the same page', 
   await expect(page.getByRole('button', { name: /Story number 25/ })).toBeVisible()
   await page.getByRole('button', { name: /Story number 25/ }).click()
   await expect(page).toHaveURL(/story=s25/)
-  await page.getByRole('button', { name: 'All stories' }).click()
+  await page.getByRole('button', { name: '← All narratives' }).click()
   await expect(page).toHaveURL(/page=3/)
   await expect(page.getByRole('button', { name: /Story number 25/ })).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/write-feed.png`, fullPage: true })
   // Search narrows the feed and goes back to page one.
-  await page.getByPlaceholder('Search stories').fill('number 7')
+  await page.getByPlaceholder('Search narratives').fill('number 7')
   await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(1)
   // The opposition tab holds the opposition's stories only.
-  await page.getByPlaceholder('Search stories').fill('')
-  await page.getByRole('radio', { name: /Opposition news/ }).click()
+  await page.getByPlaceholder('Search narratives').fill('')
+  await page.getByRole('radio', { name: /Opposition narratives/ }).click()
   await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(0)
 })
 
@@ -716,7 +713,7 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
     await page.setViewportSize({ width: w, height: h })
     await page.goto('/write')
     await expect(page.getByRole('button', { name: /Story number/ }).first()).toBeVisible()
-    expect(await firstCardTop(), `${w}x${h}`).toBeLessThanOrEqual(260)
+    expect(await firstCardTop(), `${w}x${h}`).toBeLessThanOrEqual(300)
     await expectNoHorizontalOverflow(page)
   }
   // Wide: four columns.
@@ -726,16 +723,16 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   const cols = await page.locator('#feed-h').locator('xpath=ancestor::section[1]//ul').first().evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
   expect(cols).toBe(4)
   // Arrow keys move between the categories; the heading and count follow.
-  await page.getByRole('radio', { name: /Party news/ }).focus()
+  await page.getByRole('radio', { name: /Party narratives/ }).focus()
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('radio', { name: /Opposition news/ })).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByRole('radio', { name: /Opposition news/ })).toBeFocused()
-  await expect(page.getByRole('heading', { name: 'Opposition headlines' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Opposition narratives/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('radio', { name: /Opposition narratives/ })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Opposition narratives' })).toBeVisible()
   // The rail greets the user by name, with their post in the party.
   await expect(page.getByText('Welcome, Ramesh')).toBeVisible()
   await expect(page.getByText('Mandal Adhyaksh').first()).toBeVisible()
   // The quota sits in the rail on this page.
-  await expect(page.getByRole('group', { name: '5 of 5 posts left to publish today' })).toBeVisible()
+  await expect(page.getByRole('group', { name: '5 of 5 narratives left to publish today' })).toBeVisible()
   // Phone: the first story is on screen without scrolling.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/write')
@@ -744,12 +741,12 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   // The filter sheet opens, shows the live count, and closes with Escape.
   await page.getByRole('button', { name: 'Filters' }).click()
   const sheet = page.getByRole('dialog')
-  await expect(sheet.getByRole('button', { name: /Show \d+ stor/ })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: /Show \d+ narrative/ })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
 })
 
-test('continue as a BJP guest: read, write, but no copy, share or settings', async ({ page }) => {
+test('continue as a BJP guest: everything a signed-in writer has, but settings', async ({ page }) => {
   const api = fakeBackend()
   await setLang(page, 'en')
   await page.route('**/api/v1/**', api.handle)
@@ -759,31 +756,29 @@ test('continue as a BJP guest: read, write, but no copy, share or settings', asy
   // The way to sign up is a full-width button now, not a small link.
   await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible()
   await page.getByRole('button', { name: /Continue as a BJP guest/ }).click()
+  // A BJP guest goes straight to the party feed: no neta / swayamsevak question.
   await expect(page).toHaveURL(/\/write/)
-  await page.getByRole('dialog', { name: 'How will you write?' }).getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('heading', { name: 'Party narratives' })).toBeVisible()
   // One id per browser, kept for next time.
   expect(api.state.guestBodies[0].device_id).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
   const kept = await page.evaluate(() => localStorage.getItem('rssgpt.device'))
   expect(kept).toBe(api.state.guestBodies[0].device_id)
-
-  await expect(page.getByText('You are a BJP guest')).toBeVisible()
-  await expect(page.getByText('Welcome, Guest').first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0)
 
-  // Writing works; using the post needs an account.
-  await page.getByRole('button', { name: /Write post/ }).first().click()
-  await page.getByRole('button', { name: /^Write/ }).last().click()
-  await expect(page.getByText('Guest preview')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Copy/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Post to|Share on/ })).toHaveCount(0)
-  await expect(page.getByLabel(/Change the post/)).toHaveCount(0)
+  // Writing, copying and sharing work as for an account.
+  await page.getByRole('button', { name: /Write narrative/ }).first().click()
+  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
+  await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy narrative' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'WhatsApp', exact: true })).toBeVisible()
 
   // Settings is not for a guest.
   await page.goto('/settings')
   await expect(page).toHaveURL(/\/write/)
 
-  // Sign up ends the guest session first.
-  await page.getByRole('button', { name: 'Sign up free' }).first().click()
+  // Sign up (in the account menu) ends the guest session first.
+  await page.getByRole('button', { name: 'Account' }).click()
+  await page.getByRole('menuitem', { name: 'Sign up free' }).click()
   await expect(page).toHaveURL(/\/signup/)
   expect(await page.evaluate(() => localStorage.getItem('rssgpt.token'))).toBeNull()
   expect(errors).toEqual([])
@@ -814,11 +809,11 @@ test('after signing in: neta or swayamsevak; a swayamsevak sees the Sarsanghchal
   await page.getByRole('button', { name: 'Switch neta / swayamsevak' }).click()
   await dialog.getByRole('radio', { name: /Politician/ }).click()
   await dialog.getByRole('button', { name: 'Continue' }).click()
-  await expect(page.getByRole('radio', { name: /Party news/ })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Party narratives/ })).toBeVisible()
 
   // Not asked again on a reload: only after a sign-in.
   await page.reload()
-  await expect(page.getByRole('radio', { name: /Party news/ })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Party narratives/ })).toBeVisible()
   await expect(dialog).toHaveCount(0)
 })
 

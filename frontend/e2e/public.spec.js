@@ -19,10 +19,10 @@ for (const lang of ['hi', 'en']) {
       await expect(page.locator('html')).toHaveAttribute('lang', lang)
       const h1 = page.locator('h1').first()
       await expect(h1).toBeVisible()
-      await expect(h1).toContainText(lang === 'hi' ? 'राष्ट्र की बात' : "The nation's cause")
+      await expect(h1).toContainText(lang === 'hi' ? 'संगठित हों' : 'Unite and strengthen')
 
       // Every section renders.
-      for (const id of ['issues', 'try', 'voices', 'faq']) {
+      for (const id of ['issues', 'voices', 'warroom', 'how', 'team', 'faq']) {
         await expect(page.locator(`#${id}`)).toHaveCount(1)
       }
       // Scroll through so lazy images and reveals run, then check width.
@@ -46,7 +46,7 @@ test('landing language toggle switches every string', async ({ page }) => {
   await closeLangPopup(page)
   await page.getByRole('button', { name: 'English' }).first().click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page.locator('h1').first()).toContainText("The nation's cause")
+  await expect(page.locator('h1').first()).toContainText('Unite and strengthen')
 })
 
 test('FAQ accordion opens one item at a time', async ({ page }) => {
@@ -101,6 +101,8 @@ test('signed-out app routes go to log in, removed services go home', async ({ pa
 })
 
 test('real news feed reaches the backend through the proxy', async ({ request }) => {
+  // CI runs no backend (the other tests mock the API or need none).
+  test.skip(Boolean(process.env.CI), 'needs the backend running on :8000')
   const res = await request.get('/api/v1/news/?limit=3&include_summary=false')
   expect(res.ok()).toBeTruthy()
   const rows = await res.json()
@@ -171,7 +173,7 @@ test.describe('language pop-up', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     // The curtain lifts onto the page, already in English, and focus goes to its heading.
     await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 5000 })
-    await expect(page.locator('h1').first()).toContainText("The nation's cause")
+    await expect(page.locator('h1').first()).toContainText('Unite and strengthen')
     // Every visit asks again, with the last choice preselected.
     await page.reload()
     const again = page.getByRole('dialog', { name: /अपनी भाषा चुनें/ })
@@ -221,7 +223,7 @@ test.describe('landing arrival', () => {
     await page.goto('/')
     const curtain = page.locator('.sb-ld.is-intro')
     await expect(curtain).toBeVisible()
-    await expect(curtain).toContainText('नया सवेरा')
+    await expect(curtain).toContainText('जय श्री राम')
     // No pop-up while the sunrise plays.
     await page.waitForTimeout(1500)
     await expect(page.getByRole('dialog')).toHaveCount(0)
