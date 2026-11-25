@@ -460,14 +460,14 @@ function drawRam(ctx, { ram, light, small, footY }) {
   // Large, and set low: the rock he stands on runs on behind the footer (or
   // the writer's photo), so the bow, the sun and its rays keep clear of the
   // round photos along the top.
-  const H = small ? 470 : 740;
+  const H = small ? 640 : 880;
   const w = (ram.width / ram.height) * H;
-  const bottom = small ? 650 : footY + 110;
+  const bottom = small ? 840 : footY + 210;
   const top = bottom - H;
   // His weight (46% across: the bow reaches out right) and the sun on the
   // middle of the room left of the words.
   const mid = 298;
-  const x = Math.min(560 - w, mid - w * 0.456);
+  const x = Math.min(590 - w, mid - w * 0.456);
   const sx = mid;
   const sy = top + H * 0.4;
   const R = H * 0.36;
