@@ -119,3 +119,17 @@ def test_a_sangh_story_opens_by_id(monkeypatch):
     assert body["headline"] == "Speech story"
     assert "secret transcript" not in str(body)
     assert TestClient(app).get(f"/news/{ObjectId()}").status_code == 404
+
+
+def test_sangh_parts_split_the_tags_off_and_suggest_sangh_ones():
+    from backend.services.posts_service import PostsService
+    from backend.services.topic_flow import compose
+
+    svc = PostsService.__new__(PostsService)
+    text = "पहली पंक्ति,\nदूसरी पंक्ति।\n\nसंदेश का भाग।\n\n#हिंदुत्व #संघ_शक्ति"
+    parts = svc._sangh_parts(text, {"tags": ["पंच परिवर्तन"], "speaker": "डॉ. मोहन भागवत"})
+    assert parts["couplet"] == "पहली पंक्ति,\nदूसरी पंक्ति।"
+    assert parts["post"] == "संदेश का भाग।"
+    assert parts["suggested_hashtags"][:2] == ["#पंच_परिवर्तन", "#मोहन_भागवत"]
+    assert not any(t in parts["suggested_hashtags"] for t in ("#BJP", "#भाजपा"))
+    assert compose(parts, ["#RSS"]).endswith("संदेश का भाग।\n\n#RSS")

@@ -233,7 +233,7 @@ def suggested_hashtags(parts: dict[str, Any], stance: str) -> list[str]:
 def compose(parts: dict[str, Any], hashtags: list[str] | None = None) -> str:
     """The post as shown and shared: couplet, post, hashtags."""
     tags = hashtags if hashtags is not None else ([parts["hashtag"]] if parts.get("hashtag") else [])
-    blocks = [parts["couplet"], parts["post"]]
+    blocks = [b for b in (parts.get("couplet"), parts.get("post")) if b]
     if tags:
         blocks.append(" ".join(tags))
     return "\n\n".join(blocks)

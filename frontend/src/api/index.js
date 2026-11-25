@@ -217,7 +217,9 @@ function toPost(p, references) {
     storyId: p.news_id,
     headline,
     text: body,
-    tags: p.hashtags?.length ? p.hashtags : tags,
+    // A Sangh post's text always ends with its tags (the server rewrites that
+    // line on an edit, and a refine or version switch brings its own): read them there.
+    tags: !meta.sangh && p.hashtags?.length ? p.hashtags : tags,
     // Exactly what the generator wrote, for copy and share.
     fullText: p.content,
     sources: sourcesFor(meta, references),

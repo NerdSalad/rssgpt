@@ -268,7 +268,7 @@ export default function PreviewPanel({
             </div>
           ) : null}
 
-          {frame && !showing && !posted && (
+          {(frame || sanghPost) && !showing && !posted && (
             <HashtagEditor tags={post.tags || []} onChange={onHashtags} suggestions={post.tagSuggestions} saving={tagsSaving} error={tagsError} />
           )}
 

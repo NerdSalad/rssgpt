@@ -61,6 +61,18 @@ _RESEARCH_CACHE: dict[str, dict[str, ClaimFinding]] = {}
 # the interface to English silently produced English posts.
 
 
+
+# The Sangh hashtag editor's standing suggestions (after the story's own topics):
+# the Sangh and its work only, never a party.
+SANGH_HASHTAGS = [
+    "#राष्ट्रीय_स्वयंसेवक_संघ", "#RSS", "#संघ_शताब्दी", "#RSS100", "#स्वयंसेवक",
+    "#पंच_परिवर्तन", "#राष्ट्र_प्रथम", "#भारत_माता_की_जय",
+]
+SANGH_SPEAKER_HASHTAGS = [
+    ("भागवत", "#मोहन_भागवत"), ("Bhagwat", "#मोहन_भागवत"),
+    ("होसबाले", "#दत्तात्रेय_होसबाले"), ("Hosabale", "#दत्तात्रेय_होसबाले"),
+]
+
 class PostsService:
     def __init__(self) -> None:
         self.repo = PostsRepository()
@@ -158,7 +170,11 @@ class PostsService:
             # A topic-flow post shows its hashtags as the last line of the
             # text, so an edit to them rewrites that line too: copy and share
             # use the text.
-            parts = (existing.get("generation_meta") or {}).get("post_parts")
+            meta = existing.get("generation_meta") or {}
+            parts = meta.get("post_parts")
+            if not parts and meta.get("sangh"):
+                # A Sangh post written before its parts were kept: read them off its text.
+                parts = self._sangh_parts(existing.get("content") or "", None)
             if parts and "content" not in updates:
                 from backend.services.topic_flow import compose
 
@@ -994,6 +1010,28 @@ class PostsService:
             raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Post generation failed. Please try again.")
         return self._fit_platform(text, profile.get("target_platform"))
 
+    def _sangh_parts(self, text: str, news_doc: dict | None) -> dict[str, Any]:
+        """
+        A Sangh post's couplet and body, kept apart from its hashtags so the
+        hashtag editor can rewrite the last line (topic_flow.compose), and the
+        tags the editor offers: the story's own topics, its speaker, then the
+        Sangh's standing ones. Nothing about a party.
+        """
+        import re
+
+        blocks = [b.strip() for b in re.split(r"\n\s*\n", (text or "").strip()) if b.strip()]
+        if len(blocks) > 1 and all(w.startswith("#") for w in blocks[-1].split()):
+            blocks.pop()
+        couplet = blocks.pop(0) if len(blocks) > 1 else ""
+        doc = news_doc or {}
+        speaker = str(doc.get("speaker") or "")
+        suggested = self._normalize_hashtags([
+            *(str(t) for t in (doc.get("tags") or [])[:4]),
+            *(tag for key, tag in SANGH_SPEAKER_HASHTAGS if key in speaker),
+            *SANGH_HASHTAGS,
+        ])
+        return {"couplet": couplet, "post": "\n\n".join(blocks), "suggested_hashtags": suggested}
+
     def _sangh_meta(self, profile: dict[str, Any], news_doc: dict, parent_post_id: str | None) -> dict[str, Any]:
         return {
             "pipeline_version": "sangh_post_v1",
@@ -1028,6 +1066,7 @@ class PostsService:
             )
         post_text = self._write_sangh(news_doc, profile, language=language, temperature=temperature)
         meta = self._sangh_meta(profile, news_doc, None)
+        meta["post_parts"] = self._sangh_parts(post_text, news_doc)
         meta["fingerprint"] = fingerprint
         meta["fingerprint_input"] = fingerprint_input
         try:
@@ -1065,6 +1104,7 @@ class PostsService:
             refinement_note=payload.refinement_note, previous_post=source_doc.get("content") or "",
         )
         new_meta = self._sangh_meta(profile, news_doc, str(source_doc["_id"]))
+        new_meta["post_parts"] = self._sangh_parts(post_text, news_doc)
         new_meta["regenerated_from_post_id"] = str(source_doc["_id"])
         new_meta["refinement_note"] = payload.refinement_note
         stored_input = meta.get("fingerprint_input") or {}
