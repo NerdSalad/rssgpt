@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -125,6 +126,12 @@ def register_http_layer(app: FastAPI) -> None:
     # headers, and the browser shows a server error instead of reporting that
     # the server could not be reached.
     app.middleware("http")(catch_http_exceptions)
+
+    # Compressed when the browser accepts it: the Sangh feed's list (some
+    # 500 KB of Hindi JSON for 800 stories) goes as about a fifth of that, and
+    # stays far under Lambda's 6 MB response limit as the store grows. Mangum
+    # sends a gzipped body base64-encoded, as Lambda needs.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     app.add_middleware(
         CORSMiddleware,
