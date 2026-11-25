@@ -66,8 +66,8 @@ export default function StoryDetail({ story, loading, compact = false }) {
 
       {showBody && (
         <div id={bodyId} className="flex flex-col gap-4">
-          {summary && <p className="m-0 font-serif text-[20px] leading-[1.95] text-ink-2 sm:text-[23px]">{summary}</p>}
-          {extra && <p className="m-0 border-t border-line pt-4 font-serif text-[19px] leading-[1.95] text-ink-2 sm:text-[21px]">{extra}</p>}
+          {summary && <p className="m-0 font-serif text-[20px] leading-[1.95] font-medium text-ink-2 sm:text-[23px]">{summary}</p>}
+          {extra && <p className="m-0 border-t border-line pt-4 font-serif text-[19px] leading-[1.95] font-medium text-ink-2 sm:text-[21px]">{extra}</p>}
           {!summary && !extra && <p className="m-0 text-[15px] text-muted">{t('app.storyDetail.noSummary')}</p>}
         </div>
       )}
