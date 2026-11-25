@@ -457,20 +457,22 @@ function tinted(img, w, h, color) {
  */
 function drawRam(ctx, { ram, light, small, footY }) {
   if (!ram) return;
-  const H = small ? 470 : 700;
+  // Lower and a little smaller than the room allows, so the bow, the sun and
+  // its rays keep clear of the round photos along the top.
+  const H = small ? 400 : 600;
   const w = (ram.width / ram.height) * H;
-  const bottom = small ? 600 : footY + 4;
+  const bottom = small ? 566 : footY + 4;
   const top = bottom - H;
   // His weight (46% across: the bow reaches out right) and the sun on the
   // middle of the room left of the words.
   const mid = 298;
   const x = Math.min(560 - w, mid - w * 0.456);
   const sx = mid;
-  const sy = top + H * 0.36;
+  const sy = top + H * 0.4;
   const R = H * 0.36;
   // The rays, long and short by turns, fading out; kept off the words.
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, 0, 600, footY); ctx.clip();
+  ctx.beginPath(); ctx.rect(0, 150, 600, footY - 150); ctx.clip();
   const rg = ctx.createRadialGradient(sx, sy, R * 0.9, sx, sy, R * 1.9);
   rg.addColorStop(0, light ? 'rgba(226,87,15,0.55)' : 'rgba(255,153,51,0.55)');
   rg.addColorStop(1, 'rgba(255,153,51,0)');
@@ -509,11 +511,14 @@ function drawRam(ctx, { ram, light, small, footY }) {
  */
 function drawHanuman(ctx, { img, light, footY }) {
   if (!img) return;
-  const H = 600;
+  const H = 430;
   const w = (img.width / img.height) * H;
   ctx.save();
   ctx.globalAlpha = light ? 0.16 : 0.2;
-  ctx.drawImage(tinted(img, w, H, light ? '#c2501a' : '#ff9933'), SIZE - 24 - w, footY - H, w, H);
+  // Mirrored: he faces left, into the card.
+  ctx.translate(SIZE - 30, footY - H);
+  ctx.scale(-1, 1);
+  ctx.drawImage(tinted(img, w, H, light ? '#c2501a' : '#ff9933'), 0, 0, w, H);
   ctx.restore();
 }
 
