@@ -50,12 +50,6 @@ export default function StoryDetail({ story, loading, compact = false }) {
       {/* The Sangh's story has no strip: no party chip, label or speaker. */}
       {story.category !== 'sangh' && story.tenant !== 'rss' && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className={cx(
-            'inline-flex min-h-7 items-center rounded-full px-3 text-[12px] font-semibold',
-            story.category === 'opposition' ? 'bg-ink text-paper' : story.category === 'own' ? 'bg-saffron text-ink' : 'bg-paper-2 text-ink-2',
-          )}>
-            {story.source}
-          </span>
           <span className="font-mono text-[12px] tracking-[.06em] text-muted uppercase">{t('app.storyDetail.label')}</span>
           {story.speaker && (
             <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink">

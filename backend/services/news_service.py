@@ -150,7 +150,8 @@ class NewsService:
             headline=no_dashes(doc["headline"]),
             description=no_dashes(doc["description"]),
             summary=no_dashes(doc.get("summary") or doc["description"]) if include_summary else "",
-            source_name=doc.get("source_name"),
+            # Where a story comes from (a party's channel, ANI) is not shown or sent outside local dev.
+            source_name=doc.get("source_name") if show_sources() else None,
             # Internal outside local dev: see backend/rssgpt.py show_sources.
             source_url=doc.get("source_url") if show_sources() else None,
             published_at=doc.get("published_at"),

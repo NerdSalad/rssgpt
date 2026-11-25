@@ -102,7 +102,6 @@ function GridCard({ story, lead, written, onSelect, i }) {
           <span className="flex items-center gap-2">
             <TopicTag story={story} cat={cat} dark big />
             <span className="rounded-full bg-[#F5A524] px-3 py-1 text-[15px] leading-tight font-semibold text-ink">{t('app.feed.top')}</span>
-            <span className="truncate text-[15px] text-[#CFC4B4]">{story.source}</span>
           </span>
           <span className="feed-hl line-clamp-3 pb-1 font-serif text-[26px] font-bold">{story.headline}</span>
           <Speaker story={story} className="text-[15px] text-[#F5A524]" />
@@ -120,7 +119,6 @@ function GridCard({ story, lead, written, onSelect, i }) {
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
         <span className="flex items-center gap-2">
           <TopicTag story={story} cat={cat} big />
-          <span className="truncate text-[15px] text-muted">{story.source}</span>
         </span>
         <span className="feed-hl line-clamp-4 pb-1 font-serif text-[19px] font-bold">{story.headline}</span>
         <Speaker story={story} className="text-[14.5px]" />

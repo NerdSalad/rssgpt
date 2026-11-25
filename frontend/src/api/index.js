@@ -332,7 +332,7 @@ const real = {
     // All of RSS-GPT's own Sangh store, archive included (GET /news/sangh).
     // The whole store, brief (the feed shows headlines; a story opens in full).
     const rows = await request('/news/sangh/brief', { query: { limit: 6000 } })
-    return rows.map((n) => ({ ...toStory(n, lang), category: 'sangh', source: n.source_name || toStory(n, lang).source, featured: Boolean(n.featured) }))
+    return rows.map((n) => ({ ...toStory(n, lang), category: 'sangh', featured: Boolean(n.featured) }))
   },
   async generatePost({ storyId, platform, tone, voice, language, profileOverrides }) {
     const r = await request('/posts/generate', {
