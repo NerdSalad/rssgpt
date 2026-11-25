@@ -20,7 +20,7 @@ export default {
     preview: 'नैरेटिव की इमेज',
     look: 'रूप',
     looks: { dark: 'गहरा', light: 'हल्का' },
-    download: 'इमेज डाउनलोड करें (8K)',
+    download: 'इमेज डाउनलोड करें',
     downloading: '8K इमेज बन रही है…',
     downloadFailed: 'बड़ी इमेज नहीं बन सकी। फिर से कोशिश करें।',
     back: 'टेक्स्ट नैरेटिव पर लौटें',

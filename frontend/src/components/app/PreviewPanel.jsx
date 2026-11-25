@@ -122,17 +122,23 @@ export default function PreviewPanel({
     sanghTemplate: sanghTpl,
     format,
   })
-  // The whole card in view when it opens: the page scrolls to it, and it is
-  // never taller than the window (see the preview below).
+  // The card in view when it opens: the page scrolls to it.
   const previewRef = useRef(null)
   // After the page has laid itself out again (the story steps aside as the
   // image opens).
   useEffect(() => {
     if (!imageMode) return undefined
-    let raf = requestAnimationFrame(() => {
-      raf = requestAnimationFrame(() => previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-    })
-    return () => cancelAnimationFrame(raf)
+    // The window alone scrolls, its top just under the header (68 px); once
+    // more a moment later if the story stepping aside moved it.
+    const go = (smooth) => {
+      const el = previewRef.current
+      if (!el) return
+      const off = el.getBoundingClientRect().top - 80
+      if (Math.abs(off) > 4) window.scrollTo({ top: window.scrollY + off, behavior: smooth ? 'smooth' : 'auto' })
+    }
+    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => go(true)) })
+    const again = setTimeout(() => go(false), 450)
+    return () => { cancelAnimationFrame(raf); clearTimeout(again) }
   }, [imageMode])
 
   const imageButton = post && (
@@ -342,15 +348,12 @@ export default function PreviewPanel({
       {busy ? (
         <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
       ) : imageMode ? (
-        // As large as fits: the full width, or less, so the whole card stays
-        // in the window just below the header (68 px) when scrolled to.
+        // Large, as the square card was: the column's width on a phone, a
+        // little less (88%) on a wider screen, centred.
         <div
           ref={previewRef}
-          className="relative mx-auto max-w-full scroll-mt-[80px] overflow-hidden rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)]"
-          style={{
-            aspectRatio: '4 / 5',
-            width: 'min(100%, calc((100dvh - 92px) * 0.8))',
-          }}
+          className="relative mx-auto w-full scroll-mt-[80px] overflow-hidden rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)] sm:w-[88%]"
+          style={{ aspectRatio: '4 / 5' }}
         >
           <canvas ref={image.canvasRef} aria-label={t('app.image.preview')} className="block h-full w-full" />
           {!image.file && (

@@ -20,7 +20,7 @@ export default {
     preview: 'The narrative as an image',
     look: 'Look',
     looks: { dark: 'Dark', light: 'Light' },
-    download: 'Download image (8K)',
+    download: 'Download image',
     downloading: 'Making the 8K image…',
     downloadFailed: 'Could not make the large image. Try again.',
     back: 'Back to the text narrative',

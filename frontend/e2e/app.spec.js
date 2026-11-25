@@ -822,7 +822,7 @@ test('after signing in: neta or swayamsevak; a swayamsevak sees the Sarsanghchal
   await expect(dialog).toHaveCount(0)
 })
 
-test('image card: 4:5, the whole card in the window, downloaded at 8K', async ({ page }) => {
+test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 })
   const api = fakeBackend()
   await signedIn(page, api)
@@ -833,17 +833,17 @@ test('image card: 4:5, the whole card in the window, downloaded at 8K', async ({
   await page.getByRole('button', { name: /Make an image/ }).first().click()
   const preview = page.getByLabel('The narrative as an image')
   await expect(preview).toBeVisible()
-  // Wait for the page to scroll to the card, then the whole card is in the window.
+  // Wait for the page to scroll to the card: its top just under the header.
   const fits = async (ratio) => {
     await expect.poll(async () => {
       const box = await preview.boundingBox()
-      return box && box.y >= 0 && box.y + box.height <= 800 && Math.abs(box.height / box.width - ratio) < 0.02
+      return box && box.y >= 0 && box.y < 120 && Math.abs(box.height / box.width - ratio) < 0.02
     }, { timeout: 5000 }).toBe(true)
   }
   await fits(1.25)
   await page.screenshot({ path: `${SHOTS}/image-portrait.png` })
   const dl = page.waitForEvent('download', { timeout: 60000 })
-  await page.getByRole('button', { name: 'Download image (8K)' }).click()
+  await page.getByRole('button', { name: 'Download image' }).click()
   const file = await dl
   expect(file.suggestedFilename()).toMatch(/-8k\.jpg$/)
 })
