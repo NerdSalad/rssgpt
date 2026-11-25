@@ -60,14 +60,14 @@ export default function StoryDetail({ story, loading, compact = false }) {
         </div>
       )}
 
-      <h3 className={cx('m-0 font-serif font-bold text-ink', compact ? 'text-[18px] leading-[1.6]' : 'text-[clamp(24px,2.6vw,32px)] leading-[1.45]')}>
+      <h3 className={cx('m-0 font-serif font-bold text-ink', compact ? 'text-[21px] leading-[1.6]' : 'text-[clamp(26px,2.8vw,34px)] leading-[1.5]')}>
         {story.headline}
       </h3>
 
       {showBody && (
         <div id={bodyId} className="flex flex-col gap-4">
-          {summary && <p className="m-0 font-serif text-[18px] leading-[2] text-ink-2 sm:text-[20px]">{summary}</p>}
-          {extra && <p className="m-0 border-t border-line pt-4 font-serif text-[17px] leading-[1.95] text-ink-2 sm:text-[18px]">{extra}</p>}
+          {summary && <p className="m-0 font-serif text-[20px] leading-[1.95] text-ink-2 sm:text-[23px]">{summary}</p>}
+          {extra && <p className="m-0 border-t border-line pt-4 font-serif text-[19px] leading-[1.95] text-ink-2 sm:text-[21px]">{extra}</p>}
           {!summary && !extra && <p className="m-0 text-[15px] text-muted">{t('app.storyDetail.noSummary')}</p>}
         </div>
       )}
