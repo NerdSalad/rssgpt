@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { canShareFile, downloadFile, SHARE_PLATFORMS, shareImage } from '../../utils/shareImage'
-import { cx, Icons, PLATFORM_BRAND, PlatformLogo, RollButton } from '../sb'
+import { cx, Icons, PLATFORM_BRAND, PlatformLogo } from '../sb'
 import BjpCardOptions from './BjpCardOptions.jsx'
 
 /**
@@ -111,10 +111,56 @@ function SanghTemplates({ sangh }) {
   )
 }
 
-export default function PostImagePanel({ file, text, look, onLook, onBack, photo = null, bjp = null, who = null, sangh = null }) {
+// The card's size: square, or Instagram's tall 4:5.
+function FormatPicker({ format }) {
+  const { t } = useTranslation()
+  return (
+    <fieldset className="m-0 flex flex-col gap-2 rounded-[14px] border-0 bg-paper-2 p-3">
+      <legend className="float-left mb-2 p-0 text-[14px] font-bold text-ink">{t('app.image.format.title')}</legend>
+      <div role="radiogroup" aria-label={t('app.image.format.title')} className="grid grid-cols-2 gap-2">
+        {['square', 'portrait'].map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={format.value === id}
+            onClick={() => format.set(id)}
+            className={cx(
+              'flex items-center justify-center gap-2.5 rounded-[12px] border-[1.5px] px-2 py-2.5 text-[14px] font-semibold transition-colors',
+              format.value === id ? 'border-saffron-deep bg-saffron-tint text-ink' : 'border-ink/30 bg-card text-ink-2 hover:border-ink',
+            )}
+          >
+            <span aria-hidden="true" className={cx('shrink-0 rounded-[4px] border-2 border-current', id === 'square' ? 'h-6 w-6' : 'h-7 w-[22px]')} />
+            {t(`app.image.format.${id}`)}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+export default function PostImagePanel({ file, download = null, text, look, onLook, onBack, photo = null, bjp = null, who = null, sangh = null, format = null }) {
   const { t } = useTranslation()
   const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
   const sheet = file ? canShareFile(file) : false
+
+  // The 8K file is drawn when asked for (it takes a moment and a lot of memory).
+  const save = async () => {
+    if (!file || saving) return
+    setNote('')
+    if (!download) { downloadFile(file); return }
+    setSaving(true)
+    try {
+      const big = await download()
+      if (big) downloadFile(big)
+      else setNote(t('app.image.downloadFailed'))
+    } catch {
+      setNote(t('app.image.downloadFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const share = (platform) => {
     if (!file) return
@@ -128,6 +174,7 @@ export default function PostImagePanel({ file, text, look, onLook, onBack, photo
     <div className="flex flex-col gap-4 rounded-[18px] border-[1.5px] border-ink bg-card p-4 sm:p-5">
       {bjp && <BjpCardOptions bjp={bjp} />}
       {sangh && <SanghTemplates sangh={sangh} />}
+      {format && <FormatPicker format={format} />}
       {who && <WhoFields who={who} />}
       {photo && <PhotoPicker photo={photo} />}
       <div role="radiogroup" aria-label={t('app.image.look')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">
@@ -164,9 +211,16 @@ export default function PostImagePanel({ file, text, look, onLook, onBack, photo
       {note && <p role="status" className="m-0 text-[14px] font-semibold text-ink">{note}</p>}
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <RollButton onClick={() => file && downloadFile(file)} disabled={!file} className="min-w-0 flex-[1_1_200px]">
-          {t('app.image.download')}
-        </RollButton>
+        <button
+          type="button"
+          onClick={save}
+          disabled={!file || saving}
+          aria-busy={saving}
+          className="inline-flex min-h-12 min-w-0 flex-[1_1_200px] items-center justify-center gap-2 rounded-full bg-ink px-5 text-[16px] font-semibold text-paper transition-colors hover:bg-saffron-deep disabled:opacity-60"
+        >
+          {saving ? <span className="sb-spin block size-4 rounded-full border-2 border-current border-r-transparent" /> : <Icons.Download size={18} />}
+          {saving ? t('app.image.downloading') : t('app.image.download')}
+        </button>
         <button
           type="button"
           onClick={onBack}

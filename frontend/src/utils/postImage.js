@@ -33,11 +33,44 @@
  */
 
 export const SIZE = 1080;
+// The 4:5 portrait card's height (Instagram's tallest feed post); the square is SIZE.
+export const PORTRAIT_H = 1350;
 const LEFT = 64;
 const TOP = 52;
 const FOOT_H = 150;
-const FOOT_Y = SIZE - FOOT_H;
-const COPY_BOTTOM = SIZE - 170;
+
+// The card is laid out at 1080 wide and drawn at RES times that (the 8K file
+// is RES 7680 / 1080). Set at the start of a draw, before anything is drawn;
+// the drawing after it is synchronous, so two draws never mix their RES.
+let RES = 1;
+
+/** An offscreen canvas for w x h (layout units) at the draw's resolution. */
+function sheet(w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * RES));
+  c.height = Math.max(1, Math.round(h * RES));
+  const g = c.getContext('2d');
+  g.scale(RES, RES);
+  scaleShadows(g);
+  return [c, g];
+}
+
+// A canvas's transform does not scale shadows: on a context drawn at RES, the
+// blur and offsets are set in layout units and stored at RES times.
+function scaleShadows(ctx) {
+  if (ctx.pcShadows) return;
+  const proto = Object.getPrototypeOf(ctx);
+  for (const name of ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']) {
+    const d = Object.getOwnPropertyDescriptor(proto, name);
+    if (!d?.get || !d?.set) continue;
+    Object.defineProperty(ctx, name, {
+      configurable: true,
+      get() { return d.get.call(this) / RES; },
+      set(v) { d.set.call(this, v * RES); },
+    });
+  }
+  ctx.pcShadows = true;
+}
 // How far the main leaders stand above the footer; their foot fades out.
 const LIFT = 70;
 
@@ -243,10 +276,7 @@ function loadFonts() {
 
 /** The photo at w x h with its bottom `fade` px fading to nothing. */
 function fadedFoot(img, w, h, fade = 160) {
-  const c = document.createElement('canvas');
-  c.width = Math.round(w);
-  c.height = Math.round(h);
-  const g = c.getContext('2d');
+  const [c, g] = sheet(w, h);
   g.drawImage(img, 0, 0, w, h);
   g.globalCompositeOperation = 'destination-out';
   const m = g.createLinearGradient(0, h - fade, 0, h);
@@ -337,18 +367,15 @@ function archPath(ctx, x, y, w, h) {
  * The Sangh's hero, on the left: Akhand Bharat in saffron, glowing, and the
  * Sarsanghchalak rising out of it, his foot fading into the map.
  */
-function drawRising(ctx, { map, mapLine, flag, T }) {
+function drawRising(ctx, { map, mapLine, flag, T, dy = 0 }) {
   // Akhand Bharat whole (nothing cut on the left), running on behind the
   // words but fading out under them, and the Om bhagwa dhwaj at its heart.
   const mw = 780;
   const mh = map ? (map.height / map.width) * mw : 0;
   const mx = 6; // never cut on the left
-  const my = 206; // from under the round photos down into the footer's edge
+  const my = 206 + dy; // from under the round photos down into the footer's edge
   const layer = (img, paint) => {
-    const c = document.createElement('canvas');
-    c.width = Math.round(mw);
-    c.height = Math.round(mh);
-    const g = c.getContext('2d');
+    const [c, g] = sheet(mw, mh);
     g.drawImage(img, 0, 0, mw, mh);
     g.globalCompositeOperation = 'source-in';
     g.fillStyle = paint(g);
@@ -439,14 +466,11 @@ function drawDhwaj(ctx, x, y, k = 1) {
 
 /** A silhouette (black on clear) in one colour, at w x h. */
 function tinted(img, w, h, color) {
-  const c = document.createElement('canvas');
-  c.width = Math.round(w);
-  c.height = Math.round(h);
-  const g = c.getContext('2d');
-  g.drawImage(img, 0, 0, c.width, c.height);
+  const [c, g] = sheet(w, h);
+  g.drawImage(img, 0, 0, w, h);
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = color;
-  g.fillRect(0, 0, c.width, c.height);
+  g.fillRect(0, 0, w, h);
   return c;
 }
 
@@ -455,14 +479,15 @@ function tinted(img, w, h, color) {
  * his bow, a sun behind him and its rays spreading out. Smaller and higher
  * when the writer's photo stands at the bottom left.
  */
-function drawRam(ctx, { ram, light, small, footY }) {
+function drawRam(ctx, { ram, light, small, footY, ex = 0 }) {
   if (!ram) return;
   // Large, and set low: the rock he stands on runs on behind the footer (or
   // the writer's photo), so the bow, the sun and its rays keep clear of the
   // round photos along the top.
   const H = small ? 640 : 880;
   const w = (ram.width / ram.height) * H;
-  const bottom = small ? 840 : footY + 210;
+  // On the tall card he stands higher on his rock (the room above is the tall card's).
+  const bottom = small ? 840 + ex : footY + 210 - ex * 0.45;
   const top = bottom - H;
   // His weight (46% across: the bow reaches out right) and the sun on the
   // middle of the room left of the words.
@@ -565,10 +590,7 @@ function composeDuo(front, back) {
   // The one behind stands with his head above the front leader's.
   b.y = 0;
   a.y = a.h * 0.12;
-  const c = document.createElement('canvas');
-  c.width = Math.round(b.x + b.w);
-  c.height = Math.round(a.y + a.h);
-  const g = c.getContext('2d');
+  const [c, g] = sheet(b.x + b.w, a.y + a.h);
   // A head-and-shoulders photo behind ends above the front leader's foot:
   // its cut edge fades out instead of hanging in the air.
   if (b.y + b.h < c.height - 8) g.drawImage(fadedFoot(back, b.w, b.h, b.h * 0.3), b.x, b.y, b.w, b.h);
@@ -603,6 +625,9 @@ export async function drawPostImage(canvas, {
   template = 'classic', front = null, team: teamOverride = null,
   // No photo yet: show where it goes (the on-screen preview, never the file).
   placeholder = false,
+  // 'square' (1080 x 1080) or 'portrait' (1080 x 1350, 4:5); drawn at `scale`
+  // times that (1 on screen; the 8K file is 7680 / 1080).
+  format = 'square', scale = 1,
 }) {
   // The Sangh's card: 'classic' (Akhand Bharat and the dhwaj) or 'ram' (Shri Ram before the sun).
   const ramHero = PARTIES[party]?.mirror && template === 'ram';
@@ -618,8 +643,14 @@ export async function drawPostImage(canvas, {
   const teamSrc = !P.mirror && Array.isArray(teamOverride) ? teamOverride.slice(0, 4) : P.team;
   const T = (LOOKS[look] || LOOKS.dark)[party] || LOOKS.dark.bjp;
   const light = look === 'light';
-  canvas.width = SIZE;
-  canvas.height = SIZE;
+  // The tall card is the square with EX more room in the middle: the header
+  // and the footer keep their places from the top and the bottom.
+  const HT = format === 'portrait' ? PORTRAIT_H : SIZE;
+  const EX = HT - SIZE;
+  const FOOT_Y = HT - FOOT_H;
+  const COPY_BOTTOM = HT - 170;
+  canvas.width = Math.round(SIZE * scale);
+  canvas.height = Math.round(HT * scale);
   const ctx = canvas.getContext('2d');
   await loadFonts();
   const [ram, hanuman] = P.mirror ? await Promise.all([loadImage(ramHero ? P.ram : ''), loadImage(P.hanuman)]) : [null, null];
@@ -627,6 +658,10 @@ export async function drawPostImage(canvas, {
     loadImage(P.logo), loadImage(frontSrc ? frontSrc[0] : P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
     loadImage(photo), loadImage(frontSrc && frontSrc.length > 1 ? frontSrc[1] : ''), ...teamSrc.map(loadImage),
   ]);
+  // Nothing is awaited from here on: the whole card is drawn at this RES.
+  RES = scale;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  scaleShadows(ctx);
   const me = meImg || (placeholder ? photoPlaceholder(look === 'light') : null);
   // Two cut-outs are set together here; one source is already a set photo.
   const leader = leaderSet && front2 ? composeDuo(leaderSet, front2) : leaderSet;
@@ -638,7 +673,7 @@ export async function drawPostImage(canvas, {
     const s = Math.min((SIZE / 2) / me.height, 440 / me.width);
     meBox = { w: me.width * s, h: me.height * s };
     meBox.x = 14;
-    meBox.y = SIZE - meBox.h;
+    meBox.y = HT - meBox.h;
   } else if (me) {
     // The BJP's card: standing on the footer, under the column (left, or
     // right when the leaders are on the left); the words end above it.
@@ -649,7 +684,7 @@ export async function drawPostImage(canvas, {
   }
   // The Sangh's footer is taller (a larger name and brand): the words end above it.
   const footH = P.mirror ? 196 : FOOT_H;
-  const footY = SIZE - footH;
+  const footY = HT - footH;
   // The poster's words keep to the top; the leaders take the rest.
   const copyBottom = P.mirror ? footY - 24 : poster ? FOOT_Y - 470 : meBox ? meBox.y - 18 : COPY_BOTTOM;
   const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
@@ -659,23 +694,23 @@ export async function drawPostImage(canvas, {
   const width = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
 
   // ── Ground ──────────────────────────────────────────────────────────────
-  const g = light ? ctx.createLinearGradient(0, 0, SIZE, SIZE) : ctx.createLinearGradient(SIZE * 0.25, 0, SIZE * 0.75, SIZE);
+  const g = light ? ctx.createLinearGradient(0, 0, SIZE, HT) : ctx.createLinearGradient(SIZE * 0.25, 0, SIZE * 0.75, HT);
   T.bg.forEach((c, i) => g.addColorStop(i / (T.bg.length - 1), c));
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.fillRect(0, 0, SIZE, HT);
   const gx = P.mirror || flip ? SIZE * 0.24 : poster ? SIZE * 0.5 : SIZE * 0.84;
-  const glow = ctx.createRadialGradient(gx, SIZE * 0.4, 0, gx, SIZE * 0.4, light ? 700 : 620);
+  const glow = ctx.createRadialGradient(gx, HT * 0.4, 0, gx, HT * 0.4, light ? 700 : 620);
   glow.addColorStop(0, T.glow);
   glow.addColorStop(0.64, 'rgba(0,0,0,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.fillRect(0, 0, SIZE, HT);
   if (!light) {
     const g2 = ctx.createRadialGradient(0, 0, 0, 0, 0, 800);
     g2.addColorStop(0, T.glow2);
     g2.addColorStop(0.6, 'rgba(0,0,0,0)');
     ctx.globalAlpha = 0.55;
     ctx.fillStyle = g2;
-    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.fillRect(0, 0, SIZE, HT);
     // A fine grain, so the dark ground does not band.
     const dot = document.createElement('canvas');
     dot.width = 6; dot.height = 6;
@@ -684,37 +719,39 @@ export async function drawPostImage(canvas, {
     dc.beginPath(); dc.arc(3, 3, 1, 0, Math.PI * 2); dc.fill();
     ctx.globalAlpha = 0.05;
     ctx.fillStyle = ctx.createPattern(dot, 'repeat');
-    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.fillRect(0, 0, SIZE, HT);
     ctx.globalAlpha = 1;
   }
 
   // ── The main leader ─────────────────────────────────────────────────────
   if (P.mirror && ramHero) {
-    drawRam(ctx, { ram, light, small: Boolean(meBox), footY });
+    drawRam(ctx, { ram, light, small: Boolean(meBox), footY, ex: EX });
   } else if (P.mirror) {
-    drawRising(ctx, { map, mapLine, flag, T });
+    drawRising(ctx, { map, mapLine, flag, T, dy: EX * 0.55 });
   } else if (poster) {
     // Drawn after the column, under the headline.
   } else if (light) {
     const ax = flip ? 30 : SIZE - 30 - 460;
-    const ay = FOOT_Y - 780;
+    // Taller on the tall card.
+    const AH = 780 + EX * 0.5;
+    const ay = FOOT_Y - AH;
     ctx.save();
     ctx.shadowColor = 'rgba(80,30,0,0.45)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 30;
-    archPath(ctx, ax, ay, 460, 780);
-    const ag = ctx.createLinearGradient(0, ay, 0, ay + 780);
+    archPath(ctx, ax, ay, 460, AH);
+    const ag = ctx.createLinearGradient(0, ay, 0, ay + AH);
     ag.addColorStop(0, T.arch[0]); ag.addColorStop(1, T.arch[1]);
     ctx.fillStyle = ag;
     ctx.fill();
     ctx.restore();
     // The party-colour edge round the arch.
-    archPath(ctx, ax - 10, ay - 10, 480, 800);
-    const eg = ctx.createLinearGradient(0, ay - 10, 0, ay + 790);
+    archPath(ctx, ax - 10, ay - 10, 480, AH + 20);
+    const eg = ctx.createLinearGradient(0, ay - 10, 0, ay + AH + 10);
     P.stripe.forEach((c, i) => eg.addColorStop(i / (P.stripe.length - 1), c));
     ctx.lineWidth = 4;
     ctx.strokeStyle = eg;
     ctx.stroke();
     ctx.save();
-    archPath(ctx, ax, ay, 460, 780);
+    archPath(ctx, ax, ay, 460, AH);
     ctx.clip();
     if (leader && P.leaderBox) {
       const w = P.leaderBox.w;
@@ -724,7 +761,7 @@ export async function drawPostImage(canvas, {
       // Filling the arch, standing on the footer: a little wider than the
       // arch, so only the outer edge of the arms and the microphone stand is
       // cut, and no empty ground is left at its foot.
-      const s = Math.min(720 / leader.height, 540 / leader.width);
+      const s = Math.min((720 + EX * 0.5) / leader.height, 540 / leader.width);
       const w = leader.width * s;
       const h = leader.height * s;
       ctx.drawImage(leader, ax + (460 - w) / 2, FOOT_Y - h, w, h);
@@ -743,7 +780,7 @@ export async function drawPostImage(canvas, {
     } else if (leader) {
       // Never wider than the space right of the text column.
       // Taller with no round photos above.
-      const s = Math.min((team.length ? 860 : 900) / leader.height, 470 / leader.width);
+      const s = Math.min(((team.length ? 860 : 900) + EX * 0.5) / leader.height, 470 / leader.width);
       photo = { w: leader.width * s, h: leader.height * s };
       photo.x = flip ? -6 : SIZE + 6 - photo.w;
       photo.y = FOOT_Y - photo.h - LIFT;
@@ -861,8 +898,8 @@ export async function drawPostImage(canvas, {
   // never overflows, and it leaves room for the rest.
   let h1 = 108;
   let h2 = 128;
-  const maxLines = P.mirror ? 8 : poster ? 3 : 6;
-  const maxHead = P.mirror ? 620 : poster ? 290 : Math.max(260, copyBottom - (TOP + 68 + 44 + 78) - 24);
+  const maxLines = P.mirror ? (EX ? 9 : 8) : poster ? 3 : 6;
+  const maxHead = P.mirror ? 620 + EX * 0.8 : poster ? 290 + EX * 0.5 : Math.max(260, copyBottom - (TOP + 68 + 44 + 78) - 24);
   for (let a = headAt(h1, h2); h1 > 52 && (a.lines > maxLines || a.height > maxHead || a.widest > colW); a = headAt(h1, h2)) { h1 -= 2; h2 -= 2; }
   const h1Start = h1;
   let punchSize = 37;
@@ -893,10 +930,12 @@ export async function drawPostImage(canvas, {
     }
   }
   const B = laid.B;
-  if (laid.fits && !P.mirror && !poster) {
+  // The Sangh's words keep under the header on the square; on the tall card
+  // they come down into the middle with the map or Shri Ram.
+  if (laid.fits && !poster && (!P.mirror || EX)) {
     // The words sit a little below the top, in the room the column has.
     const extra = Math.max(0, B.punchTop - 24 - B.contentBottom);
-    const down = Math.round(extra * 0.42);
+    const down = Math.round(extra * (P.mirror ? 0.5 : 0.42));
     B.kickerY += down;
     B.headY += down;
     B.contentBottom += down;

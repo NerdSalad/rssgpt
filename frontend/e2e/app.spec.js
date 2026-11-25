@@ -123,6 +123,7 @@ function fakeBackend() {
     }
     if (path === '/news/') return json(state.news || news)
     if (path === '/news/sangh') return json(state.sangh || [])
+    if (path === '/news/sangh/brief') return json(state.sangh || [])
     if (path === '/posts/daily-quota') {
       const used = state.posts.filter((p) => p.status === 'published').length
       return json({ daily_used: used, daily_limit: 5, daily_remaining: 5 - used, reset_at: NOW(), total_posts: state.posts.length })
@@ -819,4 +820,33 @@ test('after signing in: neta or swayamsevak; a swayamsevak sees the Sarsanghchal
   await page.reload()
   await expect(page.getByRole('radio', { name: /Party news/ })).toBeVisible()
   await expect(dialog).toHaveCount(0)
+})
+
+test('image card: the whole card in the window, square or 4:5, downloaded at 8K', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  const api = fakeBackend()
+  await signedIn(page, api)
+  await page.goto('/write')
+  await page.getByRole('button', { name: /राम मंदिर परिसर/ }).click()
+  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
+  await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  const preview = page.getByLabel('The narrative as an image')
+  await expect(preview).toBeVisible()
+  // Wait for the page to scroll to the card, then the whole card is in the window.
+  const fits = async (ratio) => {
+    await expect.poll(async () => {
+      const box = await preview.boundingBox()
+      return box && box.y >= 0 && box.y + box.height <= 800 && Math.abs(box.height / box.width - ratio) < 0.02
+    }, { timeout: 5000 }).toBe(true)
+  }
+  await fits(1)
+  await page.screenshot({ path: `${SHOTS}/image-square.png` })
+  await page.getByRole('radio', { name: 'Instagram 4:5' }).click()
+  await fits(1.25)
+  await page.screenshot({ path: `${SHOTS}/image-portrait.png` })
+  const dl = page.waitForEvent('download', { timeout: 60000 })
+  await page.getByRole('button', { name: 'Download image (8K)' }).click()
+  const file = await dl
+  expect(file.suggestedFilename()).toMatch(/-8k\.jpg$/)
 })

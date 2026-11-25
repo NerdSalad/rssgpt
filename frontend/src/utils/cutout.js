@@ -12,8 +12,10 @@ import { FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision'
 
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.1.1/wasm'
 const MODEL = '/models/selfie_segmenter.tflite'
-const MAX_IN = 1024 // longest side looked at
-const MAX_OUT = 720 // longest side kept
+const MAX_IN = 1024 // longest side the segmenter looks at
+// Longest side kept: the mask is laid over the photo at up to this size, so
+// the person stays sharp on the 8K card (they stand some 3800 px tall there).
+const MAX_OUT = 1600
 
 let segmenter = null
 async function getSegmenter() {
@@ -72,18 +74,13 @@ export async function cutOutPerson(file) {
   mctx.putImageData(md, 0, 0)
   result.close?.()
 
-  const out = document.createElement('canvas')
-  out.width = w
-  out.height = h
-  const o = out.getContext('2d')
-  o.filter = 'blur(1.2px)'
-  o.drawImage(m, 0, 0, w, h)
-  o.filter = 'none'
-  o.globalCompositeOperation = 'source-in'
-  o.drawImage(src, 0, 0)
-
-  // Crop to the person.
-  const px = o.getImageData(0, 0, w, h).data
+  // Where the person is, at the size looked at.
+  const look = document.createElement('canvas')
+  look.width = w
+  look.height = h
+  const lo = look.getContext('2d')
+  lo.drawImage(m, 0, 0, w, h)
+  const px = lo.getImageData(0, 0, w, h).data
   let x0 = w, y0 = h, x1 = 0, y1 = 0
   for (let y = 0; y < h; y += 2) {
     for (let x = 0; x < w; x += 2) {
@@ -98,10 +95,20 @@ export async function cutOutPerson(file) {
   if (x1 <= x0 || y1 <= y0) throw new Error('no person found')
   const cw = x1 - x0 + 1
   const ch = y1 - y0 + 1
-  const s = Math.min(1, MAX_OUT / Math.max(cw, ch))
+  // The crop in the original photo, kept at up to MAX_OUT on its longest side.
+  const r = img.width / w
+  const s = Math.min(r, MAX_OUT / Math.max(cw, ch))
   const fin = document.createElement('canvas')
   fin.width = Math.round(cw * s)
   fin.height = Math.round(ch * s)
-  fin.getContext('2d').drawImage(out, x0, y0, cw, ch, 0, 0, fin.width, fin.height)
-  return fin.toDataURL('image/png')
+  const f = fin.getContext('2d')
+  // The mask, its soft edge kept in step with the larger size.
+  f.filter = `blur(${(1.2 * s).toFixed(2)}px)`
+  f.drawImage(m, (x0 / w) * mw, (y0 / h) * mh, (cw / w) * mw, (ch / h) * mh, 0, 0, fin.width, fin.height)
+  f.filter = 'none'
+  f.globalCompositeOperation = 'source-in'
+  f.drawImage(img, x0 * r, y0 * r, cw * r, ch * r, 0, 0, fin.width, fin.height)
+  // WebP keeps it small enough to stay saved on the phone (PNG where WebP is not made).
+  const webp = fin.toDataURL('image/webp', 0.92)
+  return webp.startsWith('data:image/webp') ? webp : fin.toDataURL('image/png')
 }

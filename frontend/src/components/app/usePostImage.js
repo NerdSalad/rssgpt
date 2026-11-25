@@ -1,16 +1,33 @@
-import { useEffect, useRef, useState } from 'react'
-import { drawPostImage } from '../../utils/postImage'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { drawPostImage, PORTRAIT_H, SIZE } from '../../utils/postImage'
 import { cardLeaders } from '../../data/bjpLeaders'
+
+// The download's widths, largest first: 8K, then 4K, then the card's own size.
+// A browser that cannot make a canvas that large (an iPhone stops near 16.7
+// million pixels; a phone short of memory sooner) gets the next.
+const WIDTHS = [7680, 4096, SIZE]
+const IOS_MAX_PIXELS = 16_000_000
+const isIOS = typeof navigator !== 'undefined'
+  && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+
+function toBlob(canvas, type, quality) {
+  return new Promise((resolve) => {
+    try { canvas.toBlob(resolve, type, quality) } catch { resolve(null) }
+  })
+}
 
 /**
  * The post drawn on the image card (utils/postImage.js), kept ready as a PNG
- * file for a click to download or share: a share must start inside the click,
- * with nothing awaited first. Draws only while `active`, and again whenever
- * the words, the look or the writer change.
+ * file for a click to share: a share must start inside the click, with
+ * nothing awaited first. Draws only while `active`, and again whenever the
+ * words, the look, the size or the writer change. `download()` draws the same
+ * card at 8K (or the largest the device can) for the Download button.
  */
-export default function usePostImage({ active, post, look, author, role, photo = '', bjp = null, sanghTemplate = 'classic' }) {
+export default function usePostImage({ active, post, look, author, role, photo = '', bjp = null, sanghTemplate = 'classic', format = 'square' }) {
   const canvasRef = useRef(null)
   const [file, setFile] = useState(null)
+  // The card's options as last drawn, for the large download.
+  const lastOpts = useRef(null)
   const headline = post?.headline || ''
   const text = post?.text || ''
   const tags = (post?.tags || []).join(' ')
@@ -28,8 +45,8 @@ export default function usePostImage({ active, post, look, author, role, photo =
     const rest = headline ? paras : paras.slice(1)
     // The Sangh's card carries the headline (the couplet) alone, and the
     // writer's photo when there is one.
-    const bodyFor = Promise.resolve(sangh ? '' : rest.join('\n'))
-    const opts = (body) => ({
+    const body = sangh ? '' : rest.join('\n')
+    const opts = {
       headline: headline || paras[0] || '',
       body,
       hashtags: tags ? tags.split(' ') : [],
@@ -39,18 +56,21 @@ export default function usePostImage({ active, post, look, author, role, photo =
       author: author || '',
       role: role || '',
       photo,
+      format,
       ...(sangh ? { template: sanghTemplate } : !bjp ? {} : { template: bjp.template, ...cardLeaders(bjp.front, bjp.team) }),
-    })
+    }
+    lastOpts.current = opts
     // On screen, with no photo yet, the card shows where it goes ("add your
     // photo"); the file to share is drawn apart, without that.
-    bodyFor.then((body) => live && canvasRef.current && drawPostImage(canvasRef.current, { ...opts(body), placeholder: !photo })
+    drawPostImage(canvasRef.current, { ...opts, placeholder: !photo })
       .then(async () => {
+        if (!live) return null
         if (photo) return canvasRef.current
         const off = document.createElement('canvas')
-        await drawPostImage(off, opts(body))
+        await drawPostImage(off, opts)
         return off
-      }))
-      .then((c) => new Promise((resolve) => (live && c ? c.toBlob(resolve, 'image/png') : resolve(null))))
+      })
+      .then((c) => (live && c ? toBlob(c, 'image/png') : null))
       .then((blob) => {
         if (live && blob) setFile(new File([blob], `rssgpt-post-${id || 'new'}-${look}.png`, { type: 'image/png' }))
       })
@@ -58,7 +78,37 @@ export default function usePostImage({ active, post, look, author, role, photo =
       live = false
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- bjp is read through bjpKey
-  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey, sanghTemplate])
+  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey, sanghTemplate, format])
 
-  return { canvasRef, file }
+  // The card at 8K (7680 wide), or the largest this device can draw, as a JPEG
+  // (an 8K PNG runs to 30-50 MB; at quality 0.95 the JPEG is a few MB and
+  // reads the same). Resolves to a File, or null.
+  const download = useCallback(async () => {
+    const opts = lastOpts.current
+    if (!opts) return null
+    const tall = opts.format === 'portrait' ? PORTRAIT_H / SIZE : 1
+    for (const w of WIDTHS) {
+      const width = isIOS ? Math.min(w, Math.floor(Math.sqrt(IOS_MAX_PIXELS / tall))) : w
+      const c = document.createElement('canvas')
+      try {
+        await drawPostImage(c, { ...opts, scale: width / SIZE })
+      } catch {
+        continue
+      }
+      // A canvas larger than the browser allows draws nothing: its corner (the
+      // card's stripe, never clear) stays empty.
+      let drawn = false
+      try { drawn = c.width > 0 && c.getContext('2d').getImageData(2, 2, 1, 1).data[3] > 0 } catch { /* next size */ }
+      if (!drawn) { c.width = 0; c.height = 0; continue }
+      const blob = await toBlob(c, 'image/jpeg', 0.95)
+      c.width = 0; c.height = 0 // let the memory go now
+      if (blob && blob.size > 10_000) {
+        const label = width >= 7000 ? '8k' : width >= 3800 ? '4k' : 'hd'
+        return new File([blob], `rssgpt-post-${id || 'new'}-${opts.look}-${label}.jpg`, { type: 'image/jpeg' })
+      }
+    }
+    return null
+  }, [id])
+
+  return { canvasRef, file, download }
 }
