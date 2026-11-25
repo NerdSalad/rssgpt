@@ -112,14 +112,8 @@ export default function PreviewPanel({
     try { localStorage.setItem('rssgpt.sanghCard', v) } catch { /* this visit only */ }
     setSanghTplState(v)
   }
-  // The card's size: square (1:1) or Instagram's tall 4:5, kept on this device.
-  const [format, setFormatState] = useState(() => {
-    try { return localStorage.getItem('rssgpt.cardFormat') === 'portrait' ? 'portrait' : 'square' } catch { return 'square' }
-  })
-  const setFormat = (v) => {
-    try { localStorage.setItem('rssgpt.cardFormat', v) } catch { /* this visit only */ }
-    setFormatState(v)
-  }
+  // Every card is Instagram's tall 4:5 (1080 x 1350).
+  const format = 'portrait'
   const image = usePostImage({
     active: imageMode, post: shown, look, author: cardName.trim(), role: cardRole.trim(),
     // No photo by default: the card shows where one goes until it is added.
@@ -132,14 +126,14 @@ export default function PreviewPanel({
   // never taller than the window (see the preview below).
   const previewRef = useRef(null)
   // After the page has laid itself out again (the story steps aside as the
-  // image opens, and a new size changes the card's height).
+  // image opens).
   useEffect(() => {
     if (!imageMode) return undefined
     let raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(() => previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
     })
     return () => cancelAnimationFrame(raf)
-  }, [imageMode, format])
+  }, [imageMode])
 
   const imageButton = post && (
     <button
@@ -225,7 +219,6 @@ export default function PreviewPanel({
       {post && imageMode && (
         <PostImagePanel
           file={image.file} download={image.download} text={text} look={look} onLook={setLook} onBack={() => setImageFor(null)}
-          format={{ value: format, set: setFormat }}
           photo={{ value: photo, set: setPhoto }}
           who={{ name: cardName, role: cardRole, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
           bjp={post.sangh ? null : { value: bjpChoice, set: setBjpChoice }}
@@ -350,13 +343,13 @@ export default function PreviewPanel({
         <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
       ) : imageMode ? (
         // As large as fits: the full width, or less, so the whole card stays
-        // in the window below the header (no scrolling to see its foot).
+        // in the window just below the header (68 px) when scrolled to.
         <div
           ref={previewRef}
-          className="relative mx-auto max-w-full scroll-mt-28 overflow-hidden rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)]"
+          className="relative mx-auto max-w-full scroll-mt-[80px] overflow-hidden rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)]"
           style={{
-            aspectRatio: format === 'portrait' ? '4 / 5' : '1 / 1',
-            width: `min(100%, calc((100dvh - 9.5rem) * ${format === 'portrait' ? 0.8 : 1}))`,
+            aspectRatio: '4 / 5',
+            width: 'min(100%, calc((100dvh - 92px) * 0.8))',
           }}
         >
           <canvas ref={image.canvasRef} aria-label={t('app.image.preview')} className="block h-full w-full" />

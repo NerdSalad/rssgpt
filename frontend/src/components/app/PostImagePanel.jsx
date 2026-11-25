@@ -111,35 +111,7 @@ function SanghTemplates({ sangh }) {
   )
 }
 
-// The card's size: square, or Instagram's tall 4:5.
-function FormatPicker({ format }) {
-  const { t } = useTranslation()
-  return (
-    <fieldset className="m-0 flex flex-col gap-2 rounded-[14px] border-0 bg-paper-2 p-3">
-      <legend className="float-left mb-2 p-0 text-[14px] font-bold text-ink">{t('app.image.format.title')}</legend>
-      <div role="radiogroup" aria-label={t('app.image.format.title')} className="grid grid-cols-2 gap-2">
-        {['square', 'portrait'].map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={format.value === id}
-            onClick={() => format.set(id)}
-            className={cx(
-              'flex items-center justify-center gap-2.5 rounded-[12px] border-[1.5px] px-2 py-2.5 text-[14px] font-semibold transition-colors',
-              format.value === id ? 'border-saffron-deep bg-saffron-tint text-ink' : 'border-ink/30 bg-card text-ink-2 hover:border-ink',
-            )}
-          >
-            <span aria-hidden="true" className={cx('shrink-0 rounded-[4px] border-2 border-current', id === 'square' ? 'h-6 w-6' : 'h-7 w-[22px]')} />
-            {t(`app.image.format.${id}`)}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
-
-export default function PostImagePanel({ file, download = null, text, look, onLook, onBack, photo = null, bjp = null, who = null, sangh = null, format = null }) {
+export default function PostImagePanel({ file, download = null, text, look, onLook, onBack, photo = null, bjp = null, who = null, sangh = null }) {
   const { t } = useTranslation()
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
@@ -174,7 +146,6 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
     <div className="flex flex-col gap-4 rounded-[18px] border-[1.5px] border-ink bg-card p-4 sm:p-5">
       {bjp && <BjpCardOptions bjp={bjp} />}
       {sangh && <SanghTemplates sangh={sangh} />}
-      {format && <FormatPicker format={format} />}
       {who && <WhoFields who={who} />}
       {photo && <PhotoPicker photo={photo} />}
       <div role="radiogroup" aria-label={t('app.image.look')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">

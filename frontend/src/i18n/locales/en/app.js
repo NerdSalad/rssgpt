@@ -23,7 +23,6 @@ export default {
     download: 'Download image (8K)',
     downloading: 'Making the 8K image…',
     downloadFailed: 'Could not make the large image. Try again.',
-    format: { title: 'Size', square: 'Square 1:1', portrait: 'Instagram 4:5' },
     back: 'Back to the text narrative',
     sheet: 'Your phone’s share menu opens with the image and the text.',
     how: 'The image downloads and the text is copied; attach the image in the app that opens.',

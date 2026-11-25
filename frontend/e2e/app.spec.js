@@ -822,7 +822,7 @@ test('after signing in: neta or swayamsevak; a swayamsevak sees the Sarsanghchal
   await expect(dialog).toHaveCount(0)
 })
 
-test('image card: the whole card in the window, square or 4:5, downloaded at 8K', async ({ page }) => {
+test('image card: 4:5, the whole card in the window, downloaded at 8K', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 })
   const api = fakeBackend()
   await signedIn(page, api)
@@ -840,9 +840,6 @@ test('image card: the whole card in the window, square or 4:5, downloaded at 8K'
       return box && box.y >= 0 && box.y + box.height <= 800 && Math.abs(box.height / box.width - ratio) < 0.02
     }, { timeout: 5000 }).toBe(true)
   }
-  await fits(1)
-  await page.screenshot({ path: `${SHOTS}/image-square.png` })
-  await page.getByRole('radio', { name: 'Instagram 4:5' }).click()
   await fits(1.25)
   await page.screenshot({ path: `${SHOTS}/image-portrait.png` })
   const dl = page.waitForEvent('download', { timeout: 60000 })
