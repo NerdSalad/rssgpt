@@ -723,8 +723,10 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   const cols = await page.locator('#feed-h').locator('xpath=ancestor::section[1]//ul').first().evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
   expect(cols).toBe(4)
   // Arrow keys move between the categories; the heading and count follow.
-  await page.getByRole('radio', { name: /Party narratives/ }).focus()
-  await page.keyboard.press('ArrowDown')
+  const party = page.getByRole('radio', { name: /Party narratives/ })
+  await party.focus()
+  await expect(party).toBeFocused()
+  await party.press('ArrowDown')
   await expect(page.getByRole('radio', { name: /Opposition narratives/ })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('radio', { name: /Opposition narratives/ })).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Opposition narratives' })).toBeVisible()

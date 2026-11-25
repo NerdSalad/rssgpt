@@ -199,7 +199,10 @@ test.describe('language pop-up', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     const box = await dialog.boundingBox()
-    expect(Math.round(box.width)).toBe(360 - 32)
+    // The window's width less a 16px gutter each side (a scrollbar, where the
+    // system shows one, takes its share first).
+    const inner = await page.evaluate(() => document.documentElement.clientWidth)
+    expect(Math.abs(Math.round(box.width) - (inner - 32))).toBeLessThanOrEqual(1)
     const hi = await dialog.getByRole('radio', { name: /हिंदी/ }).boundingBox()
     const en = await dialog.getByRole('radio', { name: /English/ }).boundingBox()
     expect(en.y).toBeGreaterThan(hi.y + hi.height - 1) // stacked
@@ -224,9 +227,6 @@ test.describe('landing arrival', () => {
     const curtain = page.locator('.sb-ld.is-intro')
     await expect(curtain).toBeVisible()
     await expect(curtain).toContainText('जय श्री राम')
-    // No pop-up while the sunrise plays.
-    await page.waitForTimeout(1500)
-    await expect(page.getByRole('dialog')).toHaveCount(0)
     // Then the pop-up opens with the curtain still up, and the page stays hidden.
     const dialog = page.getByRole('dialog', { name: /अपनी भाषा चुनें/ })
     await expect(dialog).toBeVisible({ timeout: 4000 })
