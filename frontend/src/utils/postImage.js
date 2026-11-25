@@ -479,6 +479,10 @@ function tinted(img, w, h, color) {
  * his bow, a sun behind him and its rays spreading out. Smaller and higher
  * when the writer's photo stands at the bottom left.
  */
+// How far Shri Ram rises on the tall card, as parts of its extra height.
+const RAM_LIFT = 0.95;
+const RAM_LIFT_SMALL = 0.45;
+
 function drawRam(ctx, { ram, light, small, footY, ex = 0 }) {
   if (!ram) return;
   // Large, and set low: the rock he stands on runs on behind the footer (or
@@ -487,12 +491,13 @@ function drawRam(ctx, { ram, light, small, footY, ex = 0 }) {
   const H = small ? 640 : 880;
   const w = (ram.width / ram.height) * H;
   // On the tall card he stands higher on his rock (the room above is the tall card's).
-  const bottom = small ? 840 + ex : footY + 210 - ex * 0.45;
+  const bottom = small ? 840 + ex * RAM_LIFT_SMALL : footY + 210 - ex * RAM_LIFT;
   const top = bottom - H;
   // His weight (46% across: the bow reaches out right) and the sun on the
   // middle of the room left of the words.
-  const mid = 298;
-  const x = Math.min(590 - w, mid - w * 0.456);
+  // A little further left on the tall card, whose words start further left.
+  const mid = ex ? 268 : 298;
+  const x = Math.min((ex ? 560 : 590) - w, mid - w * 0.456);
   const sx = mid;
   const sy = top + H * 0.4;
   const R = H * 0.36;
@@ -670,7 +675,8 @@ export async function drawPostImage(canvas, {
   let meBox = null;
   if (me && P.mirror) {
     // Bottom left, its foot on the card's bottom edge, as tall as half the card.
-    const s = Math.min((SIZE / 2) / me.height, 440 / me.width);
+    // Larger on the tall card.
+    const s = EX ? Math.min((SIZE / 2 + EX * 0.5) / me.height, 470 / me.width) : Math.min((SIZE / 2) / me.height, 440 / me.width);
     meBox = { w: me.width * s, h: me.height * s };
     meBox.x = 14;
     meBox.y = HT - meBox.h;
@@ -683,14 +689,20 @@ export async function drawPostImage(canvas, {
     meBox.y = FOOT_Y - meBox.h;
   }
   // The Sangh's footer is taller (a larger name and brand): the words end above it.
-  const footH = P.mirror ? 196 : FOOT_H;
+  const footH = P.mirror ? (EX ? 240 : 196) : FOOT_H;
+  // The footer's words grow with it on the tall card.
+  const fk = P.mirror ? footH / 196 : 1;
   const footY = HT - footH;
   // The poster's words keep to the top; the leaders take the rest.
   const copyBottom = P.mirror ? footY - 24 : poster ? FOOT_Y - 470 : meBox ? meBox.y - 18 : COPY_BOTTOM;
   const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
-  const colW = P.mirror ? 470 : poster ? SIZE - 2 * LEFT : light ? 500 : 560;
+  // The Sangh's column is wider on the tall card, for a larger headline.
+  const colW = P.mirror ? (EX ? 510 : 470) : poster ? SIZE - 2 * LEFT : light ? 500 : 560;
   // The column's left edge: on the left, or on the right when mirrored.
   const X = P.mirror || flip ? SIZE - 48 - colW : LEFT;
+  // The Sangh's header and round photos keep the square card's places, even
+  // where the tall card's column starts further left.
+  const X0 = P.mirror ? SIZE - 48 - 470 : X;
   const width = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
 
   // ── Ground ──────────────────────────────────────────────────────────────
@@ -896,10 +908,10 @@ export async function drawPostImage(canvas, {
 
   // Headline: the largest size at which it is at most four lines, a word
   // never overflows, and it leaves room for the rest.
-  let h1 = 108;
-  let h2 = 128;
-  const maxLines = P.mirror ? (EX ? 9 : 8) : poster ? 3 : 6;
-  const maxHead = P.mirror ? 620 + EX * 0.8 : poster ? 290 + EX * 0.5 : Math.max(260, copyBottom - (TOP + 68 + 44 + 78) - 24);
+  let h1 = EX ? 128 : 108;
+  let h2 = EX ? 150 : 128;
+  const maxLines = P.mirror ? (EX ? 10 : 8) : poster ? 3 : EX ? 8 : 6;
+  const maxHead = P.mirror ? 620 + EX : poster ? 290 + EX * 0.5 : Math.max(260, copyBottom - (TOP + 68 + 44 + 78) - 24);
   for (let a = headAt(h1, h2); h1 > 52 && (a.lines > maxLines || a.height > maxHead || a.widest > colW); a = headAt(h1, h2)) { h1 -= 2; h2 -= 2; }
   const h1Start = h1;
   let punchSize = 37;
@@ -959,7 +971,7 @@ export async function drawPostImage(canvas, {
     // The header starts where the words start, as long as it fits the margin.
     const hw = 102 + Math.max(width(`700 38px ${HIND}`, P.name), width(`700 29px ${HIND}`, P.line));
     ctx.save();
-    ctx.translate(Math.min(shift, Math.max(0, colW - hw)), 0);
+    ctx.translate(Math.max(X0 - X, Math.min(shift, Math.max(0, colW - hw))), 0);
     drawHeader();
     ctx.restore();
     ctx.translate(shift, 0);
@@ -1119,7 +1131,7 @@ export async function drawPostImage(canvas, {
   const GAP = P.mirror ? 5 : 16;
   const teamY = TOP + (P.mirror ? 34 : 38);
   // Mirrored, the row ends before the header's mark (the column starts at X).
-  let tx = P.mirror ? Math.max(14, X - 30 - (team.length * 2 * R + (team.length - 1) * GAP)) : flip ? 48 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
+  let tx = P.mirror ? Math.max(14, X0 - 30 - (team.length * 2 * R + (team.length - 1) * GAP)) : flip ? 48 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
   (poster ? [] : team).forEach((img) => {
     ring(img, tx + R, teamY, R);
     tx += 2 * R + GAP;
@@ -1153,12 +1165,14 @@ export async function drawPostImage(canvas, {
     // under it: to the right of the photo, or centred without one. No
     // hashtags on the Sangh's card.
     const left = meBox ? meBox.x + meBox.w + 24 : 220;
-    const right = SIZE - 290;
+    // Clear of the brand on the right, whatever its size.
+    const brandW = Math.max(width(`700 ${Math.round(44 * fk)}px ${POPPINS}`, 'RSS-GPT'), width(`600 ${Math.round(25 * fk)}px ${HIND}`, 'AI से बनी पोस्ट'));
+    const right = Math.min(SIZE - 290, SIZE - 36 - brandW - 40);
     const mid = (left + right) / 2;
     const nameW = right - left - 70;
-    let ns = 84;
+    let ns = Math.round(84 * fk);
     while (ns > 40 && width(`700 ${ns}px ${KHAND}`, author) > nameW) ns -= 2;
-    let rs = 40;
+    let rs = Math.round(40 * fk);
     while (rs > 24 && width(`700 ${rs}px ${HIND}`, role) > nameW + 50) rs -= 1;
     ctx.textAlign = 'center';
     ctx.fillStyle = T.brand;
@@ -1181,11 +1195,11 @@ export async function drawPostImage(canvas, {
     }
     ctx.textAlign = 'right';
     ctx.fillStyle = T.brand;
-    ctx.font = `700 44px ${POPPINS}`;
-    ctx.fillText('RSS-GPT', SIZE - 36, cy + 4);
+    ctx.font = `700 ${Math.round(44 * fk)}px ${POPPINS}`;
+    ctx.fillText('RSS-GPT', SIZE - 36, cy + 4 * fk);
     ctx.fillStyle = T.muted;
-    ctx.font = `600 25px ${HIND}`;
-    ctx.fillText('AI से बनी पोस्ट', SIZE - 36, cy + 42);
+    ctx.font = `600 ${Math.round(25 * fk)}px ${HIND}`;
+    ctx.fillText('AI से बनी पोस्ट', SIZE - 36, cy + 42 * fk);
     ctx.textAlign = 'left';
     return;
   }
