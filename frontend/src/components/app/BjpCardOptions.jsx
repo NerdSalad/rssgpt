@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Icons } from '../sb'
+import { Dropdown, Icons } from '../sb'
 import { BJP_LEADERS, BJP_REGIONS, bjpLeader, bjpLeaderName, MAX_TEAM } from '../../data/bjpLeaders'
 
 /**
@@ -12,22 +12,18 @@ import { BJP_LEADERS, BJP_REGIONS, bjpLeader, bjpLeaderName, MAX_TEAM } from '..
 function LeaderSelect({ value, onChange, exclude = [], placeholder, label, lang, disabled = false }) {
   const { t } = useTranslation()
   return (
-    <select
-      aria-label={label}
+    <Dropdown
+      ariaLabel={label}
       value={value || ''}
       disabled={disabled}
-      onChange={(e) => e.target.value && onChange(e.target.value)}
-      className="h-12 w-full min-w-0 rounded-full border-[1.5px] border-ink bg-card px-4 text-[15px] font-semibold text-ink disabled:opacity-50"
-    >
-      {placeholder && <option value="">{placeholder}</option>}
-      {BJP_REGIONS.map((r) => (
-        <optgroup key={r} label={t(`app.image.bjp.regions.${r}`)}>
-          {BJP_LEADERS.filter((l) => l.region === r && (l.slug === value || !exclude.includes(l.slug))).map((l) => (
-            <option key={l.slug} value={l.slug}>{bjpLeaderName(l, lang)}</option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
+      placeholder={placeholder}
+      onChange={(v) => v && onChange(v)}
+      options={BJP_REGIONS.map((r) => ({
+        group: t(`app.image.bjp.regions.${r}`),
+        options: BJP_LEADERS.filter((l) => l.region === r && (l.slug === value || !exclude.includes(l.slug)))
+          .map((l) => ({ value: l.slug, label: bjpLeaderName(l, lang) })),
+      }))}
+    />
   )
 }
 

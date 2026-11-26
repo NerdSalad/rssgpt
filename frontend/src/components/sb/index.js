@@ -16,3 +16,4 @@ export { Field, TextInput, Select, PhoneInput, Checkbox, OrDivider } from './Fie
 export * as Icons from './Icons'
 export { cx, useReducedMotion, prefersReducedMotion, PLATFORM_LIMITS, PLATFORMS, charCount } from './util'
 export { default as PlatformLogo, PLATFORM_BRAND } from './PlatformLogo'
+export { default as Dropdown } from './Dropdown'

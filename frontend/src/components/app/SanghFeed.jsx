@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cx, Icons } from '../sb'
+import { cx, Dropdown, Icons } from '../sb'
 import Pager from './Pager.jsx'
 import { PAGE_SIZE } from './feedShared.jsx'
 import { shuffled } from '../../utils/feedSeed'
@@ -140,9 +140,14 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
                 className={cx(selectCls, 'w-full pl-11')}
               />
             </label>
-            <select aria-label={t('app.sangh.f.topic')} value={topic} onChange={(e) => pick(setTopic)(e.target.value)} className={cx(selectCls, 'flex-[1_1_150px]')}>
-              {[{ id: '' }, ...TOPICS, OTHER].map((x) => <option key={x.id || 'all'} value={x.id}>{x.id ? t(`app.sangh.topics.${x.id}`) : t('app.sangh.f.allTopics')}</option>)}
-            </select>
+            <Dropdown
+              ariaLabel={t('app.sangh.f.topic')}
+              value={topic}
+              onChange={(v) => pick(setTopic)(v)}
+              options={[{ id: '' }, ...TOPICS, OTHER].map((x) => ({ value: x.id, label: x.id ? t(`app.sangh.topics.${x.id}`) : t('app.sangh.f.allTopics') }))}
+              className="flex-[1_1_180px]"
+              buttonClassName="h-11 border-line font-medium"
+            />
           </div>
           {anyFilter && (
             <button type="button" onClick={clear} className="self-end px-1 text-[14px] font-semibold text-saffron-deep underline underline-offset-4">
