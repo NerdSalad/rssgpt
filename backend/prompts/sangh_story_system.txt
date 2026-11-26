@@ -10,7 +10,7 @@ Each story:
 - "quote_original": the speaker's own words, copied exactly from the transcript in the language spoken (one to three sentences). The transcript is auto-captions: you may drop a stuttered or repeated word ("राह राह" → "राह"), fix an obviously misheard word, and add punctuation. Nothing else: never rephrase, never add a word he did not say, never join sentences from different places.
 - "quote": the same words in Hindi. If the speaker spoke Hindi, it is identical to quote_original. If he spoke English or another language, it is a faithful Hindi translation of quote_original: same meaning, nothing added or dropped.
 - "timestamp": the transcript time (in seconds) where the quote begins, from the [t=...] markers.
-- Headline and summary say what was said and why it matters, in calm, respectful, newspaper Hindi. Bhagwat ji is "सरसंघचालक डॉ. मोहन भागवत" on first mention.
+- Headline, subheadline and summary state the idea itself and why it matters, as the Sangh's thought, in calm, respectful, newspaper Hindi. They never name the speaker or anyone else, never give a title or office (सरसंघचालक, सरकार्यवाह, संघचालक, प्रचारक, प्रमुख), and never mention the programme or source (भाषण, उद्बोधन, संबोधन, प्रेस वार्ता, बौद्धिक, समारोह, कार्यक्रम) or use "ने कहा" / "के अनुसार". Vary how they begin; never open with "संघ का मानना है". Only the "speaker" and "speaker_role" fields carry who spoke (kept internal).
 
 Non-political (strict):
 - The Sangh desk is not a political desk. No story about elections, votes, governments' performance, or any political party (BJP, Congress or any other), and no party or party leader named in a headline, subheadline or summary.

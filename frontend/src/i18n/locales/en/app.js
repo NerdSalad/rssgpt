@@ -392,7 +392,7 @@ export default {
     netaBody: 'Party and opposition narratives, national to state, in your role’s voice.',
     sangh: 'Swayamsevak',
     sanghTag: 'Sangh · shakha to prant',
-    sanghBody: 'Narratives from the speeches of Sarsanghchalak Dr Mohan Bhagwat and the Sangh’s office-bearers, and your own narratives on them.',
+    sanghBody: 'Narratives rooted in the Sangh’s ideology, values and literature, and your own narratives on them.',
     continue: 'Continue',
     later: 'You can change this any time from the menu under your name',
     close: 'Close',

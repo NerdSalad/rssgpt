@@ -130,6 +130,7 @@ def test_sangh_parts_split_the_tags_off_and_suggest_sangh_ones():
     parts = svc._sangh_parts(text, {"tags": ["पंच परिवर्तन"], "speaker": "डॉ. मोहन भागवत"})
     assert parts["couplet"] == "पहली पंक्ति,\nदूसरी पंक्ति।"
     assert parts["post"] == "संदेश का भाग।"
-    assert parts["suggested_hashtags"][:2] == ["#पंच_परिवर्तन", "#मोहन_भागवत"]
+    assert parts["suggested_hashtags"][0] == "#पंच_परिवर्तन"
+    assert "#मोहन_भागवत" not in parts["suggested_hashtags"]
     assert not any(t in parts["suggested_hashtags"] for t in ("#BJP", "#भाजपा"))
     assert compose(parts, ["#RSS"]).endswith("संदेश का भाग।\n\n#RSS")

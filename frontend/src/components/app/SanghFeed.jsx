@@ -52,11 +52,20 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState('')
   const [page, setPage] = useState(1)
-  // The stories the team put on top (newest first), then the rest shuffled.
-  const ordered = useMemo(() => [
-    ...stories.filter((s) => s.featured).sort((a, b) => (b.date || 0) - (a.date || 0)),
-    ...shuffled(stories.filter((s) => !s.featured)),
-  ], [stories])
+  // The stories the team put on top (newest first), then the last year's
+  // shuffled, then the older ones shuffled: an old story (a lockdown-era
+  // one) never opens the feed.
+  const ordered = useMemo(() => {
+    const yearAgo = Date.now() - 365 * 24 * 3600 * 1000
+    const rest = stories.filter((s) => !s.featured)
+    const recent = rest.filter((s) => s.date && s.date.getTime() >= yearAgo)
+    const older = rest.filter((s) => !(s.date && s.date.getTime() >= yearAgo))
+    return [
+      ...stories.filter((s) => s.featured).sort((a, b) => (b.date || 0) - (a.date || 0)),
+      ...shuffled(recent),
+      ...shuffled(older),
+    ]
+  }, [stories])
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     const tp = [...TOPICS, OTHER].find((x) => x.id === topic)

@@ -166,7 +166,8 @@ class NewsService:
             region=str(doc.get("region") or "").strip() or None,
             legacy_source=doc.get("legacy_source") if show_sources() else None,
             original_sort_timestamp=doc.get("original_sort_timestamp"),
-            speaker=_speaker(doc),
+            # A Sangh story names no one outside the pipeline (its narratives are the Sangh's thought).
+            speaker=None if str(doc.get("tenant_slug") or "") == "rss" else _speaker(doc),
             featured=bool(doc.get("featured")),
             created_at=doc["created_at"],
             updated_at=doc["updated_at"],

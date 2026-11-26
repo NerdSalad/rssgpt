@@ -1,0 +1,136 @@
+"""
+Rewrite the Sangh stories so they name no one and no programme.
+
+The swayamsevak feed presents its narratives as the Sangh's thought, not as
+reports of who said what where: a story's headline, subheadline (description)
+and summary may not name a speaker (Dr Mohan Bhagwat, the Sarsanghchalak, the
+Sarkaryavah or anyone else), an office or title, or the programme it came from
+(a speech, an udbodhan, a press conference, a samaroh). DeepSeek rewrites the
+three fields to carry the same idea in the Sangh's own voice; the originals
+are kept on the document under "original" (never sent by the API).
+
+    python -m backend.scripts.anonymize_sangh_news                # dry run, 5 stories
+    python -m backend.scripts.anonymize_sangh_news --apply        # every story not yet done
+    python -m backend.scripts.anonymize_sangh_news --apply --all  # again, even those done
+
+Writes only rssgpt.sangh_news.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+
+from openai import OpenAI
+
+from backend.core.config import settings
+from backend.db.mongo import db
+
+VERSION = 1
+MODEL = "deepseek-chat"
+
+# What may not appear in a story the feed shows (also checked after the rewrite).
+NAMED = re.compile(
+    r"सरसंघचालक|सरकार्यवाह|सह\s*सरकार्यवाह|संघचालक|प्रचार\s*प्रमुख|भागवत|होसबा?ले|आंबेकर|अंबेकर|कृष्ण\s*गोपाल|"
+    r"उद्बोधन|भाषण|संबोधन|प्रेस\s*वार्ता|पत्रकार\s*वार्ता|बौद्धिक|व्याख्यान|समारोह|कार्यक्रम\s+में|ने\s+कहा"
+)
+
+SYSTEM = """You rewrite short Hindi stories for a feed of Rashtriya Swayamsevak Sangh thought (संघ विचार).
+
+Each story came from someone's address at a programme. Rewrite it so it carries the same idea as the Sangh's own thought, with no trace of who said it or where:
+- Never name or describe any person: no names (मोहन भागवत, दत्तात्रेय होसबाले or anyone), no titles or offices (सरसंघचालक, सरकार्यवाह, संघचालक, प्रचारक, प्रमुख, अध्यक्ष, डॉ., जी), no "उन्होंने", "वक्ता", "ने कहा", "के अनुसार".
+- Never mention a programme or a source: no भाषण, उद्बोधन, संबोधन, प्रेस वार्ता, बौद्धिक, व्याख्यान, समारोह, कार्यक्रम, सभा, बैठक, शिविर, or a place or date of one.
+- State the idea directly, as a conviction, the way a thoughtful article would. Vary how you begin: start from the idea itself ("परिवार ही संस्कार की पहली पाठशाला है..."), a fact, or a question. Use "संघ का मानना है" or "संघ" only when the idea is about the Sangh itself, and never to open a summary. Feeds of these stories must not read alike.
+- Keep every fact and the meaning exactly; add nothing, invent nothing. A view stays a view.
+- Calm, respectful newspaper Hindi in Devanagari. No dash characters (— or –).
+- headline: one line, at most 14 words, no colon followed by a name or title.
+- description: one line, at most 25 words.
+- summary: two to four sentences.
+
+Output ONLY a JSON object: {"headline": "", "description": "", "summary": ""}"""
+
+
+def rewrite(client: OpenAI, doc: dict) -> dict | None:
+    src = doc.get("original") or {}
+    story = {
+        "headline": src.get("headline") or doc.get("headline") or "",
+        "description": src.get("description") or doc.get("description") or "",
+        "summary": src.get("summary") or doc.get("summary") or "",
+    }
+    for attempt in range(3):
+        resp = client.chat.completions.create(
+            model=MODEL,
+            messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": json.dumps(story, ensure_ascii=False)}],
+            temperature=0.3 if attempt == 0 else 0.6,
+            response_format={"type": "json_object"},
+            max_tokens=900,
+        )
+        try:
+            out = json.loads(resp.choices[0].message.content or "{}")
+        except json.JSONDecodeError:
+            continue
+        out = {k: str(out.get(k) or "").replace("—", ",").replace("–", ",").strip() for k in ("headline", "description", "summary")}
+        if not out["headline"] or not out["summary"]:
+            continue
+        if any(NAMED.search(v) for v in out.values()):
+            continue
+        # The story's own speaker, by any part of the name longer than an initial.
+        parts = [w for w in re.split(r"[\s.]+", str(doc.get("speaker") or "")) if len(w) > 2 and w not in {"डॉ", "श्री", "जी", "अज्ञात", "माननीय"}]
+        if any(w in v for w in parts for v in out.values()):
+            continue
+        if out["summary"].startswith("संघ का मानना"):
+            continue
+        return {"story": story, "out": out}
+    return None
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--all", action="store_true", help="also stories already rewritten")
+    ap.add_argument("--workers", type=int, default=8)
+    args = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+
+    col = db["sangh_news"]
+    query = {} if args.all else {"anon_version": {"$ne": VERSION}}
+    docs = list(col.find(query, {"headline": 1, "description": 1, "summary": 1, "original": 1, "speaker": 1}))
+    if not args.apply:
+        docs = docs[:5]
+    print(f"{len(docs)} stories to rewrite", flush=True)
+    client = OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
+    done = failed = 0
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = {pool.submit(rewrite, client, d): d for d in docs}
+        for fut in as_completed(futures):
+            d = futures[fut]
+            try:
+                r = fut.result()
+            except Exception as exc:  # noqa: BLE001
+                print(f"  {d['_id']} error {type(exc).__name__}", flush=True)
+                failed += 1
+                continue
+            if not r:
+                print(f"  {d['_id']} could not be rewritten cleanly; left as it was", flush=True)
+                failed += 1
+                continue
+            if not args.apply:
+                print(f"- {r['story']['headline']}\n  -> {r['out']['headline']}\n  {r['out']['summary'][:160]}", flush=True)
+                continue
+            col.update_one({"_id": d["_id"]}, {"$set": {
+                **r["out"],
+                "original": r["story"],
+                "anon_version": VERSION,
+                "updated_at": datetime.now(timezone.utc),
+            }})
+            done += 1
+            if done % 50 == 0:
+                print(f"  {done} rewritten", flush=True)
+    print(f"rewritten {done}, failed {failed}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

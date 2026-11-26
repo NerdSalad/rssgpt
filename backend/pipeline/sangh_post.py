@@ -51,7 +51,15 @@ FORMAT_RULES = (
 
 
 def political_words(text: str) -> list[str]:
-    return sorted({m.group(0) for m in POLITICAL.finditer(text or "")})
+    return sorted({m.group(0) for m in POLITICAL.finditer(text or "")} | {m.group(0) for m in NAMED.finditer(text or "")})
+
+
+# Nobody named, no office and no programme: the narratives are the Sangh's
+# thought, never a report of who said what where.
+NAMED = re.compile(
+    r"सरसंघचालक|सरकार्यवाह|संघचालक|प्रचार\s*प्रमुख|भागवत|होसबा?ले|आंबेकर|अंबेकर|कृष्ण\s*गोपाल|"
+    r"उद्बोधन|भाषण|संबोधन|प्रेस\s*वार्ता|पत्रकार\s*वार्ता|बौद्धिक|व्याख्यान|समारोह"
+)
 
 
 def _system_prompt(prompts_dir: Path, profile: dict[str, Any], language: str, refinement_note: Optional[str]) -> str:
@@ -83,11 +91,9 @@ def story_payload(doc: dict[str, Any]) -> dict[str, Any]:
         "headline": doc.get("headline") or "",
         "subheadline": doc.get("description") or "",
         "summary": doc.get("summary") or "",
-        "speaker": doc.get("speaker") or "",
-        "speaker_role": doc.get("speaker_role") or "",
+        # Who said it, their office and the programme are left out: the post
+        # speaks the idea as the Sangh's own thought and names no one.
         "quote": doc.get("quote") or "",
-        "kind": doc.get("kind") or "",
-        "programme": doc.get("video_title") or "",
         "date": published.date().isoformat() if hasattr(published, "date") else "",
     }
 

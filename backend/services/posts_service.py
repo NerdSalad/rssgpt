@@ -68,10 +68,7 @@ SANGH_HASHTAGS = [
     "#राष्ट्रीय_स्वयंसेवक_संघ", "#RSS", "#संघ_शताब्दी", "#RSS100", "#स्वयंसेवक",
     "#पंच_परिवर्तन", "#राष्ट्र_प्रथम", "#भारत_माता_की_जय",
 ]
-SANGH_SPEAKER_HASHTAGS = [
-    ("भागवत", "#मोहन_भागवत"), ("Bhagwat", "#मोहन_भागवत"),
-    ("होसबाले", "#दत्तात्रेय_होसबाले"), ("Hosabale", "#दत्तात्रेय_होसबाले"),
-]
+
 
 class PostsService:
     def __init__(self) -> None:
@@ -1014,8 +1011,8 @@ class PostsService:
         """
         A Sangh post's couplet and body, kept apart from its hashtags so the
         hashtag editor can rewrite the last line (topic_flow.compose), and the
-        tags the editor offers: the story's own topics, its speaker, then the
-        Sangh's standing ones. Nothing about a party.
+        tags the editor offers: the story's own topics, then the Sangh's
+        standing ones. Never a person's name. Nothing about a party.
         """
         import re
 
@@ -1024,10 +1021,8 @@ class PostsService:
             blocks.pop()
         couplet = blocks.pop(0) if len(blocks) > 1 else ""
         doc = news_doc or {}
-        speaker = str(doc.get("speaker") or "")
         suggested = self._normalize_hashtags([
             *(str(t) for t in (doc.get("tags") or [])[:4]),
-            *(tag for key, tag in SANGH_SPEAKER_HASHTAGS if key in speaker),
             *SANGH_HASHTAGS,
         ])
         return {"couplet": couplet, "post": "\n\n".join(blocks), "suggested_hashtags": suggested}
@@ -1039,7 +1034,6 @@ class PostsService:
             "model": self._current_generation_model(),
             "prompt_version": "sangh_post_system.txt",
             "profile_used": profile,
-            "story_speaker": news_doc.get("speaker"),
             "parent_post_id": parent_post_id,
             "generated_at": datetime.now(timezone.utc).isoformat(),
         }
