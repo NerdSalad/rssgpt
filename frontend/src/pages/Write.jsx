@@ -295,6 +295,8 @@ export default function Write() {
   // While the narrative is shown as an image, the story steps aside;
   // "Back to the text" brings it back.
   const [imageOpen, setImageOpen] = useState(false)
+  // Bumped by the top-left button to leave the image for the text.
+  const [exitImage, setExitImage] = useState(0)
   // On a desktop, once the post is written, what can be done with it takes
   // the right column (in place of the voice); writing again means going back.
   const [actionsEl, setActionsEl] = useState(null)
@@ -443,6 +445,7 @@ export default function Write() {
       onNextAngle={generate}
       onHashtags={saveHashtags}
       onImageMode={setImageOpen}
+      exitImage={exitImage}
       tagsSaving={tagsSaving}
       tagsError={tagsError}
       role={myRole}
@@ -454,11 +457,21 @@ export default function Write() {
   const writeLabel = existing || post ? t('app.write.writeAgain') : t('app.write.write')
   const writeDisabled = !selectedId || refining
 
-  const backLink = (
+  // Top left: back to every narrative (black on white, as every button); while
+  // the post is shown as an image, back to the text instead, in saffron.
+  const backLink = imageOpen ? (
+    <button
+      type="button"
+      onClick={() => setExitImage((n) => n + 1)}
+      className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border-[1.5px] border-saffron-deep bg-saffron px-5 text-[17px] font-semibold text-white transition-colors hover:bg-saffron-deep"
+    >
+      ← {t('app.image.back')}
+    </button>
+  ) : (
     <button
       type="button"
       onClick={backToFeed}
-      className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border-[1.5px] border-ink px-5 text-[17px] font-semibold hover:bg-paper-2"
+      className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border-[1.5px] border-ink bg-card px-5 text-[17px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
     >
       ← {t('app.feed.back')}
     </button>

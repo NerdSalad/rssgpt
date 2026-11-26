@@ -46,6 +46,8 @@ export default function PreviewPanel({
   post, platform, generating, refining, error, notice, animateKey, name,
   canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion,
   onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '', onImageMode, actionsEl = null,
+  // Bumped by the page's back button to leave the image for the text.
+  exitImage = 0,
 }) {
   const { t } = useTranslation()
   const [copied, copy] = useCopy()
@@ -81,6 +83,7 @@ export default function PreviewPanel({
   const imageMode = Boolean(post && imageFor === post.id)
   // The page hides the story and the platform while the image is shown.
   useEffect(() => { onImageMode?.(imageMode) }, [imageMode, onImageMode])
+  useEffect(() => { if (exitImage) setImageFor(null) }, [exitImage])
   // The writer's own photo on the Sangh's card, kept on this device.
   const { user } = useAuth()
   const [photo, setPhotoState] = useState(() => savedPhoto(user?.id))
@@ -224,7 +227,7 @@ export default function PreviewPanel({
     <>
       {post && imageMode && (
         <PostImagePanel
-          file={image.file} download={image.download} text={text} look={look} onLook={setLook} onBack={() => setImageFor(null)}
+          file={image.file} download={image.download} text={text} look={look} onLook={setLook}
           photo={{ value: photo, set: setPhoto }}
           who={{ name: cardName, role: cardRole, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
           bjp={post.sangh ? null : { value: bjpChoice, set: setBjpChoice }}

@@ -843,4 +843,9 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ pa
   await page.getByRole('button', { name: 'Download image' }).click()
   const file = await dl
   expect(file.suggestedFilename()).toMatch(/-8k\.jpg$/)
+  // Top left, the way back to the text (saffron); then 'All narratives' again.
+  await expect(page.getByRole('button', { name: '← Back to the text narrative' })).toBeVisible()
+  await page.getByRole('button', { name: '← Back to the text narrative' }).click()
+  await expect(preview).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '← All narratives' })).toBeVisible()
 })

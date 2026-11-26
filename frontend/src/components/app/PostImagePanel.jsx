@@ -6,7 +6,8 @@ import BjpCardOptions from './BjpCardOptions.jsx'
 
 /**
  * Below the post while it is shown as an image: the dark / light switch, a
- * share button per platform, Download, and the way back to the text post.
+ * share button per platform and Download (the way back to the text is the
+ * page's own back button, top left).
  * `file` is the drawn card as a PNG (usePostImage), null while drawing.
  */
 function PhotoPicker({ photo }) {
@@ -111,7 +112,7 @@ function SanghTemplates({ sangh }) {
   )
 }
 
-export default function PostImagePanel({ file, download = null, text, look, onLook, onBack, photo = null, bjp = null, who = null, sangh = null }) {
+export default function PostImagePanel({ file, download = null, text, look, onLook, photo = null, bjp = null, who = null, sangh = null }) {
   const { t } = useTranslation()
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
@@ -191,14 +192,6 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
         >
           {saving ? <span className="sb-spin block size-4 rounded-full border-2 border-current border-r-transparent" /> : <Icons.Download size={18} />}
           {saving ? t('app.image.downloading') : t('app.image.download')}
-        </button>
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex min-h-12 items-center gap-2 rounded-full border-[1.5px] border-ink px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-paper-2"
-        >
-          <Icons.ArrowLeft size={18} />
-          {t('app.image.back')}
         </button>
       </div>
     </div>
