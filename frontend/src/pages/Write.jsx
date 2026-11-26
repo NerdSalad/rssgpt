@@ -457,13 +457,14 @@ export default function Write() {
   const writeLabel = existing || post ? t('app.write.writeAgain') : t('app.write.write')
   const writeDisabled = !selectedId || refining
 
-  // Top left: back to every narrative (black on white, as every button); while
-  // the post is shown as an image, back to the text instead, in saffron.
+  // Top left: back to every narrative; while the post is shown as an image,
+  // back to the text instead. Black with white words, saffron on hover, as the
+  // page's other buttons (Make an image).
   const backLink = imageOpen ? (
     <button
       type="button"
       onClick={() => setExitImage((n) => n + 1)}
-      className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border-[1.5px] border-saffron-deep bg-saffron px-5 text-[17px] font-semibold text-white transition-colors hover:bg-saffron-deep"
+      className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border-[1.5px] border-ink bg-ink px-5 text-[17px] font-semibold text-paper transition-colors duration-300 hover:border-saffron-deep hover:bg-saffron-deep"
     >
       ← {t('app.image.back')}
     </button>
@@ -471,7 +472,7 @@ export default function Write() {
     <button
       type="button"
       onClick={backToFeed}
-      className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border-[1.5px] border-ink bg-card px-5 text-[17px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
+      className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border-[1.5px] border-ink bg-ink px-5 text-[17px] font-semibold text-paper transition-colors duration-300 hover:border-saffron-deep hover:bg-saffron-deep"
     >
       ← {t('app.feed.back')}
     </button>
