@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { useLoader } from './components/sb/TransitionLoader.jsx'
 import { NotForGuest, RequireAuth } from './auth/AuthContext.jsx'
+import { useRouteSeo } from './utils/seo.js'
 
 const Landing = lazy(() => import('./pages/Landing.jsx'))
 const Login = lazy(() => import('./pages/Login.jsx'))
@@ -40,6 +41,7 @@ function RouteLoading() {
 }
 
 export default function App() {
+  useRouteSeo()
   return (
     <Suspense fallback={<RouteLoading />}>
       <Routes>

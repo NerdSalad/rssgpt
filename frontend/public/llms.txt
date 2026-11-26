@@ -1,0 +1,22 @@
+# RSS-GPT
+
+> RSS-GPT (rssgpt.in) is a Hindi-first AI writing platform for karyakartas and swayamsevaks. It turns the day's issues and the Sangh's thought into ready-to-share narratives for WhatsApp, Facebook, X and Reddit, in Hindi or English, in the writer's own voice. It is an independent platform by KalpiT Ltd, not run by or officially affiliated with the RSS or the BJP.
+
+## What it does
+- Pick a narrative from the day's feed, choose a voice and tone, and RSS-GPT writes a short post with a rhyming opening couplet and hashtags.
+- Two sides: a neta side (party and opposition narratives, national to state) and a swayamsevak side (narratives rooted in the Sangh's ideology, values and literature: seva, samrasta, sanskriti, swadeshi, family, environment, the nation).
+- Every post can become an image card (Instagram 4:5, downloadable in 8K) with the writer's own name and photo.
+- Hindi (Devanagari) first; any narrative can be switched to English.
+- Free to start: write without an account as a guest; sign up to keep your narratives.
+
+## Pages
+- [Home](https://rssgpt.in/): what RSS-GPT is and how it works
+- [Sign up](https://rssgpt.in/signup): create a free account
+- [Join the team](https://rssgpt.in/join)
+- [Contact](https://rssgpt.in/contact)
+
+## FAQ
+- Is RSS-GPT part of the RSS? No. It is an independent platform by KalpiT Ltd, not run by or officially affiliated with the RSS or the BJP.
+- Which platforms does it write for? WhatsApp, Facebook, Reddit and X; length, format and hashtags follow the platform.
+- Does it write in Hindi? Yes, Hindi first, and any narrative can be switched to English.
+- Is it free? Yes, to start: anyone can write as a guest, and an account keeps your narratives.

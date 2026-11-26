@@ -26,7 +26,7 @@ export default {
     ctaHow: 'Why RSS-GPT matters',
     check1: 'Hindi and English',
     check2: '4 platforms',
-    check3: 'Sources with every narrative',
+    check3: 'New narratives every day',
     flagAlt: 'The saffron Bhagwa Dhwaj flying over the Ram Mandir at sunrise',
   },
   bands: {
@@ -214,13 +214,11 @@ export default {
     label: 'FAQ',
     items: [
       { q: 'Is RSS-GPT part of the RSS?', a: 'No. RSS-GPT is an independent platform by KalpiT Ltd. Not run by, or officially affiliated with, the RSS or the BJP.' },
-      { q: 'Can it write on Ram Mandir, UCC or Article 370?', a: 'Yes. Pick a narrative or an issue, choose your voice and tone, and it writes a narrative grounded in sources, in Hindi or English. You review every narrative before anything is posted.' },
+      { q: 'Can it write on Ram Mandir, UCC or Article 370?', a: 'Yes. Pick a narrative or an issue, choose your voice and tone, and it writes a narrative grounded in facts, in Hindi or English. You review every narrative before anything is posted.' },
       { q: 'Which platforms does it write for?', a: 'WhatsApp, Facebook, Reddit and X. The length, format and hashtags adjust to the platform you pick.' },
       { q: 'Can it write in Hindi?', a: 'Yes. Narratives can be written in Hindi or English from the start, and you can switch between them for any narrative.' },
-      // TODO(placeholder): news sources and update frequency.
-      { q: 'Where do the narratives come from?', a: '[Describe your sources and how often they update.]' },
-      // TODO(placeholder): free plan and limits.
-      { q: 'Is it free?', a: '[Describe the free plan and any limits, e.g. narratives per day.]' },
+      { q: 'Where do the narratives come from?', a: 'On the neta side, from the day’s political issues, national to state; on the swayamsevak side, from the Sangh’s ideology, values and literature. New narratives are added through the day.' },
+      { q: 'Is it free?', a: 'Yes, to start. You can write as a guest without an account; an account keeps your narratives.' },
     ],
   },
   close: {
@@ -229,8 +227,7 @@ export default {
     l3: "today's",
     l4: 'narrative?',
     label: "Want to write today's narrative? Start writing",
-    // TODO(placeholder): free plan line.
-    freeNote: 'Free to start with [N] narratives a day. No card needed. [Confirm the free plan]',
+    freeNote: 'Free to start. No card needed, and no account needed to write.',
     startFree: 'Start writing, free',
     questions: 'Questions?',
     contactEmail: 'Write to us',
