@@ -139,8 +139,9 @@ def add_speakers(cards, docs: list[dict], client=None) -> None:
     """The main speaker on every card in the window that has none yet: one small call per video."""
     by_id = {d["_id"]: d for d in docs}
     # No speaker yet, or none found before the transcript openings were read.
+    # Version 3 reads the channel and the offices too: cards left nameless before are tried again.
     missing = list(cards.find({"news_oid": {"$in": list(by_id)}, "$or": [
-        {"speaker": {"$exists": False}}, {"speaker.hi": "", "speaker_v": {"$ne": 2}}]}, {"news_oid": 1}))
+        {"speaker": {"$exists": False}}, {"speaker.hi": "", "speaker_v": {"$lt": 3}}]}, {"news_oid": 1}))
     if not missing:
         return
     titles = video_titles()
@@ -152,8 +153,10 @@ def add_speakers(cards, docs: list[dict], client=None) -> None:
         per_video.setdefault(video_id(doc) or str(doc["_id"]), []).append(doc)
 
     def one(vid, group):
-        lines = [openings[vid]] if openings.get(vid) else [l for d in group for l in tf.topic_lines(d)]
-        return vid, group, tf.find_speaker(client=client, model=CARD_MODEL, title=titles.get(vid, ""), lines=lines)
+        topic = [l for d in group for l in tf.topic_lines(d)]
+        lines = [openings[vid]] if openings.get(vid) else topic
+        return vid, group, tf.find_speaker(client=client, model=CARD_MODEL, title=titles.get(vid, ""), lines=lines,
+                                           channel=str(group[0].get("source_name") or ""), more=topic)
 
     found = 0
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -164,7 +167,7 @@ def add_speakers(cards, docs: list[dict], client=None) -> None:
                 print(f"  speaker failed: {exc}", flush=True)
                 continue
             for d in group:
-                cards.update_one({"news_oid": d["_id"]}, {"$set": {"speaker": speaker, "speaker_v": 2}})
+                cards.update_one({"news_oid": d["_id"]}, {"$set": {"speaker": speaker, "speaker_v": 3}})
             found += bool(speaker["hi"])
             print(f"  speaker {vid}: {speaker['hi'] or '-'} / {speaker['en'] or '-'}  ({titles.get(vid, '')[:60]})", flush=True)
     print(f"speakers: {found} of {len(per_video)} videos named", flush=True)

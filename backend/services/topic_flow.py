@@ -97,6 +97,12 @@ def parse_card(raw: str) -> dict[str, Any] | None:
     return {"headline": title, "summary": content, "narrative_frames": frames}
 
 
+def is_hindi(text: str) -> bool:
+    """Mostly Devanagari: the feed is Hindi, whatever the video's language."""
+    letters = [ch for ch in str(text or "") if ch.isalpha()]
+    return bool(letters) and sum("\u0900" <= ch <= "\u097f" for ch in letters) / len(letters) >= 0.7
+
+
 def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
     """The RSS-GPT card for one AmbedkarGPT topic-flow story, or None."""
     lines = topic_lines(news_doc)[:_MAX_LINES]
@@ -105,7 +111,7 @@ def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
     slug = news_doc.get("tenant_slug")
     stance = stance_for(slug)
     user_msg = "INPUT - (JSON_3):\n" + json.dumps({"JSON_3": lines}, ensure_ascii=False, indent=1)
-    for _ in range(2):  # one retry for an answer that is not the JSON asked for
+    for _ in range(3):  # retries for an answer not the JSON asked for, or not in Hindi
         resp = client.chat.completions.create(
             model=model,
             messages=[{"role": "system", "content": _prompt(CARD_PROMPTS, stance, slug)},
@@ -115,6 +121,10 @@ def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
             response_format={"type": "json_object"},
         )
         card = parse_card(resp.choices[0].message.content or "")
+        if card and not (is_hindi(card["headline"]) and is_hindi(card["summary"])):
+            # Punjabi, English or Roman-script Hindi: once more, reminded.
+            user_msg += "\n\nWrite the whole answer in Hindi, in the Devanagari script."
+            continue
         if card:
             now = datetime.now(timezone.utc)
             return {
@@ -131,17 +141,27 @@ def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
 
 # ---------------------------------------------------------------- the speaker
 
-SPEAKER_SYSTEM = """You are given the title of a YouTube video from an Indian political party's channel and the first lines of its transcript.
-Name the main speaker: the leader who holds the press conference or gives the speech. If several people speak, the most senior or most prominent one. Not the host, anchor or moderator. An anchor's introduction ("... जी से आग्रह करती हूँ") often names them.
-Use only the title and the lines. If no name is given in them, answer with empty strings; never guess.
+SPEAKER_SYSTEM = """You are given an Indian political party's YouTube channel, the title of one of its videos, the opening of its transcript and lines from its topics.
+Name the main speaker: the leader who holds the press conference or gives the speech. If several people speak, the most senior or most prominent one. Not the host, anchor or moderator.
+How to tell who it is, from what is there only:
+- a name in the title, or an anchor's introduction ("... जी से आग्रह करती हूँ", "स्वागत है ...");
+- the speaker naming himself or herself;
+- the speaker stating an office that only one person holds, read with the channel (these are who hold them now):
+  प्रधानमंत्री (Prime Minister) = नरेंद्र मोदी / Narendra Modi; गृह मंत्री (Home Minister) = अमित शाह / Amit Shah; रक्षा मंत्री = राजनाथ सिंह / Rajnath Singh;
+  उत्तर प्रदेश के मुख्यमंत्री (on a UP channel, "मुख्यमंत्री के नाते", "मेरी सरकार") = योगी आदित्यनाथ / Yogi Adityanath;
+  मध्य प्रदेश के मुख्यमंत्री (on an MP channel) = मोहन यादव / Mohan Yadav;
+  लोकसभा में नेता प्रतिपक्ष (Leader of Opposition) = राहुल गांधी / Rahul Gandhi; कांग्रेस अध्यक्ष = मल्लिकार्जुन खड़गे / Mallikarjun Kharge;
+  समाजवादी पार्टी के अध्यक्ष = अखिलेश यादव / Akhilesh Yadav.
+If none of these makes it certain (a narrator's explainer, a news report, people in the street, a voice with no name or office), answer with empty strings. Never guess from style or topic alone.
 Return only one JSON object: {"hi": "the name in Hindi (Devanagari), with no honorific like श्री or जी", "en": "the name in English, with no honorific"}"""
 
 
-def find_speaker(*, client, model: str, title: str, lines: list[str]) -> dict[str, str]:
-    """{"hi", "en"}: the video's main speaker from its title and opening lines, or empty strings."""
+def find_speaker(*, client, model: str, title: str, lines: list[str], channel: str = "", more: list[str] | None = None) -> dict[str, str]:
+    """{"hi", "en"}: the video's main speaker from its channel, title and transcript, or empty strings."""
     if not title and not lines:
         return {"hi": "", "en": ""}
-    user_msg = f"Video title: {title or '(unknown)'}\n\nFirst lines:\n" + "\n".join(lines[:25])
+    user_msg = (f"Channel: {channel or '(unknown)'}\nVideo title: {title or '(unknown)'}\n\nOpening of the transcript:\n"
+                + "\n".join(lines[:25]) + ("\n\nLines from its topics:\n" + "\n".join((more or [])[:60]) if more else ""))
     resp = client.chat.completions.create(
         model=model,
         messages=[{"role": "system", "content": SPEAKER_SYSTEM}, {"role": "user", "content": user_msg}],
