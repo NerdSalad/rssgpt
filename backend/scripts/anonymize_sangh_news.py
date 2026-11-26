@@ -35,7 +35,7 @@ MODEL = "deepseek-chat"
 # What may not appear in a story the feed shows (also checked after the rewrite).
 NAMED = re.compile(
     r"सरसंघचालक|सरकार्यवाह|सह\s*सरकार्यवाह|संघचालक|प्रचार\s*प्रमुख|भागवत|होसबा?ले|आंबेकर|अंबेकर|कृष्ण\s*गोपाल|"
-    r"उद्बोधन|भाषण|संबोधन|प्रेस\s*वार्ता|पत्रकार\s*वार्ता|बौद्धिक|व्याख्यान|समारोह|कार्यक्रम\s+में|ने\s+कहा"
+    r"उद्बोधन|भाषण|संबोधन|प्रेस\s*वार्ता|पत्रकार\s*वार्ता|व्याख्यान|समारोह|कार्यक्रम\s+में|ने\s+कहा"
 )
 
 SYSTEM = """You rewrite short Hindi stories for a feed of Rashtriya Swayamsevak Sangh thought (संघ विचार).
@@ -51,6 +51,13 @@ Each story came from someone's address at a programme. Rewrite it so it carries 
 - summary: two to four sentences.
 
 Output ONLY a JSON object: {"headline": "", "description": "", "summary": ""}"""
+
+
+# The --loose pass: names and offices only (a programme word may be part of the
+# idea itself: "धर्म व्याख्यान से नहीं, आचरण से"), and of the speaker only the
+# surname of a person's name (a speaker like "कंपनियों के बोर्ड सदस्य" is no name).
+NAMES_ONLY = re.compile(r"सरसंघचालक|सरकार्यवाह|संघचालक|भागवत|होसबा?ले|आंबेकर|अंबेकर|कृष्ण\s*गोपाल|ने\s+कहा")
+LOOSE = False
 
 
 def rewrite(client: OpenAI, doc: dict) -> dict | None:
@@ -75,13 +82,16 @@ def rewrite(client: OpenAI, doc: dict) -> dict | None:
         out = {k: str(out.get(k) or "").replace("—", ",").replace("–", ",").strip() for k in ("headline", "description", "summary")}
         if not out["headline"] or not out["summary"]:
             continue
-        if any(NAMED.search(v) for v in out.values()):
+        if any((NAMES_ONLY if LOOSE else NAMED).search(v) for v in out.values()):
             continue
         # The story's own speaker, by any part of the name longer than an initial.
         parts = [w for w in re.split(r"[\s.]+", str(doc.get("speaker") or "")) if len(w) > 2 and w not in {"डॉ", "श्री", "जी", "अज्ञात", "माननीय"}]
+        if LOOSE:
+            parts = parts[-1:] if 1 <= len(parts) <= 3 else []
         if any(w in v for w in parts for v in out.values()):
             continue
-        if out["summary"].startswith("संघ का मानना"):
+        # Tried twice for another opening; a story about the Sangh itself may keep it.
+        if attempt < 2 and out["summary"].startswith("संघ का मानना"):
             continue
         return {"story": story, "out": out}
     return None
@@ -92,8 +102,11 @@ def main() -> None:
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--all", action="store_true", help="also stories already rewritten")
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--loose", action="store_true", help="names and offices only (for the few the strict pass leaves)")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
+    global LOOSE
+    LOOSE = args.loose
 
     col = db["sangh_news"]
     query = {} if args.all else {"anon_version": {"$ne": VERSION}}
