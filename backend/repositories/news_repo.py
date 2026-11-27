@@ -179,7 +179,11 @@ class NewsRepository:
             {"$project": {**LIST_PROJECTION, "research": 0}},
         ]
         stale = []
-        for d in self.collection.aggregate(stale_pipeline):
+        # The stale fallback can include years of archived stories. Mongo's
+        # in-memory sort cap is 32 MB, which the pre-group sort can exceed on
+        # the production news collection. Permit Mongo to spill this sort to
+        # disk so a large archive does not turn the entire feed into a 500.
+        for d in self.collection.aggregate(stale_pipeline, allowDiskUse=True):
             group = (d.get("tenant_id", 0), d.get("scope") or "national", d.get("region"))
             if group not in recent_groups:
                 stale.append(d)
