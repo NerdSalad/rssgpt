@@ -60,3 +60,7 @@ for _id, (why, kept, gone) in list(hide.items())[:40]:
 if APPLY and hide:
     r = col.update_many({"_id": {"$in": list(hide)}}, {"$set": {"hidden_from_ui": True, "hidden_reason": "duplicate"}})
     print("hidden", r.modified_count)
+if APPLY:
+    from backend.services import sangh_brief
+
+    print("feed list rebuilt:", sangh_brief.rebuild(), "stories")

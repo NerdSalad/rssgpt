@@ -31,6 +31,12 @@ def list_tenants() -> dict:
     }
 
 
+import time as _time
+
+_LIST_CACHE: dict = {}
+_LIST_TTL = 120
+
+
 @router.get("/", response_model=list[NewsResponse])
 def list_news(
     limit: int = Query(default=100, ge=1, le=500),
@@ -44,7 +50,13 @@ def list_news(
     include_general: bool = Query(default=True),
     include_opposition: bool = Query(default=True),
 ) -> list[NewsResponse]:
-    return service.list(
+    # Kept two minutes in this Lambda: the news changes every quarter hour, and
+    # the database's bandwidth, not the query, is what makes a read slow.
+    key = (limit, skip, include_summary, language, tenant, include_general, include_opposition)
+    hit = _LIST_CACHE.get(key)
+    if hit and _time.monotonic() - hit[0] < _LIST_TTL:
+        return hit[1]
+    result = service.list(
         limit=limit,
         skip=skip,
         include_summary=include_summary,
@@ -53,6 +65,10 @@ def list_news(
         include_general=include_general,
         include_opposition=include_opposition,
     )
+    if len(_LIST_CACHE) > 64:
+        _LIST_CACHE.clear()
+    _LIST_CACHE[key] = (_time.monotonic(), result)
+    return result
 
 
 @router.get("/sangh/brief")
@@ -65,6 +81,13 @@ def list_sangh_brief(limit: int = Query(default=6000, ge=1, le=10000)) -> list[d
     """
     from backend.db.mongo import db
     from backend.pipeline.text_clean import no_dashes
+    from backend.services import sangh_brief
+
+    # The small copy kept for the feed (services/sangh_brief.py); the store
+    # itself only until that copy is first built.
+    brief = sangh_brief.read(limit)
+    if brief is not None:
+        return brief
 
     docs = (
         db["sangh_news"]

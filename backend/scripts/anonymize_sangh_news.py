@@ -143,6 +143,10 @@ def main() -> None:
             if done % 50 == 0:
                 print(f"  {done} rewritten", flush=True)
     print(f"rewritten {done}, failed {failed}", flush=True)
+    if args.apply:
+        from backend.services import sangh_brief
+
+        print(f"feed list rebuilt: {sangh_brief.rebuild()} stories", flush=True)
 
 
 if __name__ == "__main__":
