@@ -380,11 +380,7 @@ export default function PreviewPanel({
             className="border-[1.5px]! border-ink! shadow-[6px_6px_0_var(--color-ink)]"
           />
         </div>
-      ) : (
-        <div className="grid min-h-60 place-items-center rounded-[18px] border-[1.5px] border-dashed border-line p-8 text-center text-[16px] text-muted">
-          <p className="m-0 max-w-xs">{t('app.write.previewEmpty')}</p>
-        </div>
-      )}
+      ) : null}
 
       {actionsEl ? createPortal(<div className="flex flex-col gap-4">{actions}</div>, actionsEl) : actions}
     </div>

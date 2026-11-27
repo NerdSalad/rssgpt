@@ -493,18 +493,26 @@ export default function Write() {
   // Page two: one story, its preview and the writer.
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 pt-6 pb-2 sm:px-10 sm:pt-8">
-        {backLink}
-        {!isSangh && <span className="font-mono text-[13px] text-muted">{dateline}</span>}
-      </div>
+      {/* On a phone the back button has its own row; on a desktop it sits beside the Preview heading. */}
+      {!isDesktop && (
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 pt-6 pb-2 sm:px-10 sm:pt-8">
+          {backLink}
+          {!isSangh && <span className="font-mono text-[13px] text-muted">{dateline}</span>}
+        </div>
+      )}
 
       {isDesktop ? (
-        <main className="flex flex-1 flex-wrap items-start gap-6 px-10 pt-4 pb-12">
-          {/* Centre: the story and the draft, with the write button under them. */}
+        <main className="flex flex-1 flex-wrap items-start gap-6 px-10 pt-8 pb-12">
+          {/* Centre: the back button and the Preview heading on one line, then the story and the draft, the write button under them. */}
           <section aria-labelledby="preview-h" className="flex min-w-0 flex-[1.6_1_560px] flex-col gap-4">
-            <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
-              {t('app.write.preview')}
-            </ZoneHeading>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              {backLink}
+              <div className="min-w-0 flex-1">
+                <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
+                  {t('app.write.preview')}
+                </ZoneHeading>
+              </div>
+            </div>
             {!imageOpen && storyContext}
             {preview}
             {!post && (
