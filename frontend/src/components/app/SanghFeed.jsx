@@ -52,7 +52,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState('')
   const [page, setPage] = useState(1)
-  // The stories the team put on top (newest first), then the last year's
+  // The stories the team put on top (shuffled among themselves), then the last year's
   // shuffled, then the older ones shuffled: an old story (a lockdown-era
   // one) never opens the feed.
   const ordered = useMemo(() => {
@@ -61,7 +61,7 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
     const recent = rest.filter((s) => s.date && s.date.getTime() >= yearAgo)
     const older = rest.filter((s) => !(s.date && s.date.getTime() >= yearAgo))
     return [
-      ...stories.filter((s) => s.featured).sort((a, b) => (b.date || 0) - (a.date || 0)),
+      ...shuffled(stories.filter((s) => s.featured)),
       ...shuffled(recent),
       ...shuffled(older),
     ]
