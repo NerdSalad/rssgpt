@@ -20,6 +20,10 @@ export const CAT = {
   general: { c: '#2F8F5B', btn: '#2A8051', deep: '#1E6A41', tint: '#D9EFE2', lead: '#74CF9C', soft: 'rgba(47,143,91,.28)' },
 }
 
+// A story's colours: the SP's own red among the opposition's blue.
+const SP = { c: '#C62828', btn: '#B3261E', deep: '#8E1B17', tint: '#F9DEDC', lead: '#EF7A72', soft: 'rgba(198,40,40,.28)' }
+export const catFor = (story) => (story?.tenant === 'samajwadi' ? SP : CAT[story?.category] || CAT.own)
+
 export const CAT_ICONS = {
   own: <img src={PARTY.symbol} alt="" width="24" height="24" className="size-6 object-contain" />,
   opposition: (

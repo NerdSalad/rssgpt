@@ -7,7 +7,7 @@ import { PARTY } from '../../data/partyRoles'
 import { cx, Dropdown, Icons } from '../sb'
 import useMediaQuery from './useMediaQuery.js'
 import WriteRail from './WriteRail.jsx'
-import { CAT, dayKey, PAGE_SIZE, radioKeys, TABS, WHEN } from './feedShared.jsx'
+import { CAT, catFor, dayKey, PAGE_SIZE, radioKeys, TABS, WHEN } from './feedShared.jsx'
 import Greeting from './Greeting.jsx'
 import Pager from './Pager.jsx'
 import LevelBar from './LevelBar.jsx'
@@ -102,7 +102,7 @@ function Written({ big = false }) {
 /** A grid card; the first story of the first page is the ink lead card. */
 function GridCard({ story, lead, written, onSelect, i }) {
   const { t } = useTranslation()
-  const cat = CAT[story.category] || CAT.own
+  const cat = catFor(story)
   if (lead) {
     return (
       <li
@@ -144,7 +144,7 @@ function GridCard({ story, lead, written, onSelect, i }) {
 }
 
 function ListRow({ story, written, onSelect, i }) {
-  const cat = CAT[story.category] || CAT.own
+  const cat = catFor(story)
   return (
     <li className="feed-rise feed-row relative flex min-h-[66px] items-center gap-4 border-b border-[#E6DED0] pr-4 pl-0 last:border-b-0" style={{ '--i': i, '--cat': cat.c, '--cat-tint': cat.tint, '--cat-deep': cat.deep }}>
       <span aria-hidden="true" className="feed-rowbar w-1.5 self-stretch" style={{ background: cat.c }} />
@@ -160,7 +160,7 @@ function ListRow({ story, written, onSelect, i }) {
 /** Phone: the lead in ink at full width, the rest compact with a round button. */
 function PhoneCard({ story, lead, written, onSelect, i }) {
   const { t } = useTranslation()
-  const cat = CAT[story.category] || CAT.own
+  const cat = catFor(story)
   if (lead) {
     return (
       <li
