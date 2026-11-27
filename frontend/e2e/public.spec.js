@@ -198,11 +198,14 @@ test.describe('language pop-up', () => {
     await page.goto('/')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    const box = await dialog.boundingBox()
     // The window's width less a 16px gutter each side (a scrollbar, where the
-    // system shows one, takes its share first).
-    const inner = await page.evaluate(() => document.documentElement.clientWidth)
-    expect(Math.abs(Math.round(box.width) - (inner - 32))).toBeLessThanOrEqual(1)
+    // system shows one, takes its share first). Polled: the pop-up eases in, and
+    // a slow runner can measure it mid-way.
+    await expect.poll(async () => {
+      const box = await dialog.boundingBox()
+      const inner = await page.evaluate(() => document.documentElement.clientWidth)
+      return Math.abs(Math.round(box.width) - (inner - 32))
+    }, { timeout: 5000 }).toBeLessThanOrEqual(1)
     const hi = await dialog.getByRole('radio', { name: /हिंदी/ }).boundingBox()
     const en = await dialog.getByRole('radio', { name: /English/ }).boundingBox()
     expect(en.y).toBeGreaterThan(hi.y + hi.height - 1) // stacked
