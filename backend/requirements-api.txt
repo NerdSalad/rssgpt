@@ -32,3 +32,5 @@ newsapi-python==0.2.7
 pyarrow==19.0.1
 trafilatura>=1.12
 ddgs>=9.0
+# Pinned: lxml 6.2.0 shipped with no wheel for Python 3.11 on Linux, so the Lambda image could not build it.
+lxml==6.1.3
