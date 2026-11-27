@@ -1448,20 +1448,28 @@ export async function drawPostImage(canvas, {
     const right = SIZE - 36;
     const hs = [['x', handles?.x], ['facebook', handles?.facebook], ['instagram', handles?.instagram]]
       .map(([k, v]) => [k, String(v || '').trim().replace(/^@?/, '@')]).filter(([, v]) => v.length > 1);
-    const LOGO = Math.round(68 * fk);
-    const tx = left + LOGO + 18;
-    const textW = right - tx;
+    // The lotus is as tall as the name and the role together: its top level
+    // with the top of the name, its foot with the foot of the role. Sized
+    // twice: the text's width depends on the logo's, and the logo on the text.
     let ns = Math.round(64 * fk);
-    while (ns > 30 && width(`700 ${ns}px ${KHAND}`, author) > textW) ns -= 2;
     let rs = Math.round(26 * fk);
-    while (rs > 16 && width(`600 ${rs}px ${HIND}`, role) > textW) rs -= 1;
+    const span = () => Math.round(role ? ns * 0.86 + 10 + rs * 1.02 : ns * 0.8);
+    let LOGO = span();
+    let tx = left + LOGO + 18;
+    for (let pass = 0; pass < 2; pass += 1) {
+      const textW = right - tx;
+      while (ns > 30 && width(`700 ${ns}px ${KHAND}`, author) > textW) ns -= 2;
+      while (rs > 16 && width(`600 ${rs}px ${HIND}`, role) > textW) rs -= 1;
+      LOGO = span();
+      tx = left + LOGO + 18;
+    }
     const HS = Math.round(18 * fk);
     const blockH = ns * 0.95 + (role ? rs + 10 : 0) + (hs.length ? HS + 20 : 0);
     let y = cy - blockH / 2;
     // The lotus in a saffron ring on a cream disc, beside the name.
     if (logo) {
       const lcx = left + LOGO / 2;
-      const lcy = y + ns * 0.5;
+      const lcy = y + ns * 0.05 + LOGO / 2;
       ctx.beginPath(); ctx.arc(lcx, lcy, LOGO / 2, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
       const lw = LOGO * 0.74; const lh = (logo.height / logo.width) * lw;
       const lotus = tinted(logo, lw, lh, '#d9530f');
