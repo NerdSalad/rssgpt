@@ -1,7 +1,7 @@
 """Continue as a BJP guest: the account, its limits, and what it cannot do."""
 import mongomock
 import pytest
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from backend.services import guest_service as gs
@@ -42,14 +42,11 @@ def test_the_same_browser_gets_the_same_account_back():
     assert "device-aaaa1111" not in str(a) and "1.2.3.4" not in str(a)
 
 
-def test_one_address_makes_five_guest_accounts_a_day():
-    svc, _, _ = _svc()
-    for i in range(gs.GUEST_ACCOUNTS_PER_IP_PER_DAY):
+def test_one_address_can_create_more_than_five_guest_accounts():
+    svc, users, _ = _svc()
+    for i in range(8):
         svc.find_or_create(f"device-{i:08d}", "9.9.9.9")
-    with pytest.raises(HTTPException) as e:
-        svc.find_or_create("device-99999999", "9.9.9.9")
-    assert e.value.status_code == 429
-    assert e.value.detail["code"] == "guest_limit"
+    assert users.count_documents({"is_guest": True}) == 8
 
 
 @pytest.mark.parametrize("guest", [True, False])

@@ -65,6 +65,7 @@ export default {
     stories: 'आज के नैरेटिव',
     filterLabel: 'नैरेटिव छाँटें',
     filters: { all: 'सभी', own: 'भाजपा', opposition: 'विपक्ष', general: 'आम नैरेटिव' },
+    oppositionFilter: { label: 'विपक्षी नैरेटिव छाँटें', all: 'पूरा विपक्ष', congress: 'कांग्रेस', samajwadi: 'समाजवादी पार्टी' },
     topic: 'मुद्दा',
     allTopics: 'सभी मुद्दे',
     loadingStories: 'आज के नैरेटिव आ रहे हैं…',

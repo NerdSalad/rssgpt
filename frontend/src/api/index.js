@@ -283,6 +283,35 @@ function cachedRows(kind, ttl, load) {
   return promise
 }
 
+const SANGH_CACHE_KEY = 'rssgpt.sangh_brief.v1'
+const SANGH_CACHE_TTL = 15 * 60_000
+const SANGH_REVALIDATE_MS = 2 * 60_000
+const SANGH_FIRST_PAGE = 100
+const FEED_BATCH_SIZE = 100
+let sanghArchiveLoad = null
+const sanghUpdateListeners = new Set()
+
+function readSanghStorage() {
+  try {
+    const raw = localStorage.getItem(SANGH_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || !Array.isArray(parsed.rows) || !parsed.rows.length) return null
+    if (Date.now() - (parsed.at || 0) > SANGH_CACHE_TTL) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function writeSanghStorage(rows) {
+  try {
+    localStorage.setItem(SANGH_CACHE_KEY, JSON.stringify({ at: Date.now(), rows }))
+  } catch {
+    // Storage full or blocked: in-memory cache still holds it.
+  }
+}
+
 const real = {
   getStory: async (id, lang = 'hi') => toStoryDetail(await request(`/news/${id}`), lang),
   async sendOtp({ channel, value, purpose }) {
@@ -327,20 +356,67 @@ const real = {
   },
   async _getStories({ category, issue, lang = 'hi' } = {}) {
     // The backend returns the last three days only (RSSGPT_NEWS_DAYS).
+    const toStories = (rows) => {
+      const list = rows
+        .map((n) => ({ n, s: toStory(n, lang) }))
+        .filter(({ s }) => !category || category === 'all' || s.category === category)
+        .filter(({ n }) => !issue || matchesIssue(n, issue))
+        .map(({ s }) => s)
+      // The SP's national narratives also under Madhya Pradesh (it has no MP channel of its own).
+      return [...list, ...list.filter((s) => s.tenant === 'samajwadi' && s.scope === 'national').map((s) => ({ ...s, scope: 'state', region: 'Madhya Pradesh' }))]
+    }
     const rows = await cachedRows('news', 60_000, () => request('/news/', { query: { limit: 400, include_summary: true } }))
-    const list = rows
-      .map((n) => ({ n, s: toStory(n, lang) }))
-      .filter(({ s }) => !category || category === 'all' || s.category === category)
-      .filter(({ n }) => !issue || matchesIssue(n, issue))
-      .map(({ s }) => s)
-    // The SP's national narratives also under Madhya Pradesh (it has no MP channel of its own).
-    return [...list, ...list.filter((s) => s.tenant === 'samajwadi' && s.scope === 'national').map((s) => ({ ...s, scope: 'state', region: 'Madhya Pradesh' }))]
+    return toStories(rows)
   },
-  async getSanghStories({ lang = 'hi' } = {}) {
-    // All of RSS-GPT's own Sangh store, archive included (GET /news/sangh).
-    // The whole store, brief (the feed shows headlines; a story opens in full).
-    const rows = await cachedRows('sangh', 5 * 60_000, () => request('/news/sangh/brief', { query: { limit: 6000 } }))
-    return rows.map((n) => ({ ...toStory(n, lang), category: 'sangh', featured: Boolean(n.featured) }))
+  async getSanghCount() {
+    const result = await request('/news/sangh/brief/count')
+    return Number(result.count) || 0
+  },
+  async getSanghStories({ lang = 'hi', onUpdate } = {}) {
+    // All of RSS-GPT's own Sangh store, archive included (GET /news/sangh/brief).
+    // Stale-while-revalidate in localStorage so log-in, reload and audience
+    // switch render instantaneously from cache while refreshing silently.
+    const toSanghStories = (rows) => rows.map((n) => ({ ...toStory(n, lang), category: 'sangh', featured: Boolean(n.featured) }))
+    const loadFresh = (limit = 6000, persist = true) =>
+      request('/news/sangh/brief', { query: { limit } }).then((rows) => {
+        if (persist) writeSanghStorage(rows)
+        return rows
+      })
+    const cached = readSanghStorage()
+    let rows
+    if (cached) {
+      rows = cached.rows
+      if (Date.now() - cached.at > SANGH_REVALIDATE_MS) {
+        cachedRows('sangh-refresh', SANGH_REVALIDATE_MS, () => loadFresh()).catch(() => {})
+      }
+      return toSanghStories(rows)
+    } else {
+      // Render the newest 100 first, then fetch the archive in small batches.
+      rows = await cachedRows('sangh', 5 * 60_000, () => loadFresh(SANGH_FIRST_PAGE, false))
+      if (rows.length >= SANGH_FIRST_PAGE && rows.length < 6000 && !sanghArchiveLoad) {
+        sanghArchiveLoad = (async () => {
+          let allRows = rows
+          while (allRows.length < 6000) {
+            const expanded = await loadFresh(Math.min(allRows.length + FEED_BATCH_SIZE, 6000), false)
+            const batch = expanded.slice(allRows.length)
+            if (!batch.length) break
+            allRows = expanded
+            rowsCache.set('sangh', { at: Date.now(), promise: Promise.resolve(allRows) })
+            for (const update of sanghUpdateListeners) update(allRows)
+            if (batch.length < FEED_BATCH_SIZE) break
+          }
+          writeSanghStorage(allRows)
+          rowsCache.set('sangh', { at: Date.now(), promise: Promise.resolve(allRows) })
+          return allRows
+        })().catch(() => null).finally(() => { sanghArchiveLoad = null })
+      }
+      if (onUpdate && sanghArchiveLoad) {
+        const update = (allRows) => onUpdate(toSanghStories(allRows))
+        sanghUpdateListeners.add(update)
+        sanghArchiveLoad.finally(() => sanghUpdateListeners.delete(update))
+      }
+    }
+    return toSanghStories(rows)
   },
   async generatePost({ storyId, platform, tone, voice, language, profileOverrides }) {
     const r = await request('/posts/generate', {
@@ -518,13 +594,16 @@ export const getQuota = () => impl.getQuota()
 /** @param {{category?: 'all'|'own'|'opposition'|'general', issue?: string, lang?: string}} query
  *  @returns {Promise<Array<{id, headline, source, time, category, tenant, sourceUrl}>>} */
 export const getStories = (query) => impl.getStories(query)
+export const getSanghCount = () => impl.getSanghCount ? impl.getSanghCount() : Promise.resolve(null)
 /**
  * Starts loading the feed behind a sign-in curtain, waiting at most `ms` for
  * it: a cold server can take seconds, and the curtain must not hold the writer
  * that long. The load goes on; /write shows its own loading if it is not done.
  */
-export function warmStories(query, ms = 2500) {
-  const load = impl.getStories(query).catch(() => null)
+export function warmStories(query = {}, ms = 2500) {
+  const { audience, ...rest } = query
+  const fn = audience === 'sangh' && impl.getSanghStories ? impl.getSanghStories : impl.getStories
+  const load = fn(rest).catch(() => null)
   return Promise.race([load, new Promise((r) => setTimeout(r, ms))])
 }
 /** @returns {Promise<{id, headline, description, summary, source, sourceUrl, contentType, date, tenant, category}>} */

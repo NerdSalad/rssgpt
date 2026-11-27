@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import time
 from datetime import datetime, timezone
 
 from bson import Binary
@@ -20,9 +21,10 @@ from backend.db.mongo import db
 
 COLLECTION = "sangh_brief"
 META = "sangh_brief_meta"
-# This Lambda's copy of the list and the build it came from: read again only
-# when a rebuild has happened (the database's bandwidth is the slow part).
-_cache: dict = {"at": None, "rows": None}
+# This Lambda's copy of the list and the build it came from: checked at most
+# once every _META_TTL seconds so warm requests don't pay a MongoDB round-trip.
+_META_TTL = 120
+_cache: dict = {"at": None, "rows": None, "checked_at": 0.0}
 
 
 def _row(d: dict) -> dict:
@@ -77,13 +79,34 @@ def _out(r: dict) -> dict:
 
 def read(limit: int) -> list[dict] | None:
     """The feed's list, newest first; None when it has not been built yet."""
+    now = time.monotonic()
+    if _cache["rows"] is not None and (now - _cache["checked_at"]) < _META_TTL:
+        return _cache["rows"][:limit]
+    if _cache["rows"] is None:
+        # Cold read: fetch gz + rebuilt_at in a single round-trip.
+        doc = db[META].find_one({"_id": "brief"}, {"gz": 1, "rebuilt_at": 1})
+        if not doc or not doc.get("gz"):
+            return None
+        _cache["rows"] = json.loads(gzip.decompress(bytes(doc["gz"])).decode("utf-8"))
+        _cache["at"] = doc.get("rebuilt_at")
+        _cache["checked_at"] = now
+        return _cache["rows"][:limit]
     meta = db[META].find_one({"_id": "brief"}, {"rebuilt_at": 1})
     if not meta:
         return None
-    if _cache["rows"] is None or _cache["at"] != meta.get("rebuilt_at"):
+    if _cache["at"] != meta.get("rebuilt_at"):
         doc = db[META].find_one({"_id": "brief"}, {"gz": 1, "rebuilt_at": 1}) or {}
         if not doc.get("gz"):
             return None
         _cache["rows"] = json.loads(gzip.decompress(bytes(doc["gz"])).decode("utf-8"))
         _cache["at"] = doc.get("rebuilt_at")
+    _cache["checked_at"] = now
     return _cache["rows"][:limit]
+
+
+def count() -> int:
+    """Total visible stories in the latest rebuilt feed index."""
+    doc = db[META].find_one({"_id": "brief"}, {"count": 1})
+    if doc and doc.get("count") is not None:
+        return int(doc["count"])
+    return int(db["sangh_news"].count_documents({"hidden_from_ui": {"$ne": True}}))

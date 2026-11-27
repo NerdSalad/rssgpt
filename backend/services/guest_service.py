@@ -14,29 +14,25 @@ It is set up for the strongest posts, the way the demo account is:
     the national role (the issue of the day, the UPA comparison, the
     opposition held to its record, a spokesperson's edge, a repeatable line).
 
-A guest needs no sign-up, so without limits it would be a free way to spend
-model calls and produce posts for use:
+A guest needs no sign-up, so post-generation quotas and request rate limiting
+still apply:
   - the same browser (a device id it keeps) gets the same account back;
-  - one network address can make GUEST_ACCOUNTS_PER_IP_PER_DAY in a day;
   - otherwise a guest has every post feature a signed-up account has (copy,
     share, publish, translate, refine, the image card); only the profile and
     settings stay ready-made (auth_service refuses a guest's profile edit).
-The device id and the address are stored as keyed hashes only.
+The device id is stored as a keyed hash only.
 """
 from __future__ import annotations
 
 import hashlib
 import hmac
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from bson import ObjectId
-from fastapi import HTTPException, status
-
 from backend.core.auth_constants import AUTH_PROVIDER_GUEST
 from backend.core.config import settings
 
-GUEST_ACCOUNTS_PER_IP_PER_DAY = 5
 GUEST_PARTY = "Bharatiya Janata Party"
 GUEST_ROLE = "rashtriya_pravakta"
 
@@ -61,7 +57,7 @@ GUEST_ANSWERS = {
 
 
 def _digest(value: str) -> str:
-    """A keyed hash, so a stored device id or address cannot be reversed or matched elsewhere."""
+    """A keyed hash, so a stored device id cannot be reversed or matched elsewhere."""
     key = (settings.jwt_secret or "rssgpt").encode("utf-8")
     return hmac.new(key, value.encode("utf-8"), hashlib.sha256).hexdigest()
 
@@ -107,17 +103,6 @@ class GuestService:
         if existing:
             return existing
 
-        address = _digest(f"ip:{ip or 'unknown'}")
-        since = datetime.now(timezone.utc) - timedelta(days=1)
-        if self.users.count_documents({"is_guest": True, "guest_ip": address, "created_at": {"$gte": since}}) >= GUEST_ACCOUNTS_PER_IP_PER_DAY:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail={
-                    "code": "guest_limit",
-                    "message": "Too many guest accounts from this network today. Please sign up to continue.",
-                },
-            )
-
         now = datetime.now(timezone.utc)
         doc = {
             "username": f"guest_{'sangh' if audience == 'sangh' else 'bjp'}_{secrets.token_hex(4)}",
@@ -138,7 +123,6 @@ class GuestService:
             "is_guest": True,
             "guest_audience": audience,
             "guest_device": device,
-            "guest_ip": address,
             "last_login_at": None,
             "created_at": now,
             "updated_at": now,

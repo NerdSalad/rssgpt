@@ -77,6 +77,14 @@ def list_news(
     return result
 
 
+@router.get("/sangh/brief/count")
+def sangh_brief_count() -> dict[str, int]:
+    """Total stories in the Sangh feed, without downloading their content."""
+    from backend.services import sangh_brief
+
+    return {"count": sangh_brief.count()}
+
+
 @router.get("/sangh/brief")
 def list_sangh_brief(limit: int = Query(default=6000, ge=1, le=10000)) -> list[dict]:
     """

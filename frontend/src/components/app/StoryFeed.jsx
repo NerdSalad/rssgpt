@@ -281,10 +281,15 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   const topRef = useRef(null)
   const [query, setQuery] = useState('')
   const [type, setType] = useState('all')
+  const [oppositionTenant, setOppositionTenant] = useState('')
   const [sort, setSort] = useState('latest')
   const [whenChoice, setWhenChoice] = useState(null)
   const [view, setView] = useState(readView)
   const [sheetOpen, setSheetOpen] = useState(false)
+
+  useEffect(() => {
+    if (tab !== 'opposition') setOppositionTenant('')
+  }, [tab])
 
   const changeView = (v) => {
     setView(v)
@@ -307,6 +312,8 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     for (const s of stateStories) if (s.category === tab) by[s.region] = (by[s.region] || 0) + 1
     // A state with stories only on the other tab still gets its chip (at 0).
     for (const s of stateStories) by[s.region] ??= 0
+    // Keep the BJP's Madhya Pradesh feed selectable during quiet news cycles.
+    if (tab === 'own') by['Madhya Pradesh'] ??= 0
     return Object.entries(by).map(([r, count]) => ({ region: r, count })).sort((a, b) => b.count - a.count || a.region.localeCompare(b.region))
   }, [stateStories, tab])
   const ownStateListed = stateStories.some((s) => s.region === userState)
@@ -347,6 +354,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     const list = stories.filter(
       (s) =>
         s.category === tab &&
+        (tab !== 'opposition' || !oppositionTenant || s.tenant === oppositionTenant) &&
         inLevel(s) &&
         inWhen(s) &&
         (type === 'all' || s.contentType === type) &&
@@ -356,7 +364,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     const time = (s) => s.date?.getTime() ?? 0
     return list.sort((a, b) => (sort === 'latest' ? time(b) - time(a) : time(a) - time(b)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stories, tab, level, region, type, issue, query, sort, when, todayKey, yesterdayKey])
+  }, [stories, tab, oppositionTenant, level, region, type, issue, query, sort, when, todayKey, yesterdayKey])
 
 
   const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
@@ -383,10 +391,11 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     topRef.current?.scrollIntoView({ block: 'start' })
   }, [current])
 
-  const anyFilter = Boolean(query || type !== 'all' || issue || whenChoice)
+  const anyFilter = Boolean(query || type !== 'all' || issue || whenChoice || oppositionTenant)
   const clear = () => {
     setQuery('')
     setType('all')
+    setOppositionTenant('')
     setWhenChoice(null)
     onIssue(null)
     resetPage()
@@ -464,6 +473,20 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
         <span className="ml-auto font-mono text-[13px] text-muted">{dateline}</span>
       )}
       <span className="sr-only-sb" aria-live="polite">{loading ? '' : countText}</span>
+    </div>
+  )
+
+  const oppositionFilter = tab === 'opposition' && (
+    <div role="radiogroup" aria-label={t('app.feed.oppositionFilter.label')} className="flex flex-wrap gap-2">
+      {[
+        ['', t('app.feed.oppositionFilter.all')],
+        ['congress', t('app.feed.oppositionFilter.congress')],
+        ['samajwadi', t('app.feed.oppositionFilter.samajwadi')],
+      ].map(([value, label]) => (
+        <Chip key={value || 'all'} on={oppositionTenant === value} onClick={() => { setOppositionTenant(value); resetPage() }}>
+          {label}
+        </Chip>
+      ))}
     </div>
   )
 
@@ -607,6 +630,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
             </div>
           </div>
           {headlines}
+          {oppositionFilter}
           <LevelBar {...levelProps} part="regions" />
           {body}
         </section>
@@ -675,6 +699,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
         ))}
       </div>
       {headlines}
+      {oppositionFilter}
       {body}
 
       <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)}>

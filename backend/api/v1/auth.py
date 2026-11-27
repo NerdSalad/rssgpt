@@ -118,10 +118,9 @@ def google(payload: GoogleSigninRequest, request: Request) -> AuthResponse:
     return result
 
 
-@router.post("/guest", response_model=AuthResponse, responses={429: {"model": ErrorResponse}})
+@router.post("/guest", response_model=AuthResponse)
 def guest_login(payload: GuestLoginRequest, request: Request) -> AuthResponse:
     """"Continue as a BJP guest": a ready-made account, no sign-up."""
-    _check_rate_limit(_ip(request), "guest")
     result = service.guest_login(payload.device_id, _ip(request), payload.audience)
     record_session("guest_login", request, result)
     return result

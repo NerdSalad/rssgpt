@@ -197,12 +197,17 @@ export default function Write() {
 
   // A swayamsevak's feed: stories from the Sarsanghchalak's speeches.
   const [sangh, setSangh] = useState({ stories: [], loading: true, error: '' })
+  const [sanghCount, setSanghCount] = useState(null)
   useEffect(() => {
     if (audience !== 'sangh') return undefined
     let alive = true
     setSangh((s) => ({ ...s, loading: s.loading || s.stories.length === 0, error: '' }))
+    api.getSanghCount().then((count) => alive && setSanghCount(count)).catch(() => {})
     api
-      .getSanghStories({ lang: uiLang })
+      .getSanghStories({
+        lang: uiLang,
+        onUpdate: (list) => alive && setSangh({ stories: list, loading: false, error: '' }),
+      })
       .then((list) => alive && setSangh({ stories: list, loading: false, error: '' }))
       .catch((err) => alive && setSangh({ stories: [], loading: false, error: errorMessage(err, t) }))
     return () => {
@@ -483,7 +488,7 @@ export default function Write() {
     if (audience === 'sangh') {
       return (
         <main className="flex flex-1 flex-col">
-          <SanghFeed stories={sangh.stories} loading={sangh.loading} error={sangh.error} onSelect={openStory} onSwitch={askAudience} />
+      <SanghFeed stories={sangh.stories} totalCount={sanghCount} loading={sangh.loading} error={sangh.error} onSelect={openStory} onSwitch={askAudience} />
         </main>
       )
     }

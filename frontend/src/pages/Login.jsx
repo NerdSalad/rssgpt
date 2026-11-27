@@ -11,6 +11,7 @@ import GoogleButton from '../components/auth/GoogleButton.jsx'
 import AuthSwitchLink from '../components/auth/AuthSwitchLink.jsx'
 import GuestButton from '../components/auth/GuestButton.jsx'
 import { useLoader } from '../components/sb/TransitionLoader.jsx'
+import { readAudience } from '../components/app/audience.js'
 import OtpStep from '../components/auth/OtpStep.jsx'
 import { Disclaimer, Field, LangToggle, OrDivider, RollButton, TextInput, Wordmark } from '../components/sb'
 import './auth.css'
@@ -29,7 +30,7 @@ export default function Login() {
   const signInViaCurtain = async (res) => {
     try {
       await loader.run({ variant: res?.user?.profileComplete ? 'welcome' : 'page' }, async () => {
-        if (res?.user?.profileComplete) await api.warmStories({ lang: i18n.language })
+        if (res?.user?.profileComplete) await api.warmStories({ lang: i18n.language, audience: readAudience() })
       })
     } finally {
       signIn(res)

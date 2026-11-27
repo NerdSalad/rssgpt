@@ -45,7 +45,7 @@ const Dhwaj = ({ size = 22 }) => (
  * (no day window). No dates: the order is shuffled at every log-in, so the
  * feed reads fresh each visit. Each opens the writer like a party story.
  */
-export default function SanghFeed({ stories, loading, error, onSelect, onSwitch }) {
+export default function SanghFeed({ stories, totalCount, loading, error, onSelect, onSwitch }) {
   const { t } = useTranslation()
 
   // Filters: words and topic; then a page at a time.
@@ -109,19 +109,21 @@ export default function SanghFeed({ stories, loading, error, onSelect, onSwitch 
       </aside>
 
       <div className="flex min-w-0 flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="hd m-0 text-[26px] leading-none text-saffron-deep sm:text-[30px]">{t('app.sangh.head')}</h2>
-        {!loading && !error && (
-          <span className="rounded-full bg-saffron-tint px-2.5 py-0.5 font-mono text-[13px] font-semibold text-saffron-deep">
-            {t('app.feed.count', { count: filtered.length })}
-          </span>
-        )}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="hd m-0 text-[26px] leading-none text-saffron-deep sm:text-[30px]">{t('app.sangh.head')}</h2>
+          {!error && totalCount != null && (
+            <span className="rounded-full bg-saffron-tint px-2.5 py-0.5 font-mono text-[13px] font-semibold text-saffron-deep">
+              {t('app.feed.count', { count: totalCount })}
+            </span>
+          )}
+        </div>
         {onSwitch && <button
           type="button"
           onClick={onSwitch}
-          className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-ink px-4 text-[15px] font-semibold hover:bg-paper-2"
+          className="inline-flex min-h-11 self-start sm:self-auto items-center gap-2 rounded-full border-[1.5px] border-ink bg-ink px-4 text-[14px] font-semibold text-paper transition-colors duration-300 hover:border-saffron-deep hover:bg-saffron-deep"
         >
-          <Icons.Refresh size={16} />
+          <Icons.Refresh size={16} className="text-saffron" />
           {t('app.audience.switch')}
         </button>}
       </div>

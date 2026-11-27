@@ -123,31 +123,21 @@ class NewsRepository:
         # Absent means visible, so nothing already stored changes meaning.
         clauses.append({"hidden_from_ui": {"$ne": True}})
 
-        # Party news goes stale fast.
-        #
-        # A karyakarta posting about a three-day-old story is posting about
-        # something the cycle has moved past, so the feed stops offering them.
-        # Nothing is deleted and nothing is flagged: this is a rolling window,
-        # so a story leaves on its own and comes back if the window is widened.
-        #
-        # Scoped to the party tenants deliberately. General news is still the
-        # June import, and a blanket rule would empty that tab entirely. Add
-        # "general" here once its pipeline is running fresh.
-        # RSS-GPT: every feed, general news included, shows only the last
-        # RSSGPT_NEWS_DAYS days (default 3). A story with no published_at is
-        # judged by when it was stored.
+        # Show stories from the rolling fresh window. When a feed bucket (party,
+        # scope, region) has gone quiet for the whole window, keep its newest
+        # older story until a newer one arrives. Older rows stay in the source
+        # database; this only decides what RSS-GPT lists.
         import os as _os
 
         cutoff = datetime.now(timezone.utc) - timedelta(days=int(_os.getenv("RSSGPT_NEWS_DAYS") or 3))
-        clauses.append({
+        recent_clause = {
             "$or": [
                 {"published_at": {"$gte": cutoff}},
                 {"published_at": None, "created_at": {"$gte": cutoff}},
             ]
-        })
-        clauses.append(_carded_clause(cutoff))
-
-        query: dict = {"$and": clauses} if len(clauses) > 1 else (clauses[0] if clauses else {})
+        }
+        recent_clauses = [*clauses, recent_clause, _carded_clause(cutoff)]
+        recent_query: dict = {"$and": recent_clauses} if len(recent_clauses) > 1 else recent_clauses[0]
         # Newest news first. Order by when the story was published, not when the
         # row was written — a bulk import gives every row the same created_at,
         # which would leave the feed in arbitrary order. created_at is the
@@ -156,12 +146,51 @@ class NewsRepository:
         # shows. Sending it made a page of 100 stories ~2 MB, and the feed took
         # 23 s to load; the brief is still read with the story by id, where
         # posts are written.
-        return apply_topic_cards(list(
-            self.collection.find(query, LIST_PROJECTION)
-            .sort([("published_at", -1), ("created_at", -1)])
-            .skip(skip)
-            .limit(limit)
-        ))
+        sort_order = [("published_at", -1), ("created_at", -1)]
+        recent = list(
+            self.collection.find(recent_query, LIST_PROJECTION)
+            .sort(sort_order)
+            .limit(limit + skip)
+        )
+
+        # Keep one latest older story for each feed (tenant + scope + region)
+        # only when that feed has gone quiet for the whole fresh window. As soon
+        # as a new story lands in that feed, the stale fallback drops away.
+        recent_groups = {
+            (d.get("tenant_id", 0), d.get("scope") or "national", d.get("region"))
+            for d in self.collection.find(recent_query, {"tenant_id": 1, "scope": 1, "region": 1})
+        }
+        stale_clause = {
+            "$or": [
+                {"published_at": {"$lt": cutoff}},
+                {"published_at": None, "created_at": {"$lt": cutoff}},
+            ]
+        }
+        stale_clauses = [*clauses, stale_clause, _carded_clause()]
+        stale_query = {"$and": stale_clauses}
+        stale_pipeline = [
+            {"$match": stale_query},
+            {"$sort": {"published_at": -1, "created_at": -1}},
+            {"$group": {
+                "_id": {"tenant": {"$ifNull": ["$tenant_id", 0]}, "scope": {"$ifNull": ["$scope", "national"]}, "region": "$region"},
+                "story": {"$first": "$$ROOT"},
+            }},
+            {"$replaceRoot": {"newRoot": "$story"}},
+            {"$project": {**LIST_PROJECTION, "research": 0}},
+        ]
+        stale = []
+        for d in self.collection.aggregate(stale_pipeline):
+            group = (d.get("tenant_id", 0), d.get("scope") or "national", d.get("region"))
+            if group not in recent_groups:
+                stale.append(d)
+
+        combined = [*recent, *stale]
+        def timestamp(value: datetime | None) -> datetime:
+            value = value or datetime.min.replace(tzinfo=timezone.utc)
+            return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+
+        combined.sort(key=lambda d: (timestamp(d.get("published_at") or d.get("created_at")), timestamp(d.get("created_at"))), reverse=True)
+        return apply_topic_cards(combined[skip:skip + limit])
 
     def count(self, language: str | None = None, tenant_ids: list[int] | None = None) -> int:
         """Total matching documents — used for paginated listings."""
