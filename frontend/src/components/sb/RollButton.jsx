@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
+import { prefetchRoute } from '../../utils/prefetch'
 import { ArrowRight } from './Icons'
 import { cx } from './util'
 
@@ -36,6 +39,14 @@ export default function RollButton({
   children,
   ...rest
 }) {
+  // Set by a click on a link: the spinner and the top bar show until the next page is up
+  // (this button unmounts then), or for at most 10 s if the click led nowhere.
+  const [going, setGoing] = useState(false)
+  useEffect(() => {
+    if (!going) return undefined
+    const id = setTimeout(() => setGoing(false), 10000)
+    return () => clearTimeout(id)
+  }, [going])
   const showArrow = arrow ?? (variant === 'primary' || variant === 'accent')
   const circle = variant === 'primary' ? 'bg-saffron text-ink' : variant === 'accent' ? 'bg-ink text-paper' : 'bg-ink text-paper'
   const cls = cx(
@@ -67,7 +78,41 @@ export default function RollButton({
     </>
   )
 
-  if (to && !disabled) return <Link to={to} className={cls} {...rest}>{inner}</Link>
+  if (to && !disabled) {
+    const { onClick, onMouseEnter, onFocus, onTouchStart, ...linkRest } = rest
+    const warm = (fn) => (e) => {
+      prefetchRoute(to)
+      fn?.(e)
+    }
+    return (
+      <Link
+        to={to}
+        className={cx(cls, going && 'is-going')}
+        aria-busy={going || undefined}
+        onMouseEnter={warm(onMouseEnter)}
+        onFocus={warm(onFocus)}
+        onTouchStart={warm(onTouchStart)}
+        onClick={(e) => {
+          onClick?.(e)
+          // A plain click: show at once that something is happening. The next page's code may
+          // still be on its way, and the old page stays up until it arrives.
+          if (!e.defaultPrevented && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) setGoing(true)
+        }}
+        {...linkRest}
+      >
+        {going ? (
+          <>
+            {icon}
+            <span className="sb-roll"><span>{children}</span><span aria-hidden="true">{children}</span></span>
+            <span className={cx('grid size-8 shrink-0 place-items-center rounded-full', circle)}>
+              <span className="sb-spin block size-4 rounded-full border-2 border-current border-r-transparent" />
+            </span>
+            {createPortal(<span className="sb-navbar" role="progressbar" aria-label="Loading" />, document.body)}
+          </>
+        ) : inner}
+      </Link>
+    )
+  }
   if (href && !disabled) return <a href={href} className={cls} {...rest}>{inner}</a>
   return (
     <button

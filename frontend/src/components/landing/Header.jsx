@@ -4,6 +4,7 @@ import { Icons, LangToggle, RollButton, Wordmark, cx } from '../sb'
 import AnchorLink from './AnchorLink'
 import PlatformLogo from '../sb/PlatformLogo'
 import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_WA } from '../../data/team'
+import { prefetchWhenIdle } from '../../utils/prefetch'
 
 // Anchor links. "How it works" shows only where there's room (xl and up).
 const NAV = [
@@ -21,6 +22,11 @@ export default function Header() {
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   const toggleRef = useRef(null)
+
+  // The pages "Start writing" leads to load while the visitor reads, so the click has no wait.
+  useEffect(() => {
+    prefetchWhenIdle(['/start', '/signup', '/login'])
+  }, [])
 
   // Hide on scroll down, show on scroll up (never near the top).
   useEffect(() => {
