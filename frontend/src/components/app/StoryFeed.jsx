@@ -31,16 +31,28 @@ const GridIcon = () => (
 const FilterIcon = () => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
 )
+const OPPOSITION_PARTY = { congress: { hi: 'कांग्रेस', en: 'Congress' }, samajwadi: { hi: 'सपा', en: 'SP' } }
 const TopicTag = ({ story, cat, dark, big = false, className = 'max-w-[60%]' }) => {
   const { t } = useTranslation()
+  const { i18n } = useTranslation()
   const label = story.tag || (story.contentType === 'press_conference' ? t('app.storyDetail.pressConference') : t('app.storyDetail.news'))
+  // An opposition narrative names its party (Congress, SP); the BJP's never shows a label.
+  const party = story.category === 'opposition' ? (OPPOSITION_PARTY[story.tenant] || {})[i18n.language === 'en' ? 'en' : 'hi'] : ''
+  const size = big ? 'px-3 py-1 text-[15px] leading-tight' : 'px-2.5 py-0.5 text-[12.5px]'
   return (
-    <span
-      className={cx('inline-block truncate rounded-full font-semibold', big ? 'px-3 py-1 text-[15px] leading-tight' : 'px-2.5 py-0.5 text-[12.5px]', className)}
-      style={dark ? { background: cat.btn, color: '#fff' } : { background: cat.tint, color: cat.deep }}
-    >
-      {label}
-    </span>
+    <>
+      {party && (
+        <span className={cx('mr-1.5 inline-block rounded-full border font-bold', size)} style={{ borderColor: dark ? '#fff6' : cat.deep, color: dark ? '#fff' : cat.deep }}>
+          {party}
+        </span>
+      )}
+      <span
+        className={cx('inline-block truncate rounded-full font-semibold', size, className)}
+        style={dark ? { background: cat.btn, color: '#fff' } : { background: cat.tint, color: cat.deep }}
+      >
+        {label}
+      </span>
+    </>
   )
 }
 

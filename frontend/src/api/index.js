@@ -328,11 +328,13 @@ const real = {
   async _getStories({ category, issue, lang = 'hi' } = {}) {
     // The backend returns the last three days only (RSSGPT_NEWS_DAYS).
     const rows = await cachedRows('news', 60_000, () => request('/news/', { query: { limit: 400, include_summary: true } }))
-    return rows
+    const list = rows
       .map((n) => ({ n, s: toStory(n, lang) }))
       .filter(({ s }) => !category || category === 'all' || s.category === category)
       .filter(({ n }) => !issue || matchesIssue(n, issue))
       .map(({ s }) => s)
+    // The SP's national narratives also under Madhya Pradesh (it has no MP channel of its own).
+    return [...list, ...list.filter((s) => s.tenant === 'samajwadi' && s.scope === 'national').map((s) => ({ ...s, scope: 'state', region: 'Madhya Pradesh' }))]
   },
   async getSanghStories({ lang = 'hi' } = {}) {
     // All of RSS-GPT's own Sangh store, archive included (GET /news/sangh).
