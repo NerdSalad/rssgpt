@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cx, Icons } from '../sb'
+import { cx, Dropdown, Icons } from '../sb'
 
 /** Label for an option in the UI language (the stored value stays English). */
 export const optionLabel = (opt, lang) => (lang === 'hi' ? opt.hi : opt.en)
@@ -88,23 +88,16 @@ export function QuestionSelect({ question, value, saved, onChange, label }) {
         )}
       </label>
       <div className="relative">
-        <select
+        <Dropdown
           id={id}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className={cx(
-            'h-13 w-full appearance-none rounded-2xl border-[1.5px] bg-card pr-10 pl-4 text-[17px] text-ink outline-none focus:border-saffron focus:shadow-[0_0_0_4px_var(--color-saffron-tint)]',
-            changed ? 'border-saffron' : 'border-line',
-          )}
-        >
-          {question.options.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {optionLabel(opt, lang)}
-              {opt.value === question.def ? ` (${t('app.prefs.default')})` : ''}
-            </option>
-          ))}
-        </select>
-        <svg aria-hidden="true" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+          onChange={onChange}
+          options={question.options.map((opt) => ({
+            value: opt.value,
+            label: `${optionLabel(opt, lang)}${opt.value === question.def ? ` (${t('app.prefs.default')})` : ''}`,
+          }))}
+          buttonClassName={cx('h-13 rounded-2xl text-[17px] font-medium', changed ? 'border-saffron' : 'border-line')}
+        />
       </div>
     </div>
   )

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { storyMatchesIssue } from '../../api'
 import { ISSUES } from '../../data/issues'
 import { PARTY } from '../../data/partyRoles'
-import { cx, Icons } from '../sb'
+import { cx, Dropdown, Icons } from '../sb'
 import useMediaQuery from './useMediaQuery.js'
 import WriteRail from './WriteRail.jsx'
 import { CAT, dayKey, PAGE_SIZE, radioKeys, TABS, WHEN } from './feedShared.jsx'
@@ -567,18 +567,18 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
             <div className="min-w-0 flex-1">{h1}</div>
             {search}
             <label className="sr-only-sb" htmlFor="feed-sort">{t('app.feed.sort')}</label>
-            <select
+            <Dropdown
               id="feed-sort"
+              fit
               value={sort}
-              onChange={(e) => {
-                setSort(e.target.value)
+              onChange={(v) => {
+                setSort(v)
                 resetPage()
               }}
-              className="h-[46px] shrink-0 cursor-pointer rounded-full border-[1.5px] border-line bg-card px-4 text-[15px] text-ink outline-none focus-visible:border-saffron"
-            >
-              <option value="latest">{t('app.feed.latest')}</option>
-              <option value="oldest">{t('app.feed.oldest')}</option>
-            </select>
+              options={[{ value: 'latest', label: t('app.feed.latest') }, { value: 'oldest', label: t('app.feed.oldest') }]}
+              className="shrink-0"
+              buttonClassName="h-[46px] border-line text-[15px] font-medium"
+            />
             <div role="group" aria-label={t('app.feed.view')} className="inline-flex h-[46px] shrink-0 items-center gap-0.5 rounded-full border-[1.5px] border-line bg-card p-1">
               {[['list', <Icons.List key="l" size={18} />], ['grid', <GridIcon key="g" />]].map(([v, icon]) => (
                 <button

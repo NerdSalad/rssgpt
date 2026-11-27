@@ -1,6 +1,6 @@
 // Read-only pages against the real backend. No OTP is ever sent.
 import { expect, test } from '@playwright/test'
-import { blockRealOtp, closeLangPopup, expectHitTargets, expectNoHorizontalOverflow, SHOTS, setLang, watchConsole } from './helpers'
+import { pick, blockRealOtp, closeLangPopup, expectHitTargets, expectNoHorizontalOverflow, SHOTS, setLang, watchConsole } from './helpers'
 
 const SIZES = [
   { name: 'phone', width: 390, height: 844 },
@@ -276,9 +276,9 @@ test.describe('contact forms', () => {
     await page.goto('/join')
     await page.getByLabel('Your name').fill('Ramesh Kumar')
     await page.getByLabel('Mobile number').fill('9876543210')
-    await page.getByLabel('State').selectOption('Uttar Pradesh')
-    await page.getByLabel('City or district').selectOption('Ayodhya')
-    await page.getByLabel('How would you like to help?').selectOption({ label: 'Writing' })
+    await pick(page, 'State', 'Uttar Pradesh')
+    await pick(page, 'City or district', 'Ayodhya')
+    await pick(page, 'How would you like to help?', 'Writing')
     await page.getByLabel(/A little about you/).fill('I write in Hindi.')
     await page.getByRole('button', { name: 'Send my details' }).click()
     await expect(page.getByRole('status').getByText('Thank you!')).toBeVisible()

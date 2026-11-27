@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ISSUES } from '../../data/issues'
 import { PARTY } from '../../data/partyRoles'
-import { cx, PLATFORM_BRAND, PlatformLogo } from '../sb'
+import { cx, Dropdown, PLATFORM_BRAND, PlatformLogo } from '../sb'
 import { CAT, CAT_ICONS, radioKeys, TABS, WHEN } from './feedShared.jsx'
 import Greeting from './Greeting.jsx'
 
@@ -89,8 +89,7 @@ function RecentPosts({ posts }) {
   )
 }
 
-const railSelect =
-  'rail-focus rail-select h-11 w-full appearance-none rounded-xl border border-[rgba(243,238,228,.16)] bg-[rgba(243,238,228,.05)] pr-9 pl-3.5 text-[14px] text-paper outline-none [&>option]:text-ink'
+const railSelect = 'rail-focus h-11 rounded-xl border text-[14px] font-medium'
 
 /**
  * Desktop left rail (Addendum 3 A.3): the party card, the three categories as
@@ -174,14 +173,23 @@ export default function WriteRail({ tab, onTab, counts, when, onWhen, issue, onI
           ))}
         </div>
         <label className="sr-only-sb" htmlFor="rail-topic">{t('app.feed.topic')}</label>
-        <select id="rail-topic" value={issue || ''} onChange={(e) => onIssue(e.target.value || null)} className={railSelect}>
-          <option value="">{t('app.write.allTopics')}</option>
-          {ISSUES.map((i) => <option key={i.slug} value={i.slug}>{t(`issues.${i.slug}.title`)}</option>)}
-        </select>
+        <Dropdown
+          id="rail-topic"
+          dark
+          value={issue || ''}
+          onChange={(v) => onIssue(v || null)}
+          options={[{ value: '', label: t('app.write.allTopics') }, ...ISSUES.map((i) => ({ value: i.slug, label: t(`issues.${i.slug}.title`) }))]}
+          buttonClassName={railSelect}
+        />
         <label className="sr-only-sb" htmlFor="rail-type">{t('app.feed.type')}</label>
-        <select id="rail-type" value={type} onChange={(e) => onType(e.target.value)} className={railSelect}>
-          {['all', 'news', 'press_conference'].map((k) => <option key={k} value={k}>{k === 'all' ? t('app.feed.allKinds') : t(`app.feed.types.${k}`)}</option>)}
-        </select>
+        <Dropdown
+          id="rail-type"
+          dark
+          value={type}
+          onChange={onType}
+          options={['all', 'news', 'press_conference'].map((k) => ({ value: k, label: k === 'all' ? t('app.feed.allKinds') : t(`app.feed.types.${k}`) }))}
+          buttonClassName={railSelect}
+        />
       </div>
 
       <span aria-hidden="true" className="h-px shrink-0 bg-[rgba(243,238,228,.10)]" />

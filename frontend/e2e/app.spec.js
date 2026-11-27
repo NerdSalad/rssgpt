@@ -1,7 +1,7 @@
 // Signed-in flows against a fake backend (page.route), shaped like the real
 // FastAPI responses in backend/schemas. No request reaches the real API.
 import { expect, test } from '@playwright/test'
-import { expectHitTargets, expectNoHorizontalOverflow, SHOTS, setLang, watchConsole, closeLangPopup } from './helpers'
+import { pick, expectHitTargets, expectNoHorizontalOverflow, SHOTS, setLang, watchConsole, closeLangPopup } from './helpers'
 
 const NOW = () => new Date().toISOString().replace('Z', '')
 
@@ -235,8 +235,8 @@ test('signup → OTP → role → area → write → generate → refine → pos
 
   // Step 5
   await expect(page.getByRole('heading', { name: 'Where you serve' })).toBeVisible()
-  await page.getByLabel('State').selectOption('Uttar Pradesh')
-  await page.getByLabel('City or district').selectOption('Ayodhya')
+  await pick(page, 'State', 'Uttar Pradesh')
+  await pick(page, 'City or district', 'Ayodhya')
   await page.getByRole('button', { name: 'Create account' }).click()
 
   // The 'signup' curtain names the role just picked, then lifts onto /write.
@@ -320,7 +320,7 @@ test('signup → OTP → role → area → write → generate → refine → pos
 
   // Settings: the role picker, language cards
   await page.getByRole('link', { name: 'Settings' }).first().click()
-  await expect(page.getByLabel('Level')).toHaveValue('mandal')
+  await expect(page.getByLabel('Level', { exact: true })).toHaveAttribute('data-value', 'mandal')
   await page.getByRole('tab', { name: 'Language' }).click()
   await page.getByText('हिंदी', { exact: true }).last().click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
@@ -467,11 +467,12 @@ test('/write: the voice comes from the role, and its answers change for one post
   // Party stance sits behind its own toggle.
   await page.getByRole('button', { name: 'Party stance for this narrative' }).click()
   const select = page.getByLabel('Question party_bjp_q10')
-  await expect(select).toHaveValue('party_bjp_q10 first')
-  await select.selectOption('party_bjp_q10 second')
+  await expect(select).toHaveAttribute('data-value', 'party_bjp_q10 first')
+  await select.click()
+  await page.getByRole('option', { name: 'party_bjp_q10 second' }).click()
   await expect(page.getByText('this narrative only', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /Party stance for this narrative\s*1/ })).toBeVisible()
-  await expect(page.locator('select')).toHaveCount(8) // 5 role + 3 party (the topic filter is on the feed)
+  await expect(page.getByRole('combobox')).toHaveCount(8) // 5 role + 3 party (the topic filter is on the feed)
   await page.getByRole('button', { name: 'Write the narrative' }).first().click()
   await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
   const body = api.state.generateBodies.at(-1)
@@ -497,8 +498,8 @@ test('after creating the account the questionnaire comes next; no fine-tune link
   expect(api.state.patches.at(-1)).toMatchObject({ full_name: 'Google Name', phone: '9876500000' })
   await page.getByRole('radio', { name: /Mandal/ }).first().click()
   await page.getByRole('button', { name: 'Continue' }).click()
-  await page.getByLabel('State').selectOption('Uttar Pradesh')
-  await page.getByLabel('City or district').selectOption('Ayodhya')
+  await pick(page, 'State', 'Uttar Pradesh')
+  await pick(page, 'City or district', 'Ayodhya')
   await expect(page.getByRole('button', { name: /Fine-tune/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page).toHaveURL(/\/welcome/, { timeout: 10_000 })
@@ -617,8 +618,8 @@ test('loader: an API failure lifts the curtain and shows the error', async ({ pa
   await page.goto('/signup?step=3')
   await page.getByRole('radio', { name: /Mandal/ }).first().click()
   await page.getByRole('button', { name: 'Continue' }).click()
-  await page.getByLabel('State').selectOption('Uttar Pradesh')
-  await page.getByLabel('City or district').selectOption('Ayodhya')
+  await pick(page, 'State', 'Uttar Pradesh')
+  await pick(page, 'City or district', 'Ayodhya')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 10_000 })
   await expect(page.getByRole('alert').first()).toBeVisible()
@@ -638,8 +639,8 @@ test('loader: a hung request lifts after 30 s with a toast', async ({ page }) =>
   await page.goto('/signup?step=3')
   await page.getByRole('radio', { name: /Mandal/ }).first().click()
   await page.getByRole('button', { name: 'Continue' }).click()
-  await page.getByLabel('State').selectOption('Uttar Pradesh')
-  await page.getByLabel('City or district').selectOption('Ayodhya')
+  await pick(page, 'State', 'Uttar Pradesh')
+  await pick(page, 'City or district', 'Ayodhya')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.locator('.sb-ld')).toBeVisible()
   await page.waitForTimeout(1800) // steps in, last one still working
@@ -692,9 +693,10 @@ test('settings: the role can be changed and saved', async ({ page }) => {
   const api = fakeBackend()
   await signedIn(page, api)
   await page.goto('/settings')
-  await expect(page.getByLabel('Your post')).toHaveValue('mandal_adhyaksh')
-  await page.getByLabel('Level').selectOption('state')
-  await page.getByLabel('Your post').selectOption('pradesh_media_prabhari')
+  await expect(page.getByLabel('Your post', { exact: true })).toHaveAttribute('data-value', 'mandal_adhyaksh')
+  await pick(page, 'Level', 'State')
+  await page.getByLabel('Your post', { exact: true }).click()
+  await page.getByRole('option', { name: /Media/ }).first().click()
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   expect(api.state.patches.at(-1)).toMatchObject({ party_level: 'state', party_position: 'pradesh_media_prabhari' })

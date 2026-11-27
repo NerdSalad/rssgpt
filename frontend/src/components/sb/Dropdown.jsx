@@ -12,6 +12,9 @@ import { cx } from './util'
  */
 export default function Dropdown({
   value, onChange, options, placeholder = '', ariaLabel, disabled = false, className = '', buttonClassName = '',
+  // `id`: for a <label htmlFor>. `fit`: as wide as its words (the arrow just
+  // after them), for a filter in a row. `dark`: on the dark rail. `invalid`: a red edge.
+  id: buttonId, fit = false, dark = false, invalid = false, describedBy,
 }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -85,7 +88,11 @@ export default function Dropdown({
     <div ref={rootRef} className={cx('relative min-w-0', className)}>
       <button
         ref={btnRef}
+        id={buttonId}
         type="button"
+        data-value={value ?? ''}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -96,15 +103,26 @@ export default function Dropdown({
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKey}
         className={cx(
-          'flex h-12 w-full min-w-0 items-center justify-between gap-2 rounded-full border-[1.5px] border-ink bg-card px-4 text-left text-[16px] font-semibold text-ink outline-none transition-colors focus-visible:border-saffron disabled:opacity-50',
-          open && 'border-saffron',
+          'flex h-12 min-w-0 items-center gap-2.5 rounded-full border-[1.5px] py-0 pr-2 pl-4 text-left text-[16px] font-semibold outline-none transition-colors disabled:opacity-50',
+          fit ? 'w-auto max-w-full' : 'w-full justify-between',
+          dark ? 'border-[rgba(243,238,228,.16)] bg-[rgba(243,238,228,.05)] text-paper hover:border-saffron' : 'border-ink bg-card text-ink hover:border-saffron-deep',
+          (open || invalid) && (invalid ? 'border-critical' : 'border-saffron'),
+          'focus-visible:border-saffron focus-visible:shadow-[0_0_0_4px_var(--color-saffron-tint)]',
           buttonClassName,
         )}
       >
-        <span className={cx('truncate', selected < 0 && 'font-medium text-muted')}>{label}</span>
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={cx('shrink-0 transition-transform', open && 'rotate-180')}>
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        <span className={cx('truncate', selected < 0 && 'font-medium opacity-70')}>{label}</span>
+        {/* The arrow in a small saffron badge, turning over when open. */}
+        <span
+          aria-hidden="true"
+          className={cx(
+            'grid size-7 shrink-0 place-items-center rounded-full transition-[transform,background-color] duration-200',
+            dark ? 'bg-[rgba(243,238,228,.12)] text-paper' : 'bg-saffron-tint text-saffron-deep',
+            open && 'rotate-180 bg-saffron text-white',
+          )}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
       </button>
       {open && (
         <ul
@@ -112,7 +130,7 @@ export default function Dropdown({
           id={`${id}-list`}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute left-0 right-0 z-50 mt-2 max-h-[min(360px,60vh)] min-w-[220px] overflow-auto rounded-2xl border-[1.5px] border-line bg-card p-1.5 shadow-[0_18px_40px_-12px_rgba(21,18,14,0.35)]"
+          className="absolute left-0 z-50 mt-2 max-h-[min(360px,60vh)] w-max min-w-full max-w-[min(420px,90vw)] overflow-auto rounded-2xl border-[1.5px] border-line bg-card p-1.5 shadow-[0_18px_40px_-12px_rgba(21,18,14,0.35)]"
         >
           {flat.map((o, i) => (
             <li key={`${o.group || ''}:${o.value}`} role="presentation">

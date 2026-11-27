@@ -73,3 +73,11 @@ export async function expectHitTargets(page) {
   })
   expect(small, 'controls smaller than 44px').toEqual([])
 }
+
+/** Picks an option in one of the app's dropdowns (Dropdown), found by its label. */
+export async function pick(page, label, option) {
+  // The label as written, or with a note after it ("State (optional)").
+  const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  await page.getByRole('combobox', { name: new RegExp(`^${esc}( \\(|$)`) }).click()
+  await page.getByRole('option', { name: option, exact: true }).click()
+}
