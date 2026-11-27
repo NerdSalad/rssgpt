@@ -1315,10 +1315,8 @@ export async function drawPostImage(canvas, {
   const teamY = TOP + (P.mirror ? 34 : 38);
   // Mirrored, the row ends before the header's mark (the column starts at X).
   let tx = P.mirror ? Math.max(12, HX - 26 - rowW(R)) : flip ? 48 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
-  // With the big circles the small ones step down to the right, not in a straight line.
-  const teamStep = circlesMode ? 22 : 0;
-  (poster ? [] : team).forEach((img, i) => {
-    ring(img, tx + R, teamY + i * teamStep, R);
+  (poster ? [] : team).forEach((img) => {
+    ring(img, tx + R, teamY, R);
     tx += 2 * R + GAP;
   });
 
