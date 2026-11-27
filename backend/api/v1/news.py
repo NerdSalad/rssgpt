@@ -56,6 +56,12 @@ def list_news(
     hit = _LIST_CACHE.get(key)
     if hit and _time.monotonic() - hit[0] < _LIST_TTL:
         return hit[1]
+    from backend.services import feed_snapshot
+
+    if dict(zip(("limit", "skip", "include_summary", "language", "tenant", "include_general", "include_opposition"), key)) == feed_snapshot.FEED_QUERY:
+        rows = feed_snapshot.read()
+        if rows is not None:
+            return rows
     result = service.list(
         limit=limit,
         skip=skip,

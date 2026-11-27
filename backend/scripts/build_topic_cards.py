@@ -107,6 +107,7 @@ def main() -> int:
     if not todo:
         add_speakers(cards, docs)
         add_scopes(cards, docs)
+        build_snapshot()
         return 0
 
     client = OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
@@ -134,7 +135,18 @@ def main() -> int:
     print(f"done: {ok} cards written, {failed} failed", flush=True)
     add_speakers(cards, docs, client if todo else None)
     add_scopes(cards, docs)
+    build_snapshot()
     return 0 if not failed or ok else 1
+
+
+def build_snapshot() -> None:
+    """The party feed's list, ready for the API (services/feed_snapshot.py)."""
+    from backend.services import feed_snapshot
+
+    try:
+        print(f"feed snapshot: {feed_snapshot.build()} stories", flush=True)
+    except Exception as exc:  # noqa: BLE001 - the cards are written; the snapshot can wait for the next run
+        print(f"feed snapshot failed: {exc}", flush=True)
 
 
 def add_scopes(cards, docs: list[dict]) -> None:

@@ -1405,6 +1405,26 @@ export async function drawPostImage(canvas, {
   // saffron marks, the role under it in the accent, the brand on the right.
   // No hashtags. Centred in the room left of the brand.
   {
+    // The poster band: saffron, its left end cut on a slant, a darker edge on top.
+    {
+      const x0 = Math.max(0, (meBox?.standing ? meBox.x + meBox.w * 0.55 : 0));
+      const g = ctx.createLinearGradient(0, footY, 0, HT);
+      g.addColorStop(0, '#f58a2a'); g.addColorStop(1, '#e2611c');
+      ctx.fillStyle = T.foot;
+      ctx.fillRect(0, footY, SIZE, footH);
+      ctx.beginPath();
+      ctx.moveTo(x0 + 46, footY - 14);
+      ctx.lineTo(SIZE, footY - 14);
+      ctx.lineTo(SIZE, HT);
+      ctx.lineTo(x0, HT);
+      ctx.closePath();
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = -2;
+      ctx.fillStyle = g; ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#b8470c';
+      ctx.fillRect(x0 + 46, footY - 14, SIZE - x0 - 46, 5);
+    }
     if (me && meBox?.standing) {
       const gx = meBox.x + meBox.w / 2;
       const gy = meBox.y + meBox.h * 0.4;
@@ -1442,21 +1462,20 @@ export async function drawPostImage(canvas, {
     if (logo) {
       const lcx = left + LOGO / 2;
       const lcy = y + ns * 0.5;
-      ctx.beginPath(); ctx.arc(lcx, lcy, LOGO / 2, 0, Math.PI * 2); ctx.fillStyle = '#ff9933'; ctx.fill();
-      ctx.beginPath(); ctx.arc(lcx, lcy, LOGO / 2 - 4, 0, Math.PI * 2); ctx.fillStyle = '#fff6ea'; ctx.fill();
+      ctx.beginPath(); ctx.arc(lcx, lcy, LOGO / 2, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
       const lw = LOGO * 0.74; const lh = (logo.height / logo.width) * lw;
       const lotus = tinted(logo, lw, lh, '#d9530f');
       for (let k = 0; k < 8; k += 1) ctx.drawImage(lotus, lcx - lw / 2 + Math.cos((k * Math.PI) / 4) * 0.9, lcy - lh / 2 + 2 + Math.sin((k * Math.PI) / 4) * 0.9, lw, lh);
     }
     ctx.textAlign = 'left';
     if (author) {
-      ctx.fillStyle = T.brand;
+      ctx.fillStyle = '#ffffff';
       ctx.font = `700 ${ns}px ${KHAND}`;
       ctx.fillText(author, tx, y + ns * 0.82);
     }
     y += ns * 0.95;
     if (role) {
-      ctx.fillStyle = T.strong;
+      ctx.fillStyle = '#fff3e0';
       ctx.font = `600 ${rs}px ${HIND}`;
       ctx.fillText(role, tx, y + rs);
       y += rs + 10;
@@ -1469,12 +1488,19 @@ export async function drawPostImage(canvas, {
       const lineW = (sz) => hs.reduce((w, [, v]) => w + sz * 1.2 + 6 + width(`600 ${sz}px ${POPPINS}`, v), 0) + 14 * (hs.length - 1);
       while (HSz > 15 && lineW(HSz) > right - tx) HSz -= 1;
       const D = Math.round(HSz * 1.2);
-      let hx = tx;
+      // The handles in a white pill, as on a party poster.
+      {
+        const rows = lineW(HSz) > right - tx ? 2 : 1;
+        const pw = Math.min(right - tx + 12, lineW(HSz) + 28);
+        roundRect(ctx, tx - 12, y + 4, rows === 1 ? pw : right - tx + 12, rows * (D + 8) + 6, (D + 14) / 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+      }
+      let hx = tx + 2;
       let hy = y + 10;
       for (const [k, v] of hs) {
         ctx.font = `600 ${HSz}px ${POPPINS}`;
         const w = D + 6 + ctx.measureText(v).width;
-        if (hx + w > right && hx > tx) { hx = tx; hy += D + 8; }
+        if (hx + w > right && hx > tx + 2) { hx = tx + 2; hy += D + 8; }
         const c = { x: '#000000', facebook: '#1877f2', instagram: '#d6249f' }[k];
         ctx.beginPath(); ctx.arc(hx + D / 2, hy + D / 2, D / 2, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
         ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
@@ -1482,7 +1508,7 @@ export async function drawPostImage(canvas, {
         ctx.fillText({ x: 'X', facebook: 'f', instagram: '◎' }[k], hx + D / 2, hy + D * 0.72);
         ctx.textAlign = 'left';
         ctx.font = `600 ${HSz}px ${POPPINS}`;
-        ctx.fillStyle = T.muted;
+        ctx.fillStyle = '#2a1a10';
         ctx.fillText(v, hx + D + 6, hy + D * 0.76);
         hx += w + 14;
       }
