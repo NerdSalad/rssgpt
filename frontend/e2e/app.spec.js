@@ -435,7 +435,11 @@ test('settings → preferences: defaults pre-selected, saved as English options'
   await expect(page.getByRole('radiogroup')).toHaveCount(15)
 
   // Keyboard: arrows move the selection inside a group.
+  // Focus is confirmed first: on a slow runner the page can still be settling
+  // and a key pressed before that goes to nothing.
   await q1.getByRole('radio', { name: /party_bjp_q1 पहला/ }).focus()
+  await expect(q1.getByRole('radio', { name: /party_bjp_q1 पहला/ })).toBeFocused()
+  await page.waitForTimeout(300)
   await page.keyboard.press('ArrowRight')
   await expect(q1.getByRole('radio', { name: /party_bjp_q1 दूसरा/ })).toHaveAttribute('aria-checked', 'true')
 
