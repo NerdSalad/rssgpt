@@ -7,6 +7,9 @@ import App from './App.jsx'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import { LoaderProvider } from './components/sb/TransitionLoader.jsx'
 import PostHogPageviews from './observability/PostHogPageviews.jsx'
+import { sendVisitBeacon } from './analytics/visitBeacon.js'
+
+sendVisitBeacon()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

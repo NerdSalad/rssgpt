@@ -1,0 +1,76 @@
+"""
+The activity log behind the reports: a visit is stored with its address and
+link, a first session is a sign-up and a later one a login, a guest is a guest
+login, and a failed write never reaches the caller.
+"""
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import mongomock
+
+from backend.services import activity_service as act
+from backend.services import report_service as rs
+
+
+class Req:
+    client = SimpleNamespace(host="49.36.10.20")
+    headers = {"user-agent": "Mozilla/5.0 Instagram 300.0"}
+
+
+def _user(age_seconds, guest=False):
+    return SimpleNamespace(id="u1", username="u", full_name="Ram", email=None, phone="+911234567890",
+                           political_party="BJP", is_guest=guest,
+                           created_at=datetime.now(timezone.utc) - timedelta(seconds=age_seconds))
+
+
+def _session(user, otp_required=False):
+    return SimpleNamespace(user=user, tokens={"access_token": "a"}, otp_required=otp_required)
+
+
+def _kinds(col):
+    return [d["type"] for d in col.find()]
+
+
+def test_visit_keeps_address_and_link(monkeypatch):
+    col = mongomock.MongoClient().db["activity"]
+    act.record("visit", Req(), None, {"path": "/", "utm_source": "instagram", "referrer": ""}, collection=col)
+    doc = col.find_one()
+    assert doc["ip"] == "49.36.10.20" and doc["utm_source"] == "instagram"
+    assert rs.source_of(doc) == "Instagram"
+
+
+def test_new_account_is_signup_old_is_login_guest_is_guest(monkeypatch):
+    col = mongomock.MongoClient().db["activity"]
+    monkeypatch.setattr("backend.db.mongo.db", {"activity": col})
+    act.record_session("login", Req(), _session(_user(5)))
+    act.record_session("login", Req(), _session(_user(86400 * 30)))
+    act.record_session("guest_login", Req(), _session(_user(5, guest=True)))
+    act.record_session("login", Req(), _session(_user(5), otp_required=True))   # code sent, no session yet
+    assert _kinds(col) == ["signup", "login", "guest_login"]
+
+
+def test_recording_never_raises():
+    class Broken:
+        def insert_one(self, _):
+            raise RuntimeError("down")
+
+    act.record("visit", Req(), None, None, collection=Broken())
+
+
+def test_gather_counts_cumulative_window():
+    db = mongomock.MongoClient().db
+    start = datetime(2026, 11, 28, 4, 30, tzinfo=timezone.utc)
+    at = lambda h: start + timedelta(hours=h)  # noqa: E731
+    db["activity"].insert_many([
+        {"type": "visit", "ip": "10.0.0.1", "created_at": at(1), "utm_source": "instagram"},
+        {"type": "visit", "ip": "10.0.0.1", "created_at": at(2)},
+        {"type": "visit", "ip": "10.0.0.1", "created_at": at(-1)},      # before the start
+    ])
+    db["users"].insert_many([
+        {"created_at": at(1), "full_name": "A"}, {"created_at": at(2), "full_name": "B"},
+        {"created_at": at(2), "is_guest": True}, {"created_at": at(-3), "full_name": "old"},
+    ])
+    data = rs.gather(db, start, at(3), fetch_places=lambda ips: [])
+    assert data["visits"] == 2 and data["unique_visitors"] == 1
+    assert [s["name"] for s in data["signups"]] == ["A", "B"] and data["new_guests"] == 1
+    assert data["sources"][0] == ("Instagram", 1)

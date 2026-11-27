@@ -99,7 +99,17 @@ def ensure_phase2_indexes() -> None:
     )
 
 
+def ensure_activity_indexes() -> None:
+    from backend.services.activity_service import ACTIVITY_RETENTION_DAYS
+
+    activity = db["activity"]
+    _safe_create_index(activity, [("created_at", ASCENDING)],
+                       expireAfterSeconds=ACTIVITY_RETENTION_DAYS * 86400, name="ttl_activity_created")
+    _safe_create_index(activity, [("type", ASCENDING), ("created_at", DESCENDING)], name="idx_activity_type_created")
+
+
 def ensure_phase3_indexes() -> None:
+    ensure_activity_indexes()
     posts = db["posts"]
     _safe_create_index(posts, [("user_id", ASCENDING), ("created_at", DESCENDING)], name="idx_posts_user_created")
     _safe_create_index(posts, [("news_id", ASCENDING), ("created_at", DESCENDING)], name="idx_posts_news_created")

@@ -19,6 +19,7 @@ from backend.schemas.auth import (
     VerifyCodeRequest,
 )
 from backend.schemas.common import ErrorResponse
+from backend.services.activity_service import record_session
 from backend.services.auth_service import AuthService
 
 
@@ -70,7 +71,9 @@ def send_code(payload: SendCodeRequest, request: Request) -> SendCodeResponse:
 @router.post("/otp/verify", response_model=AuthResponse, responses={400: {"model": ErrorResponse}})
 def verify_code(payload: VerifyCodeRequest, request: Request) -> AuthResponse:
     _check_rate_limit(_ip(request), "otp-verify")
-    return service.verify_code(payload.channel, payload.target, payload.otp_code, payload.purpose)
+    result = service.verify_code(payload.channel, payload.target, payload.otp_code, payload.purpose)
+    record_session("login", request, result)
+    return result
 
 
 # Password guesses: at most 10 a minute from one address (above) and 10 per
@@ -102,20 +105,26 @@ def login(payload: LoginRequest, request: Request) -> AuthResponse:
     if "@" not in identifier and len(digits) in (10, 12):
         identifier = "+91" + digits[-10:]
     _check_account_attempts(identifier)
-    return service.login(identifier, payload.password)
+    result = service.login(identifier, payload.password)
+    record_session("login", request, result)
+    return result
 
 
 @router.post("/google", response_model=AuthResponse, responses={401: {"model": ErrorResponse}})
 def google(payload: GoogleSigninRequest, request: Request) -> AuthResponse:
     _check_rate_limit(_ip(request), "google")
-    return service.google_signin(payload.credential, payload.access_token)
+    result = service.google_signin(payload.credential, payload.access_token)
+    record_session("login", request, result)   # a new Google account counts as a sign-up
+    return result
 
 
 @router.post("/guest", response_model=AuthResponse, responses={429: {"model": ErrorResponse}})
 def guest_login(payload: GuestLoginRequest, request: Request) -> AuthResponse:
     """"Continue as a BJP guest": a ready-made account, no sign-up."""
     _check_rate_limit(_ip(request), "guest")
-    return service.guest_login(payload.device_id, _ip(request), payload.audience)
+    result = service.guest_login(payload.device_id, _ip(request), payload.audience)
+    record_session("guest_login", request, result)
+    return result
 
 
 @router.post("/refresh", response_model=AuthResponse, responses={401: {"model": ErrorResponse}})
