@@ -695,8 +695,7 @@ function drawLeaderCircle(ctx, { img, cx, cy, r, T, light }) {
   ctx.fillStyle = T.teamBg; ctx.fillRect(cx - ri, cy - ri, 2 * ri, 2 * ri);
   const { sx, sy, sw } = personSquare(img);
   const d = 2 * ri;
-  // A little below the ring's top, so the crown of the head is not cut.
-  ctx.drawImage(img, sx, sy, sw, sw, cx - ri, cy - ri + d * 0.05, d, d * 0.95);
+  ctx.drawImage(img, sx, sy, sw, sw, cx - ri, cy - ri, d, d);
   ctx.restore();
 }
 
@@ -726,15 +725,8 @@ function drawLotus(ctx, { logo, light, dy = 0 }) {
   const h = (logo.height / logo.width) * w;
   const cx = 272;
   const cy = 440 + dy;
-  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 340);
-  glow.addColorStop(0, light ? 'rgba(255,170,80,0.42)' : 'rgba(255,153,51,0.3)');
-  glow.addColorStop(1, 'rgba(255,153,51,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(cx - 340, cy - 340, 680, 680);
   const lotus = tinted(logo, w, h, light ? '#d9530f' : '#ff9933');
   ctx.save();
-  ctx.shadowColor = light ? 'rgba(226,87,15,0.45)' : 'rgba(255,140,40,0.75)';
-  ctx.shadowBlur = 36;
   // Its thin line drawn thicker: laid over itself, nudged round a small circle.
   for (let a = 0; a < 8; a += 1) {
     ctx.drawImage(lotus, cx - w / 2 + Math.cos((a * Math.PI) / 4) * 2.2, cy - h / 2 + Math.sin((a * Math.PI) / 4) * 2.2, w, h);
@@ -1161,13 +1153,19 @@ export async function drawPostImage(canvas, {
 
   // Headline: line 1 in the ink, line 2 larger in the accent.
   let hy = B.headY;
+  // A soft glow round the words, so the eye stops on them.
+  ctx.save();
   ctx.font = `700 ${h1}px ${KHAND}`;
   ctx.fillStyle = T.l1;
+  if (light) { ctx.shadowColor = 'rgba(122,32,8,0.22)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3; }
+  else { ctx.shadowColor = 'rgba(255,190,120,0.45)'; ctx.shadowBlur = 22; }
   B.head.l1.forEach((t) => { ctx.fillText(t, X, hy + h1 * 0.9); hy += h1 * LH; });
+  ctx.restore();
   if (B.head.l2.length) {
     ctx.save();
     ctx.font = `700 ${h2}px ${KHAND}`;
-    if (!light) { ctx.shadowColor = 'rgba(255,153,51,0.25)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 6; }
+    if (light) { ctx.shadowColor = 'rgba(226,87,15,0.32)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 3; }
+    else { ctx.shadowColor = 'rgba(255,153,51,0.55)'; ctx.shadowBlur = 30; }
     ctx.fillStyle = T.l2;
     B.head.l2.forEach((t) => { ctx.fillText(t, X, hy + h2 * 0.9); hy += h2 * LH; });
     ctx.restore();
@@ -1230,8 +1228,8 @@ export async function drawPostImage(canvas, {
     ctx.fillStyle = T.teamBg; ctx.fill();
     const d = 2 * (R - 4);
     const k = Math.max(d / img.width, d / img.height);
-    // A little below the ring's top, so a cap or a crown of hair is not cut.
-    ctx.drawImage(img, cx - (img.width * k) / 2, cy - (R - 4) + (P.mirror ? d * 0.06 : 0), img.width * k, img.height * k);
+    // The photos are face-centred squares (profile-picture framing): centred.
+    ctx.drawImage(img, cx - (img.width * k) / 2, cy - (img.height * k) / 2, img.width * k, img.height * k);
     ctx.restore();
   };
 
@@ -1314,7 +1312,7 @@ export async function drawPostImage(canvas, {
   // Mirrored (the Sangh): the six in a row on the left, above the map.
   const teamY = TOP + (P.mirror ? 34 : 38);
   // Mirrored, the row ends before the header's mark (the column starts at X).
-  let tx = P.mirror ? Math.max(12, HX - 26 - rowW(R)) : flip ? 48 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
+  let tx = P.mirror ? 14 : flip ? 48 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
   (poster ? [] : team).forEach((img) => {
     ring(img, tx + R, teamY, R);
     tx += 2 * R + GAP;

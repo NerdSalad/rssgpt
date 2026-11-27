@@ -59,9 +59,10 @@ export const DEFAULT_FRONT = ['modi', 'shah']
 export const DEFAULT_TEAM = ['yogi', 'vajpayee', 'rajnath']
 export const MAX_TEAM = 4
 
-// The photo in a big circle: the waist-up cut-out; Amit Shah ji's is the one
-// of him speaking (his round photo among the small ones is the smiling one).
-const bigPhoto = (s) => (s === 'shah' ? '/post-card/leaders/shah-angry.webp' : `/leaders/${s}.webp`)
+// The photo in a big circle: the same face-centred square as the small ones
+// (public/post-card/leaders, framed like a profile picture); Amit Shah ji's is
+// the one of him speaking (his small round photo is the smiling one).
+const bigPhoto = (s) => (s === 'shah' ? '/post-card/leaders/shah-angry.webp' : `/post-card/leaders/${s}.webp`)
 
 /**
  * The image paths for the card: the main leaders (0 to 2, each in a big
