@@ -23,7 +23,7 @@ function toBlob(canvas, type, quality) {
  * words, the look, the size or the writer change. `download()` draws the same
  * card at 8K (or the largest the device can) for the Download button.
  */
-export default function usePostImage({ active, post, look, author, role, photo = '', bjp = null, sanghTemplate = 'classic', format = 'square' }) {
+export default function usePostImage({ active, post, look, author, role, photo = '', bjp = null, sanghTemplate = 'classic', format = 'square', handles = null }) {
   const canvasRef = useRef(null)
   const [file, setFile] = useState(null)
   // The card's options as last drawn, for the large download.
@@ -36,6 +36,7 @@ export default function usePostImage({ active, post, look, author, role, photo =
   const sangh = Boolean(post?.sangh)
   // The BJP card's template and leaders (data/bjpLeaders.js), as one key for the effect.
   const bjpKey = bjp ? JSON.stringify(bjp) : ''
+  const handlesKey = handles ? JSON.stringify(handles) : ''
 
   useEffect(() => {
     if (!active || !text || !canvasRef.current) return undefined
@@ -55,6 +56,7 @@ export default function usePostImage({ active, post, look, author, role, photo =
       card: card || {},
       author: author || '',
       role: role || '',
+      handles: handles || null,
       photo,
       format,
       ...(sangh ? { template: sanghTemplate } : !bjp ? {} : { template: 'classic', ...cardLeaders(bjp.front, bjp.team) }),
@@ -78,7 +80,7 @@ export default function usePostImage({ active, post, look, author, role, photo =
       live = false
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- bjp is read through bjpKey
-  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey, sanghTemplate, format])
+  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey, sanghTemplate, format, handlesKey])
 
   // The card at 8K (7680 wide), or the largest this device can draw, as a JPEG
   // (an 8K PNG runs to 30-50 MB; at quality 0.95 the JPEG is a few MB and

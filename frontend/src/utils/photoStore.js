@@ -29,10 +29,16 @@ export function savedCardWho(userId) {
   try {
     const v = JSON.parse(localStorage.getItem(whoKey(userId)) || 'null')
     if (v && typeof v === 'object') {
-      return { name: typeof v.name === 'string' ? v.name : null, role: typeof v.role === 'string' ? v.role : null }
+      const str = (x) => (typeof x === 'string' ? x : '')
+      return {
+        name: typeof v.name === 'string' ? v.name : null,
+        role: typeof v.role === 'string' ? v.role : null,
+        // Social handles shown on the BJP card's footer (each optional).
+        x: str(v.x), facebook: str(v.facebook), instagram: str(v.instagram),
+      }
     }
   } catch { /* the account's */ }
-  return { name: null, role: null }
+  return { name: null, role: null, x: '', facebook: '', instagram: '' }
 }
 
 export function saveCardWho(userId, who) {

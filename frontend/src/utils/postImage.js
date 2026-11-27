@@ -746,6 +746,8 @@ export async function drawPostImage(canvas, {
   photoLabel = '',
   // A showcase card's photo, larger (never set in the app).
   photoScale = 1,
+  // The BJP card's footer: the writer's social handles { x, facebook, instagram } (each optional).
+  handles = null,
   // 'square' (1080 x 1080) or 'portrait' (1080 x 1350, 4:5); drawn at `scale`
   // times that (1 on screen; the 8K file is 7680 / 1080).
   format = 'square', scale = 1,
@@ -778,7 +780,8 @@ export async function drawPostImage(canvas, {
   const HT = format === 'portrait' ? PORTRAIT_H : SIZE;
   const EX = HT - SIZE;
   // The BJP's footer, taller on the tall card (as the Sangh's).
-  const BJP_FOOT = EX ? 190 : FOOT_H;
+  const hasHandles = Boolean(handles && (handles.x || handles.facebook || handles.instagram));
+  const BJP_FOOT = (EX ? 190 : FOOT_H) + (hasHandles ? 22 : 0);
   const FOOT_Y = HT - BJP_FOOT;
   const COPY_BOTTOM = FOOT_Y - 20;
   canvas.width = Math.round(SIZE * scale);
@@ -806,7 +809,7 @@ export async function drawPostImage(canvas, {
     // Bottom left, its foot on the card's bottom edge, as tall as half the card.
     // Larger on the tall card.
     const s = photoScale * (EX ? Math.min((SIZE / 2 + EX * 0.5) / me.height, 470 / me.width) : Math.min((SIZE / 2) / me.height, 440 / me.width));
-    meBox = { w: me.width * s, h: me.height * s };
+    meBox = { w: me.width * s, h: me.height * s, standing: Boolean(P.lotus) };
     meBox.x = 14;
     meBox.y = HT - meBox.h;
   } else if (me) {
@@ -1337,7 +1340,7 @@ export async function drawPostImage(canvas, {
   ctx.fillStyle = T.footLine;
   ctx.fillRect(0, footY, SIZE, T.footLineW + (P.mirror ? 2 : 0));
   const cy = footY + footH / 2 + 2;
-  if (P.mirror) {
+  if (P.mirror && !P.lotus) {
     // The writer's photo over the footer's left end, a saffron glow behind it.
     if (me && meBox) {
       const gx = meBox.x + meBox.w / 2;
@@ -1419,41 +1422,71 @@ export async function drawPostImage(canvas, {
       ctx.restore();
       if (photoLabel && meImg) drawPhotoTag(ctx, { meBox, label: photoLabel, light });
     }
-    const left = meBox?.standing ? meBox.x + meBox.w + 16 : 40;
-    // Clear of the brand on the right, whatever its size.
-    const brandW = Math.max(width(`700 ${Math.round(38 * fk)}px ${POPPINS}`, 'RSS-GPT'), width(`600 ${Math.round(22 * fk)}px ${HIND}`, 'AI से बनी पोस्ट'));
-    const right = SIZE - 40 - brandW - 30;
-    const mid = (left + right) / 2;
-    const nameW = right - left - 70;
-    let ns = Math.round(66 * fk);
-    while (ns > 34 && width(`700 ${ns}px ${KHAND}`, author) > nameW) ns -= 2;
-    let rs = Math.round(31 * fk);
-    while (rs > 20 && width(`700 ${rs}px ${HIND}`, role) > nameW + 50) rs -= 1;
-    ctx.textAlign = 'center';
-    const ny = role ? cy + ns * 0.16 : cy + ns * 0.36;
+    // As a party poster: the lotus, the name large and the role under it, then
+    // the writer's social handles; no RSS-GPT brand on the BJP's card.
+    const left = meBox?.standing ? meBox.x + meBox.w + 18 : 40;
+    const right = SIZE - 36;
+    const hs = [['x', handles?.x], ['facebook', handles?.facebook], ['instagram', handles?.instagram]]
+      .map(([k, v]) => [k, String(v || '').trim().replace(/^@?/, '@')]).filter(([, v]) => v.length > 1);
+    const LOGO = Math.round(68 * fk);
+    const tx = left + LOGO + 18;
+    const textW = right - tx;
+    let ns = Math.round(64 * fk);
+    while (ns > 30 && width(`700 ${ns}px ${KHAND}`, author) > textW) ns -= 2;
+    let rs = Math.round(26 * fk);
+    while (rs > 16 && width(`600 ${rs}px ${HIND}`, role) > textW) rs -= 1;
+    const HS = Math.round(18 * fk);
+    const blockH = ns * 0.95 + (role ? rs + 10 : 0) + (hs.length ? HS + 20 : 0);
+    let y = cy - blockH / 2;
+    // The lotus in a saffron ring on a cream disc, beside the name.
+    if (logo) {
+      const lcx = left + LOGO / 2;
+      const lcy = y + ns * 0.5;
+      ctx.beginPath(); ctx.arc(lcx, lcy, LOGO / 2, 0, Math.PI * 2); ctx.fillStyle = '#ff9933'; ctx.fill();
+      ctx.beginPath(); ctx.arc(lcx, lcy, LOGO / 2 - 4, 0, Math.PI * 2); ctx.fillStyle = '#fff6ea'; ctx.fill();
+      const lw = LOGO * 0.74; const lh = (logo.height / logo.width) * lw;
+      const lotus = tinted(logo, lw, lh, '#d9530f');
+      for (let k = 0; k < 8; k += 1) ctx.drawImage(lotus, lcx - lw / 2 + Math.cos((k * Math.PI) / 4) * 0.9, lcy - lh / 2 + 2 + Math.sin((k * Math.PI) / 4) * 0.9, lw, lh);
+    }
+    ctx.textAlign = 'left';
     if (author) {
       ctx.fillStyle = T.brand;
       ctx.font = `700 ${ns}px ${KHAND}`;
-      ctx.fillText(author, mid, ny);
-      const half = width(`700 ${ns}px ${KHAND}`, author) / 2;
-      ctx.fillStyle = T.bar;
-      for (const dx of [-(half + 24), half + 24]) {
-        ctx.save(); ctx.translate(mid + dx, ny - ns * 0.3); ctx.rotate(Math.PI / 4);
-        ctx.fillRect(-6, -6, 12, 12); ctx.restore();
-      }
+      ctx.fillText(author, tx, y + ns * 0.82);
     }
+    y += ns * 0.95;
     if (role) {
       ctx.fillStyle = T.strong;
-      ctx.font = `700 ${rs}px ${HIND}`;
-      ctx.fillText(role, mid, ny + rs + 8);
+      ctx.font = `600 ${rs}px ${HIND}`;
+      ctx.fillText(role, tx, y + rs);
+      y += rs + 10;
+    }
+    if (hs.length) {
+      // Each handle after a small round platform mark; a second line when
+      // they do not fit on one.
+      // One line if it can be: the size comes down (to 15 px) before wrapping.
+      let HSz = HS;
+      const lineW = (sz) => hs.reduce((w, [, v]) => w + sz * 1.2 + 6 + width(`600 ${sz}px ${POPPINS}`, v), 0) + 14 * (hs.length - 1);
+      while (HSz > 15 && lineW(HSz) > right - tx) HSz -= 1;
+      const D = Math.round(HSz * 1.2);
+      let hx = tx;
+      let hy = y + 10;
+      for (const [k, v] of hs) {
+        ctx.font = `600 ${HSz}px ${POPPINS}`;
+        const w = D + 6 + ctx.measureText(v).width;
+        if (hx + w > right && hx > tx) { hx = tx; hy += D + 8; }
+        const c = { x: '#000000', facebook: '#1877f2', instagram: '#d6249f' }[k];
+        ctx.beginPath(); ctx.arc(hx + D / 2, hy + D / 2, D / 2, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.font = `700 ${Math.round(D * 0.6)}px ${POPPINS}`;
+        ctx.fillText({ x: 'X', facebook: 'f', instagram: '◎' }[k], hx + D / 2, hy + D * 0.72);
+        ctx.textAlign = 'left';
+        ctx.font = `600 ${HSz}px ${POPPINS}`;
+        ctx.fillStyle = T.muted;
+        ctx.fillText(v, hx + D + 6, hy + D * 0.76);
+        hx += w + 14;
+      }
     }
   }
-  ctx.textAlign = 'right';
-  ctx.fillStyle = T.brand;
-  ctx.font = `700 ${Math.round(38 * fk)}px ${POPPINS}`;
-  ctx.fillText('RSS-GPT', SIZE - 40, cy + 2 * fk);
-  ctx.fillStyle = T.muted;
-  ctx.font = `600 ${Math.round(22 * fk)}px ${HIND}`;
-  ctx.fillText('AI से बनी पोस्ट', SIZE - 40, cy + 36 * fk);
   ctx.textAlign = 'left';
 }

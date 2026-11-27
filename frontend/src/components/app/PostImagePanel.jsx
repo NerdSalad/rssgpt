@@ -73,6 +73,16 @@ function WhoFields({ who }) {
           <input value={who.role} maxLength={50} onChange={(e) => who.set({ role: e.target.value })} placeholder={t('app.image.who.rolePh')} className={field} />
         </label>
       </div>
+      {who.handles && (
+        <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {[['x', 'X (Twitter)'], ['facebook', 'Facebook'], ['instagram', 'Instagram']].map(([k, label]) => (
+            <label key={k} className="flex min-w-0 flex-col gap-1">
+              <span className="text-[13px] text-muted">{label}</span>
+              <input value={who[k] || ''} maxLength={32} onChange={(e) => who.set({ [k]: e.target.value.replace(/\s+/g, '') })} placeholder="@handle" className={field} />
+            </label>
+          ))}
+        </div>
+      )}
     </fieldset>
   )
 }

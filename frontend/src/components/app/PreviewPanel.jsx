@@ -119,6 +119,7 @@ export default function PreviewPanel({
   const format = 'portrait'
   const image = usePostImage({
     active: imageMode, post: shown, look, author: cardName.trim(), role: cardRole.trim(),
+    handles: sanghPost ? null : { x: who.x || '', facebook: who.facebook || '', instagram: who.instagram || '' },
     // No photo by default: the card shows where one goes until it is added.
     photo,
     bjp: sanghPost ? null : bjpChoice,
@@ -229,7 +230,7 @@ export default function PreviewPanel({
         <PostImagePanel
           file={image.file} download={image.download} text={text} look={look} onLook={setLook}
           photo={{ value: photo, set: setPhoto }}
-          who={{ name: cardName, role: cardRole, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
+          who={{ name: cardName, role: cardRole, x: who.x, facebook: who.facebook, instagram: who.instagram, handles: !post.sangh, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
           bjp={post.sangh ? null : { value: bjpChoice, set: setBjpChoice }}
           sangh={post.sangh ? { value: sanghTpl, set: setSanghTpl } : null}
         />
