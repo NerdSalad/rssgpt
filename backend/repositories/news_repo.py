@@ -57,6 +57,10 @@ def apply_topic_cards(docs: list[dict]) -> list[dict]:
             d["headline"] = card["headline"]
             d["summary"] = d["description"] = card["summary"]
             d["rss_card"] = card
+            # A state channel's video found to be national news (topic_flow.national_on_state_channel).
+            if card.get("scope") == "national":
+                d["scope"] = "national"
+                d["region"] = None
     return docs
 
 

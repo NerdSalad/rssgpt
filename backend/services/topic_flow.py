@@ -97,6 +97,29 @@ def parse_card(raw: str) -> dict[str, Any] | None:
     return {"headline": title, "summary": content, "narrative_frames": frames}
 
 
+# A state channel often streams the party's national events (a press
+# conference at the central office in New Delhi, a rally in another state):
+# such a video is national news, not the state's.
+_NATIONAL_MARKS = ("नई दिल्ली", "new delhi", "केन्द्रीय कार्यालय", "केंद्रीय कार्यालय", "central office", "राष्ट्रीय अध्यक्ष", "national president")
+_STATES = {
+    "Uttar Pradesh": ("उत्तर प्रदेश", "uttar pradesh", "यूपी", " up "), "Madhya Pradesh": ("मध्य प्रदेश", "मध्यप्रदेश", "madhya pradesh", " mp "),
+    "Punjab": ("पंजाब", "punjab"), "Bihar": ("बिहार", "bihar"), "Bengal": ("बंगाल", "bengal"), "Rajasthan": ("राजस्थान", "rajasthan"),
+    "Maharashtra": ("महाराष्ट्र", "maharashtra"), "Gujarat": ("गुजरात", "gujarat"), "Karnataka": ("कर्नाटक", "karnataka"),
+    "Tamil Nadu": ("तमिलनाडु", "tamil nadu"), "Kerala": ("केरल", "kerala"), "Delhi": ("दिल्ली", "delhi"), "Haryana": ("हरियाणा", "haryana"),
+    "Assam": ("असम", "assam"), "Odisha": ("ओडिशा", "odisha"), "Jharkhand": ("झारखंड", "jharkhand"), "Telangana": ("तेलंगाना", "telangana"),
+    "Himachal": ("हिमाचल", "himachal"), "Uttarakhand": ("उत्तराखंड", "uttarakhand"), "Chhattisgarh": ("छत्तीसगढ़", "chhattisgarh"),
+}
+
+
+def national_on_state_channel(title: str, region: str | None) -> bool:
+    """A state channel's video that is national news: from New Delhi or the central office, or about another state."""
+    t = f" {str(title or '').lower()} "
+    if any(m in t for m in _NATIONAL_MARKS):
+        return True
+    own = next((k for k in _STATES if region and k.lower() in region.lower()), None)
+    return any(k != own and any(w in t for w in words) for k, words in _STATES.items())
+
+
 def is_hindi(text: str) -> bool:
     """Mostly Devanagari: the feed is Hindi, whatever the video's language."""
     letters = [ch for ch in str(text or "") if ch.isalpha()]

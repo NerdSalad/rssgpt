@@ -180,7 +180,7 @@ export default function Write() {
 
   useEffect(() => {
     let alive = true
-    setStoriesLoading(true)
+    // Loading starts true; a language switch re-shows the same rows (cached), so no loading state again.
     setStoriesError('')
     api
       .getStories({ lang: uiLang })
@@ -200,7 +200,7 @@ export default function Write() {
   useEffect(() => {
     if (audience !== 'sangh') return undefined
     let alive = true
-    setSangh((s) => ({ ...s, loading: true, error: '' }))
+    setSangh((s) => ({ ...s, loading: s.loading || s.stories.length === 0, error: '' }))
     api
       .getSanghStories({ lang: uiLang })
       .then((list) => alive && setSangh({ stories: list, loading: false, error: '' }))

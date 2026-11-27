@@ -271,7 +271,17 @@ export const todayKey = () => new Date().toISOString().slice(0, 10)
 
 // ─── Real backend ───────────────────────────────────────────────────────
 
-const storiesCache = new Map()
+// Feed rows by kind ('news', 'sangh'), shared by every language and kept a
+// while: a language switch or a return to the feed re-reads nothing.
+const rowsCache = new Map()
+function cachedRows(kind, ttl, load) {
+  const hit = rowsCache.get(kind)
+  if (hit && Date.now() - hit.at < ttl) return hit.promise
+  const promise = load()
+  rowsCache.set(kind, { at: Date.now(), promise })
+  promise.catch(() => rowsCache.delete(kind))
+  return promise
+}
 
 const real = {
   getStory: async (id, lang = 'hi') => toStoryDetail(await request(`/news/${id}`), lang),
@@ -310,20 +320,14 @@ const real = {
     return { remaining: q.daily_remaining, limit: q.daily_limit, unlimited: Boolean(q.unlimited) }
   },
   getStories(query = {}) {
-    // The loader prefetches the feed before /write opens; /write then reuses it.
-    const key = query.lang || 'hi'
-    const hit = storiesCache.get(key)
-    if (hit && Date.now() - hit.at < 60_000 && !query.category && !query.issue) return hit.promise
-    const promise = real._getStories(query)
-    if (!query.category && !query.issue) {
-      storiesCache.set(key, { at: Date.now(), promise })
-      promise.catch(() => storiesCache.delete(key))
-    }
-    return promise
+    // The rows are the same in both languages (only how they are shown
+    // differs): fetched once a minute and shared, so switching the language
+    // re-reads nothing. The loader prefetches them before /write opens.
+    return real._getStories(query)
   },
   async _getStories({ category, issue, lang = 'hi' } = {}) {
     // The backend returns the last three days only (RSSGPT_NEWS_DAYS).
-    const rows = await request('/news/', { query: { limit: 400, include_summary: true } })
+    const rows = await cachedRows('news', 60_000, () => request('/news/', { query: { limit: 400, include_summary: true } }))
     return rows
       .map((n) => ({ n, s: toStory(n, lang) }))
       .filter(({ s }) => !category || category === 'all' || s.category === category)
@@ -333,7 +337,7 @@ const real = {
   async getSanghStories({ lang = 'hi' } = {}) {
     // All of RSS-GPT's own Sangh store, archive included (GET /news/sangh).
     // The whole store, brief (the feed shows headlines; a story opens in full).
-    const rows = await request('/news/sangh/brief', { query: { limit: 6000 } })
+    const rows = await cachedRows('sangh', 5 * 60_000, () => request('/news/sangh/brief', { query: { limit: 6000 } }))
     return rows.map((n) => ({ ...toStory(n, lang), category: 'sangh', featured: Boolean(n.featured) }))
   },
   async generatePost({ storyId, platform, tone, voice, language, profileOverrides }) {

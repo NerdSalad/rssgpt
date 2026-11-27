@@ -106,6 +106,7 @@ def main() -> int:
     print(f"topic stories {len(docs)}, with a card {len(done)}, to write {len(todo)}", flush=True)
     if not todo:
         add_speakers(cards, docs)
+        add_scopes(cards, docs)
         return 0
 
     client = OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
@@ -132,7 +133,24 @@ def main() -> int:
             print(f"  [{card['stance']}] {doc.get('tenant_slug')}: {card['headline']}", flush=True)
     print(f"done: {ok} cards written, {failed} failed", flush=True)
     add_speakers(cards, docs, client if todo else None)
+    add_scopes(cards, docs)
     return 0 if not failed or ok else 1
+
+
+def add_scopes(cards, docs: list[dict]) -> None:
+    """A state channel's video that is national news (New Delhi, the central office, another state) is shown as national."""
+    titles = video_titles()
+    moved = 0
+    for d in docs:
+        if str(d.get("scope") or "").lower() != "state":
+            continue
+        title = titles.get(video_id(d), "") or str(d.get("video_title") or "")
+        national = tf.national_on_state_channel(title, d.get("region"))
+        r = cards.update_one({"news_oid": d["_id"], "scope": {"$ne": "national" if national else None}},
+                             {"$set": {"scope": "national"}} if national else {"$unset": {"scope": ""}})
+        moved += bool(national and r.modified_count)
+    if moved:
+        print(f"scopes: {moved} state-channel stories shown as national", flush=True)
 
 
 def add_speakers(cards, docs: list[dict], client=None) -> None:
