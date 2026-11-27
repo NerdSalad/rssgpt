@@ -518,6 +518,15 @@ export const getQuota = () => impl.getQuota()
 /** @param {{category?: 'all'|'own'|'opposition'|'general', issue?: string, lang?: string}} query
  *  @returns {Promise<Array<{id, headline, source, time, category, tenant, sourceUrl}>>} */
 export const getStories = (query) => impl.getStories(query)
+/**
+ * Starts loading the feed behind a sign-in curtain, waiting at most `ms` for
+ * it: a cold server can take seconds, and the curtain must not hold the writer
+ * that long. The load goes on; /write shows its own loading if it is not done.
+ */
+export function warmStories(query, ms = 2500) {
+  const load = impl.getStories(query).catch(() => null)
+  return Promise.race([load, new Promise((r) => setTimeout(r, ms))])
+}
 /** @returns {Promise<{id, headline, description, summary, source, sourceUrl, contentType, date, tenant, category}>} */
 export const getStory = (id, lang) => impl.getStory(id, lang)
 

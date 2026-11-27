@@ -29,7 +29,7 @@ export default function Login() {
   const signInViaCurtain = async (res) => {
     try {
       await loader.run({ variant: res?.user?.profileComplete ? 'welcome' : 'page' }, async () => {
-        if (res?.user?.profileComplete) await api.getStories({ lang: i18n.language }).catch(() => null)
+        if (res?.user?.profileComplete) await api.warmStories({ lang: i18n.language })
       })
     } finally {
       signIn(res)

@@ -183,7 +183,7 @@ export default function Signup() {
           dob: dob || undefined,
           uiLang: i18n.language,
         })
-        await api.getStories({ lang: i18n.language }).catch(() => null)
+        await api.warmStories({ lang: i18n.language })
         return saved
       })
       done.current = true

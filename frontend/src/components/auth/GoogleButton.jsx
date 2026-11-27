@@ -46,7 +46,7 @@ export default function GoogleButton({ mode = 'login', onSuccess, onError }) {
         const r = await api.googleLogin({ credential })
         // An existing account goes on to /write: warm its feed. A new one goes
         // to sign-up step 3 (the caller routes it) behind the same curtain.
-        if (r?.user?.profileComplete) await api.getStories({ lang: i18n.language }).catch(() => null)
+        if (r?.user?.profileComplete) await api.warmStories({ lang: i18n.language })
         return r
       })
       onSuccess(res)

@@ -30,7 +30,7 @@ function OneGuest({ audience }) {
     setBusy(true)
     try {
       const res = await api.guestLogin(audience)
-      await loader.run({ variant: 'page' }, () => api.getStories({ lang: i18n.language }).catch(() => null)).catch(() => {})
+      await loader.run({ variant: 'page' }, () => api.warmStories({ lang: i18n.language })).catch(() => {})
       signIn(res)
     } catch (err) {
       setError(err?.status === 429 ? t('auth.guest.tooMany') : t('common.errors.generic'))

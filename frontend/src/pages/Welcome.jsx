@@ -23,7 +23,7 @@ export default function Welcome() {
   // open there.
   const begin = async () => {
     try {
-      await loader.run({ variant: 'ready' }, () => api.getStories({ lang: i18n.language }).catch(() => null))
+      await loader.run({ variant: 'ready' }, () => api.warmStories({ lang: i18n.language }))
     } catch {
       // The curtain has lifted and said so; go on to /write regardless.
     }
