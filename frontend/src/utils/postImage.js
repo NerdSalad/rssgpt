@@ -700,6 +700,25 @@ function drawLeaderCircle(ctx, { img, cx, cy, r, T, light }) {
   ctx.restore();
 }
 
+/** A pill across the writer's chest: for the showcase card, never the file a writer downloads. */
+function drawPhotoTag(ctx, { meBox, label, light }) {
+  ctx.save();
+  ctx.font = `700 34px ${HIND}`;
+  const tw = ctx.measureText(label).width;
+  const w = tw + 44;
+  const x = meBox.x + meBox.w / 2 - w / 2;
+  const y = meBox.y + meBox.h * 0.5;
+  roundRect(ctx, x, y, w, 62, 31);
+  ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = light ? '#7a2008' : '#ff9933';
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = light ? '#ffffff' : '#1d0b02';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, x + w / 2, y + 43);
+  ctx.restore();
+}
+
 /** The party's lotus, large on the left (as Akhand Bharat is on the Sangh's card), a saffron glow behind it. */
 function drawLotus(ctx, { logo, light, dy = 0 }) {
   if (!logo) return;
@@ -731,6 +750,8 @@ export async function drawPostImage(canvas, {
   template = 'classic', front = null, team: teamOverride = null,
   // No photo yet: show where it goes (the on-screen preview, never the file).
   placeholder = false,
+  // A showcase card (marketing): a label over the writer's photo, e.g. "add your photo".
+  photoLabel = '',
   // 'square' (1080 x 1080) or 'portrait' (1080 x 1350, 4:5); drawn at `scale`
   // times that (1 on screen; the 8K file is 7680 / 1080).
   format = 'square', scale = 1,
@@ -1324,6 +1345,7 @@ export async function drawPostImage(canvas, {
       ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
       ctx.drawImage(me, meBox.x, meBox.y, meBox.w, meBox.h);
       ctx.restore();
+      if (photoLabel && meImg) drawPhotoTag(ctx, { meBox, label: photoLabel, light });
     }
     // The name large in Khand between two small saffron marks, the role
     // under it: to the right of the photo, or centred without one. No
@@ -1386,6 +1408,7 @@ export async function drawPostImage(canvas, {
       ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
       ctx.drawImage(me, meBox.x, meBox.y, meBox.w, meBox.h);
       ctx.restore();
+      if (photoLabel && meImg) drawPhotoTag(ctx, { meBox, label: photoLabel, light });
     }
     const left = meBox?.standing ? meBox.x + meBox.w + 16 : 40;
     // Clear of the brand on the right, whatever its size.
