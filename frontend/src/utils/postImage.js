@@ -744,6 +744,8 @@ export async function drawPostImage(canvas, {
   placeholder = false,
   // A showcase card (marketing): a label over the writer's photo, e.g. "add your photo".
   photoLabel = '',
+  // A showcase card's photo, larger (never set in the app).
+  photoScale = 1,
   // 'square' (1080 x 1080) or 'portrait' (1080 x 1350, 4:5); drawn at `scale`
   // times that (1 on screen; the 8K file is 7680 / 1080).
   format = 'square', scale = 1,
@@ -803,7 +805,7 @@ export async function drawPostImage(canvas, {
   if (me && P.mirror) {
     // Bottom left, its foot on the card's bottom edge, as tall as half the card.
     // Larger on the tall card.
-    const s = EX ? Math.min((SIZE / 2 + EX * 0.5) / me.height, 470 / me.width) : Math.min((SIZE / 2) / me.height, 440 / me.width);
+    const s = photoScale * (EX ? Math.min((SIZE / 2 + EX * 0.5) / me.height, 470 / me.width) : Math.min((SIZE / 2) / me.height, 440 / me.width));
     meBox = { w: me.width * s, h: me.height * s };
     meBox.x = 14;
     meBox.y = HT - meBox.h;
@@ -818,7 +820,7 @@ export async function drawPostImage(canvas, {
     } else {
       // As on the Sangh's card: bottom left, its foot on the card's bottom
       // edge, over the footer; the name stands to its right.
-      const s = Math.min((EX ? 600 : 480) / me.height, (EX ? 380 : 340) / me.width);
+      const s = photoScale * Math.min((EX ? 600 : 480) / me.height, (EX ? 380 : 340) / me.width);
       meBox = { w: me.width * s, h: me.height * s, standing: true };
       meBox.x = 14;
       meBox.y = HT - meBox.h;
