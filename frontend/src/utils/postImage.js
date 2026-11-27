@@ -639,6 +639,90 @@ export function noDashes(text) {
     .replace(/,(\s*)([.!?।])/g, '$2');
 }
 
+// Where the person is in a cut-out: a square from the top of the shoulders
+// across, so every leader's head and shoulders fill a circle alike.
+const personBoxes = new WeakMap();
+function personSquare(img) {
+  if (personBoxes.has(img)) return personBoxes.get(img);
+  // A square picture is already a head and shoulders: shown whole.
+  if (Math.abs(img.width - img.height) / img.height < 0.03) {
+    const whole = { sx: 0, sy: 0, sw: img.width };
+    personBoxes.set(img, whole);
+    return whole;
+  }
+  const w = 96;
+  const h = Math.max(1, Math.round((w * img.height) / img.width));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, w, h);
+  let x0 = w; let x1 = -1; let y0 = h;
+  try {
+    const d = g.getImageData(0, 0, w, h).data;
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        if (d[(y * w + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; }
+      }
+    }
+  } catch { /* the whole picture below */ }
+  let box = { sx: 0, sy: 0, sw: Math.min(img.width, img.height) };
+  if (x1 >= 0) {
+    const k = img.width / w;
+    const sy = y0 * k;
+    const bw = (x1 - x0 + 1) * k;
+    const sw = Math.max(1, Math.min(bw, img.height - sy));
+    box = { sx: x0 * k + (bw - sw) / 2, sy, sw };
+  }
+  personBoxes.set(img, box);
+  return box;
+}
+
+/** A main leader in a big circle: a ring of the accent colour, the head and shoulders inside, a glow round it. */
+function drawLeaderCircle(ctx, { img, cx, cy, r, T, light }) {
+  ctx.save();
+  ctx.shadowColor = light ? 'rgba(122,32,8,0.38)' : 'rgba(255,153,51,0.5)';
+  ctx.shadowBlur = 46; ctx.shadowOffsetY = 14;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = T.bar; ctx.fill();
+  ctx.restore();
+  // A thin outer ring, apart from the first.
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r + 13, 0, Math.PI * 2);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = light ? 'rgba(226,87,15,0.4)' : 'rgba(255,153,51,0.45)'; ctx.stroke();
+  ctx.restore();
+  const ri = r - 8;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, ri, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = T.teamBg; ctx.fillRect(cx - ri, cy - ri, 2 * ri, 2 * ri);
+  const { sx, sy, sw } = personSquare(img);
+  const d = 2 * ri;
+  // A little below the ring's top, so the crown of the head is not cut.
+  ctx.drawImage(img, sx, sy, sw, sw, cx - ri, cy - ri + d * 0.05, d, d * 0.95);
+  ctx.restore();
+}
+
+/** The party's lotus, large on the left (as Akhand Bharat is on the Sangh's card), a saffron glow behind it. */
+function drawLotus(ctx, { logo, light, dy = 0 }) {
+  if (!logo) return;
+  const w = 545;
+  const h = (logo.height / logo.width) * w;
+  const cx = 272;
+  const cy = 440 + dy;
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 340);
+  glow.addColorStop(0, light ? 'rgba(255,170,80,0.42)' : 'rgba(255,153,51,0.3)');
+  glow.addColorStop(1, 'rgba(255,153,51,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(cx - 340, cy - 340, 680, 680);
+  const lotus = tinted(logo, w, h, light ? '#d9530f' : '#ff9933');
+  ctx.save();
+  ctx.shadowColor = light ? 'rgba(226,87,15,0.45)' : 'rgba(255,140,40,0.75)';
+  ctx.shadowBlur = 36;
+  // Its thin line drawn thicker: laid over itself, nudged round a small circle.
+  for (let a = 0; a < 8; a += 1) {
+    ctx.drawImage(lotus, cx - w / 2 + Math.cos((a * Math.PI) / 4) * 2.2, cy - h / 2 + Math.sin((a * Math.PI) / 4) * 2.2, w, h);
+  }
+  ctx.restore();
+}
+
 export async function drawPostImage(canvas, {
   headline: rawHeadline, body: _body, hashtags: _hashtags = [], party = 'bjp', look = 'dark', card = {}, author = '', role = '', photo = '',
   // The BJP's card only: 'classic' (the leaders right), 'mirror' (left) or
@@ -654,15 +738,24 @@ export async function drawPostImage(canvas, {
   // The Sangh's card: 'classic' (Akhand Bharat and the dhwaj) or 'ram' (Shri Ram before the sun).
   const ramHero = PARTIES[party]?.mirror && template === 'ram';
   const headline = noDashes(rawHeadline);
-  const P = PARTIES[party] || PARTIES.bjp;
-  const tpl = P.mirror ? 'sangh' : (['classic', 'mirror', 'poster'].includes(template) ? template : 'classic');
+  const P0 = PARTIES[party] || PARTIES.bjp;
+  const bjpParty = !P0.mirror;
+  const bjpTpl = ['classic', 'mirror', 'poster'].includes(template) ? template : 'classic';
+  // The BJP's main leaders (0 to 2) go in big circles. With none chosen the
+  // lotus stands large on the left and the words are on the right, as on the
+  // Sangh's card (its layout is borrowed whole, Hanuman ji mirrored on the right).
+  const frontPaths = bjpParty && Array.isArray(front) ? front.filter(Boolean).slice(0, 2) : [];
+  const circlesMode = bjpParty && frontPaths.length > 0 && bjpTpl === 'classic';
+  const lotusMode = bjpParty && Array.isArray(front) && frontPaths.length === 0 && bjpTpl === 'classic';
+  const P = lotusMode ? { ...P0, mirror: true, lotus: true, leader: null, symbol: null, map: null, mapLine: null, flag: null } : P0;
+  const tpl = P.mirror ? 'sangh' : bjpTpl;
   const flip = tpl === 'mirror';
   const poster = tpl === 'poster';
   // Every card carries the headline alone, as the Sangh's does: no body, no
   // hashtags; the name large in the footer.
   const body = '';
-  const frontSrc = !P.mirror && Array.isArray(front) && front.length ? front.slice(0, 2) : null;
-  const teamSrc = !P.mirror && Array.isArray(teamOverride) ? teamOverride.slice(0, 4) : P.team;
+  const frontSrc = bjpParty && !circlesMode && !lotusMode && Array.isArray(front) && front.length ? front.slice(0, 2) : null;
+  const teamSrc = bjpParty && Array.isArray(teamOverride) ? teamOverride.slice(0, 4) : P.team;
   const T = (LOOKS[look] || LOOKS.dark)[party] || LOOKS.dark.bjp;
   const light = look === 'light';
   // The tall card is the square with EX more room in the middle: the header
@@ -679,9 +772,10 @@ export async function drawPostImage(canvas, {
   await loadFonts();
   const [ram, hanuman] = await Promise.all([loadImage(P.mirror && ramHero ? P.ram : ''), loadImage(P.hanuman)]);
   const [logo, leaderSet, symbol, map, mapLine, flag, meImg, front2, ...teamPhotos] = await Promise.all([
-    loadImage(P.logo), loadSharp(frontSrc ? frontSrc[0] : P.leader, scale), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
+    loadImage(P.logo), loadSharp(circlesMode ? '' : frontSrc ? frontSrc[0] : P.leader, scale), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
     loadImage(photo), loadSharp(frontSrc && frontSrc.length > 1 ? frontSrc[1] : '', scale), ...teamSrc.map((src) => loadSharp(src, scale)),
   ]);
+  const circleImgs = circlesMode ? (await Promise.all(frontPaths.map((src) => loadSharp(src, scale)))).filter(Boolean) : [];
   // Nothing is awaited from here on: the whole card is drawn at this RES.
   RES = scale;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -724,9 +818,9 @@ export async function drawPostImage(canvas, {
   const footY = HT - footH;
   // The poster's words keep to the top; the leaders take the rest.
   const copyBottom = P.mirror ? footY - 24 : poster ? FOOT_Y - 470 : meBox ? meBox.y - 18 : COPY_BOTTOM;
-  const team = teamPhotos.filter(Boolean).slice(0, P.mirror ? 6 : 4);
+  const team = teamPhotos.filter(Boolean).slice(0, bjpParty ? 4 : 6);
   // The Sangh's column is wider on the tall card, for a larger headline.
-  const colW = P.mirror ? (EX ? 510 : 470) : poster ? SIZE - 2 * LEFT : light ? 500 : 560;
+  const colW = P.mirror ? (EX ? 510 : 470) : circlesMode ? (EX ? 480 : 450) : poster ? SIZE - 2 * LEFT : light ? 500 : 560;
   // The column's left edge: on the left, or on the right when mirrored.
   const X = P.mirror || flip ? SIZE - 48 - colW : LEFT;
   // The Sangh's header and round photos keep the square card's places, even
@@ -779,10 +873,14 @@ export async function drawPostImage(canvas, {
   // ── The main leader ─────────────────────────────────────────────────────
   if (P.mirror && ramHero) {
     drawRam(ctx, { ram, light, small: Boolean(meBox), footY, ex: EX });
+  } else if (P.lotus) {
+    drawLotus(ctx, { logo, light, dy: EX * 0.4 });
   } else if (P.mirror) {
     drawRising(ctx, { map, mapLine, flag, T, dy: EX * 0.3 });
   } else if (poster) {
     // Drawn after the column, under the headline.
+  } else if (circlesMode) {
+    // The big circles are drawn with the round photos, below.
   } else if (light) {
     const ax = flip ? 30 : SIZE - 30 - 460;
     // Taller on the tall card.
@@ -1175,13 +1273,31 @@ export async function drawPostImage(canvas, {
     ctx.restore();
   }
 
+  // ── The main leaders in big circles, on the right ──────────────────────
+  if (circlesMode && circleImgs.length) {
+    const tall = EX > 0;
+    if (circleImgs.length === 1) {
+      // One alone: larger, and in the middle of the room right of the words.
+      drawLeaderCircle(ctx, { img: circleImgs[0], cx: 820, cy: tall ? 660 : 530, r: tall ? 240 : 205, T, light });
+    } else {
+      // Two, on a diagonal: the first up and left, the second down and right.
+      const r = tall ? 175 : 150;
+      const y1 = tall ? 500 : 410;
+      const dy2 = tall ? 360 : 290;
+      drawLeaderCircle(ctx, { img: circleImgs[0], cx: tall ? 735 : 722, cy: y1, r, T, light });
+      drawLeaderCircle(ctx, { img: circleImgs[1], cx: tall ? 895 : 908, cy: y1 + dy2, r, T, light });
+    }
+  }
+
   // ── The party's other leaders, top right, each on its own ──────────────
   // Mirrored (the Sangh): the six in a row on the left, above the map.
   const teamY = TOP + (P.mirror ? 34 : 38);
   // Mirrored, the row ends before the header's mark (the column starts at X).
   let tx = P.mirror ? Math.max(12, HX - 26 - rowW(R)) : flip ? 48 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
-  (poster ? [] : team).forEach((img) => {
-    ring(img, tx + R, teamY, R);
+  // With the big circles the small ones step down to the right, not in a straight line.
+  const teamStep = circlesMode ? 22 : 0;
+  (poster ? [] : team).forEach((img, i) => {
+    ring(img, tx + R, teamY + i * teamStep, R);
     tx += 2 * R + GAP;
   });
 

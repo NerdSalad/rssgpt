@@ -59,14 +59,20 @@ export const DEFAULT_FRONT = ['modi', 'shah']
 export const DEFAULT_TEAM = ['yogi', 'vajpayee', 'rajnath']
 export const MAX_TEAM = 4
 
-/** The image paths for the card: the two in front, and the round photos. */
+// The photo in a big circle: the waist-up cut-out; Amit Shah ji's is the one
+// of him speaking (his round photo among the small ones is the smiling one).
+const bigPhoto = (s) => (s === 'shah' ? '/post-card/leaders/shah-angry.webp' : `/leaders/${s}.webp`)
+
+/**
+ * The image paths for the card: the main leaders (0 to 2, each in a big
+ * circle; none puts the lotus large instead), and the small round photos.
+ * `front` holds two slots, a slug or '' (none).
+ */
 export function cardLeaders(front, team) {
-  const f = (front || DEFAULT_FRONT).filter((s) => BY_SLUG[s])
-  const pair = f.length === 2 ? f : DEFAULT_FRONT
+  const chosen = (Array.isArray(front) ? front : DEFAULT_FRONT).slice(0, 2).filter((s) => BY_SLUG[s])
   return {
-    // Modi ji and Amit Shah ji have their own set photo (arms and the microphone kept).
-    front: pair[0] === 'modi' && pair[1] === 'shah' ? ['/post-card/leaders/modi-shah.webp'] : pair.map((s) => `/leaders/${s}.webp`),
-    team: (team || DEFAULT_TEAM).filter((s) => BY_SLUG[s] && !pair.includes(s)).slice(0, MAX_TEAM).map((s) => `/post-card/leaders/${s}.webp`),
+    front: chosen.map(bigPhoto),
+    team: (team || DEFAULT_TEAM).filter((s) => BY_SLUG[s] && !chosen.includes(s)).slice(0, MAX_TEAM).map((s) => `/post-card/leaders/${s}.webp`),
   }
 }
 
@@ -78,7 +84,7 @@ export function savedCardChoice() {
     if (v && Array.isArray(v.front) && Array.isArray(v.team)) {
       return {
         template: BJP_TEMPLATES.includes(v.template) ? v.template : 'classic',
-        front: v.front.length === 2 && v.front.every((s) => BY_SLUG[s]) ? v.front : DEFAULT_FRONT,
+        front: v.front.length === 2 && v.front.every((s) => s === '' || BY_SLUG[s]) ? v.front : DEFAULT_FRONT,
         team: v.team.filter((s) => BY_SLUG[s]).slice(0, MAX_TEAM),
       }
     }

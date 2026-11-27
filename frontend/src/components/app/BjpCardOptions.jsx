@@ -9,7 +9,7 @@ import { BJP_LEADERS, BJP_REGIONS, bjpLeader, bjpLeaderName, MAX_TEAM } from '..
  * `bjp` is { value: {front, team}, set }.
  */
 
-function LeaderSelect({ value, onChange, exclude = [], placeholder, label, lang, disabled = false }) {
+function LeaderSelect({ value, onChange, exclude = [], placeholder, label, lang, disabled = false, noneLabel = '' }) {
   const { t } = useTranslation()
   return (
     <Dropdown
@@ -17,12 +17,12 @@ function LeaderSelect({ value, onChange, exclude = [], placeholder, label, lang,
       value={value || ''}
       disabled={disabled}
       placeholder={placeholder}
-      onChange={(v) => v && onChange(v)}
-      options={BJP_REGIONS.map((r) => ({
+      onChange={(v) => (noneLabel || v) && onChange(v)}
+      options={[...(noneLabel ? [{ value: '', label: noneLabel }] : []), ...BJP_REGIONS.map((r) => ({
         group: t(`app.image.bjp.regions.${r}`),
         options: BJP_LEADERS.filter((l) => l.region === r && (l.slug === value || !exclude.includes(l.slug)))
           .map((l) => ({ value: l.slug, label: bjpLeaderName(l, lang) })),
-      }))}
+      }))]}
     />
   )
 }
@@ -37,7 +37,7 @@ export default function BjpCardOptions({ bjp }) {
     const next = [...front]
     next[i] = slug
     // The other slot keeps its leader unless it is the same one: then they swap.
-    if (next[1 - i] === slug) next[1 - i] = front[i]
+    if (slug && next[1 - i] === slug) next[1 - i] = front[i]
     set({ front: next, team: team.filter((s) => !next.includes(s)) })
   }
   const addTeam = (slug) => team.length < MAX_TEAM && !team.includes(slug) && set({ team: [...team, slug] })
@@ -79,7 +79,7 @@ export default function BjpCardOptions({ bjp }) {
           {[0, 1].map((i) => (
             <label key={i} className="flex min-w-0 flex-col gap-1">
               <span className="text-[13px] text-muted">{t(`app.image.bjp.front${i + 1}`)}</span>
-              <LeaderSelect value={front[i]} onChange={(s) => setFront(i, s)} label={t(`app.image.bjp.front${i + 1}`)} lang={lang} />
+              <LeaderSelect value={front[i] || ''} onChange={(s) => setFront(i, s)} label={t(`app.image.bjp.front${i + 1}`)} lang={lang} noneLabel={t('app.image.bjp.none')} />
             </label>
           ))}
         </div>

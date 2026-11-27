@@ -30,9 +30,10 @@ export default {
     bjp: {
       template: 'Layout',
       templates: { classic: 'Leaders right', mirror: 'Leaders left', poster: 'Poster' },
-      front: 'The two leaders in front (both required)',
-      front1: 'In front',
-      front2: 'Behind',
+      front: 'Main leaders, in the two big circles (none puts the lotus there)',
+      front1: 'First',
+      front2: 'Second',
+      none: 'None',
       team: 'Leaders in the round photos (0 to 4)',
       teamAdd: '+ Add a leader',
       teamFull: 'Four leaders added',
