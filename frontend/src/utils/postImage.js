@@ -893,7 +893,17 @@ export async function drawPostImage(canvas, {
   } else if (poster) {
     // Drawn after the column, under the headline.
   } else if (circlesMode) {
-    // The big circles are drawn with the round photos, below.
+    // Behind the big circles, a faint lotus; the circles are drawn with the round photos, below.
+    if (logo) {
+      const lw = 640;
+      const lh = (logo.height / logo.width) * lw;
+      const lcx = 790;
+      const lcy = EX ? 690 : 560;
+      ctx.save();
+      ctx.globalAlpha = light ? 0.1 : 0.12;
+      ctx.drawImage(tinted(logo, lw, lh, light ? '#c2410c' : '#ff9933'), lcx - lw / 2, lcy - lh / 2, lw, lh);
+      ctx.restore();
+    }
   } else if (light) {
     const ax = flip ? 30 : SIZE - 30 - 460;
     // Taller on the tall card.
@@ -1299,12 +1309,13 @@ export async function drawPostImage(canvas, {
       // One alone: larger, and in the middle of the room right of the words.
       drawLeaderCircle(ctx, { img: circleImgs[0], cx: 820, cy: tall ? 660 : 530, r: tall ? 240 : 205, T, light });
     } else {
-      // Two, on a diagonal: the first up and left, the second down and right.
-      const r = tall ? 175 : 150;
-      const y1 = tall ? 500 : 410;
-      const dy2 = tall ? 360 : 290;
-      drawLeaderCircle(ctx, { img: circleImgs[0], cx: tall ? 735 : 722, cy: y1, r, T, light });
-      drawLeaderCircle(ctx, { img: circleImgs[1], cx: tall ? 895 : 908, cy: y1 + dy2, r, T, light });
+      // Two, on a diagonal: the first up and left, the second down and right,
+      // its outer ring clear of the card's right edge.
+      const r = tall ? 192 : 162;
+      const y1 = tall ? 455 : 390;
+      const dy2 = tall ? 405 : 322;
+      drawLeaderCircle(ctx, { img: circleImgs[0], cx: tall ? 757 : 740, cy: y1, r, T, light });
+      drawLeaderCircle(ctx, { img: circleImgs[1], cx: tall ? 852 : 885, cy: y1 + dy2, r, T, light });
     }
   }
 
