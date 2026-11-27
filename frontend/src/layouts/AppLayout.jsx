@@ -160,11 +160,14 @@ function AccountMenu({ onAudience }) {
 }
 
 export default function AppLayout() {
-  const { user } = useAuth()
+  const { user, setUser } = useAuth()
+  const navigate = useNavigate()
+  const { t } = useTranslation()
   const loader = useLoader()
   const [quota, setQuota] = useState(null)
   // Neta or swayamsevak: asked after every sign-in, once the curtain lifts.
-  // A guest's side is fixed by the door it came in by, and never asked.
+  // A guest's side is the door it came in by (not asked after sign-in); it
+  // switches from the same menu, into this browser's guest on the other side.
   const [chosenAudience, setAudienceState] = useState(readAudience)
   const fixedAudience = user?.isGuest ? user.guestAudience || 'neta' : ''
   const audience = fixedAudience || chosenAudience
@@ -177,13 +180,24 @@ export default function AppLayout() {
     takeAskAudience()
     if (!fixedAudience) setAsking(true)
   }, [loader.up, path, fixedAudience])
-  const chooseAudience = useCallback((v) => {
-    saveAudience(v)
-    setAudienceState(v)
+  const chooseAudience = useCallback(async (v) => {
     setAsking(false)
+    saveAudience(v)
+    if (fixedAudience && v !== fixedAudience) {
+      // A guest: the other side is its own guest account (made once per browser).
+      try {
+        const res = await loader.run({ variant: 'page' }, () => api.guestLogin(v))
+        setUser(res.user)
+        navigate('/write')
+      } catch (err) {
+        window.alert(err?.status === 429 ? t('auth.guest.tooMany') : t('common.errors.generic'))
+      }
+    } else {
+      setAudienceState(v)
+    }
     window.scrollTo({ top: 0 })
-  }, [])
-  const askAudience = useCallback(() => { if (!fixedAudience) setAsking(true) }, [fixedAudience])
+  }, [fixedAudience, loader, setUser, navigate, t])
+  const askAudience = useCallback(() => setAsking(true), [])
   // On the /write feed the quota lives in the rail (desktop), not the header.
   const { pathname, search } = useLocation()
   const railQuota = pathname.startsWith('/write') && !new URLSearchParams(search).get('story')
@@ -208,12 +222,12 @@ export default function AppLayout() {
           {!railQuota && <span className="hidden lg:contents"><QuotaPill quota={quota} /></span>}
           <span className="contents lg:hidden"><QuotaPill quota={quota} short /></span>
           <LangToggle />
-          <AccountMenu onAudience={fixedAudience ? null : askAudience} />
+          <AccountMenu onAudience={askAudience} />
         </div>
       </header>
 
       <div className="flex flex-1 flex-col">
-        <Outlet context={{ quota, refreshQuota, audience, askAudience: fixedAudience ? null : askAudience }} />
+        <Outlet context={{ quota, refreshQuota, audience, askAudience }} />
       </div>
 
       <SiteFooter className="mb-[calc(72px+max(10px,env(safe-area-inset-bottom)))] md:mb-0" />

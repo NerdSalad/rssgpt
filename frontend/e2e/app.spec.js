@@ -51,6 +51,7 @@ function fakeBackend() {
     ui_lang: state.user.ui_lang ?? null,
     // As the backend: a role, a place, and a name, email and phone.
     is_guest: Boolean(state.user.is_guest),
+    guest_audience: state.user.guest_audience ?? null,
     profile_complete: Boolean(state.user.is_guest) || Boolean(
       state.user.party_position && state.user.state && state.user.city &&
       state.user.full_name?.trim() && state.user.email && ('phone' in state.user ? state.user.phone : true),
@@ -118,7 +119,7 @@ function fakeBackend() {
     if (path === '/auth/logout') return json({ message: 'ok' })
     if (path === '/auth/guest') {
       state.guestBodies = [...(state.guestBodies || []), body]
-      state.user = { is_guest: true, party_position: 'rashtriya_pravakta', party_level: 'national', phone: null }
+      state.user = { is_guest: true, guest_audience: body.audience === 'sangh' ? 'sangh' : 'neta', party_position: 'rashtriya_pravakta', party_level: 'national', phone: null }
       return json({ user: userPublic(), tokens: tokens() })
     }
     if (path === '/news/') return json(state.news || news)
@@ -777,6 +778,15 @@ test('continue as a BJP guest: everything a signed-in writer has, but settings',
   // Settings is not for a guest.
   await page.goto('/settings')
   await expect(page).toHaveURL(/\/write/)
+
+  // The account menu switches a guest to the other side (its own guest account).
+  await page.getByRole('button', { name: 'Account' }).click()
+  await page.getByRole('menuitem', { name: 'Switch neta / swayamsevak' }).click()
+  const dialog = page.getByRole('dialog', { name: 'How will you write?' })
+  await dialog.getByRole('radio', { name: /Swayamsevak/ }).click()
+  await dialog.getByRole('button', { name: 'Continue' }).click()
+  await expect.poll(() => api.state.guestBodies.at(-1)?.audience).toBe('sangh')
+  await expect(page.getByRole('heading', { name: /Sangh vichar/i })).toBeVisible()
 
   // Sign up (in the account menu) ends the guest session first.
   await page.getByRole('button', { name: 'Account' }).click()
