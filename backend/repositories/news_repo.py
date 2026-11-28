@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import logging
 from typing import Any, Optional
 
 from bson import ObjectId
+from pymongo.errors import OperationFailure
 
 from backend.db.mongo import db as rssgpt_db
 from backend.db.mongo import news_db as db
+
+logger = logging.getLogger(__name__)
 
 
 def _language_clause(language: str) -> dict:
@@ -183,10 +187,18 @@ class NewsRepository:
         # in-memory sort cap is 32 MB, which the pre-group sort can exceed on
         # the production news collection. Permit Mongo to spill this sort to
         # disk so a large archive does not turn the entire feed into a 500.
-        for d in self.collection.aggregate(stale_pipeline, allowDiskUse=True):
-            group = (d.get("tenant_id", 0), d.get("scope") or "national", d.get("region"))
-            if group not in recent_groups:
-                stale.append(d)
+        try:
+            for d in self.collection.aggregate(stale_pipeline, allowDiskUse=True):
+                group = (d.get("tenant_id", 0), d.get("scope") or "national", d.get("region"))
+                if group not in recent_groups:
+                    stale.append(d)
+        except OperationFailure as exc:
+            if exc.code != 292:
+                raise
+            # Some MongoDB deployments cannot spill this collection's archive
+            # sort even with allowDiskUse. Keep the recent feed available; only
+            # the quiet-bucket stale fallback is omitted for this request.
+            logger.warning("Skipping stale feed fallback after MongoDB sort memory limit")
 
         combined = [*recent, *stale]
         def timestamp(value: datetime | None) -> datetime:
