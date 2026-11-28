@@ -28,10 +28,22 @@ _cache: dict = {"at": None, "rows": None}
 def build() -> int:
     from backend.services.news_service import NewsService
 
-    rows = [r.model_dump(mode="json") for r in NewsService().list(**FEED_QUERY)]
-    blob = gzip.compress(json.dumps(rows, ensure_ascii=False).encode("utf-8"), 6)
-    db[COLLECTION].update_one({"_id": "feed"}, {"$set": {"built_at": datetime.now(timezone.utc), "count": len(rows), "gz": Binary(blob)}}, upsert=True)
-    return len(rows)
+    return write(NewsService().list(**FEED_QUERY))
+
+
+def write(rows) -> int:
+    """Persist a ready party feed so every Lambda can serve it quickly."""
+    serialized = [r.model_dump(mode="json") if hasattr(r, "model_dump") else r for r in rows]
+    built_at = datetime.now(timezone.utc)
+    blob = gzip.compress(json.dumps(serialized, ensure_ascii=False).encode("utf-8"), 6)
+    db[COLLECTION].update_one(
+        {"_id": "feed"},
+        {"$set": {"built_at": built_at, "count": len(serialized), "gz": Binary(blob)}},
+        upsert=True,
+    )
+    _cache["rows"] = serialized
+    _cache["at"] = built_at
+    return len(serialized)
 
 
 def read() -> list[dict] | None:

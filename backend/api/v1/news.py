@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Query
 
 from backend.rssgpt import OWN_PARTY_SLUG
@@ -35,6 +37,7 @@ import time as _time
 
 _LIST_CACHE: dict = {}
 _LIST_TTL = 120
+logger = logging.getLogger(__name__)
 
 
 @router.get("/", response_model=list[NewsResponse])
@@ -53,12 +56,13 @@ def list_news(
     # Kept two minutes in this Lambda: the news changes every quarter hour, and
     # the database's bandwidth, not the query, is what makes a read slow.
     key = (limit, skip, include_summary, language, tenant, include_general, include_opposition)
+    from backend.services import feed_snapshot
+
+    is_feed_query = dict(zip(("limit", "skip", "include_summary", "language", "tenant", "include_general", "include_opposition"), key)) == feed_snapshot.FEED_QUERY
     hit = _LIST_CACHE.get(key)
     if hit and _time.monotonic() - hit[0] < _LIST_TTL:
         return hit[1]
-    from backend.services import feed_snapshot
-
-    if dict(zip(("limit", "skip", "include_summary", "language", "tenant", "include_general", "include_opposition"), key)) == feed_snapshot.FEED_QUERY:
+    if is_feed_query:
         rows = feed_snapshot.read()
         if rows is not None:
             return rows
@@ -71,6 +75,15 @@ def list_news(
         include_general=include_general,
         include_opposition=include_opposition,
     )
+    if is_feed_query:
+        # The shared feed snapshot normally comes from the topic-card task.
+        # If that task is offline or its snapshot expired, save this successful
+        # response so the next browser and Lambda instance do not repeat the
+        # slow cross-cluster news query.
+        try:
+            feed_snapshot.write(result)
+        except Exception:  # noqa: BLE001 - serving the feed must not depend on cache writes
+            logger.warning("Could not refresh the shared party feed snapshot", exc_info=True)
     if len(_LIST_CACHE) > 64:
         _LIST_CACHE.clear()
     _LIST_CACHE[key] = (_time.monotonic(), result)
