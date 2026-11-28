@@ -65,7 +65,6 @@ export default {
     stories: 'Today’s narratives',
     filterLabel: 'Filter narratives',
     filters: { all: 'All', own: 'BJP', opposition: 'Opposition', general: 'General narratives' },
-    oppositionFilter: { label: 'Filter opposition stories', all: 'All opposition', congress: 'Congress', samajwadi: 'Samajwadi Party' },
     topic: 'Topic',
     allTopics: 'All topics',
     loadingStories: 'Loading today’s narratives…',
@@ -158,6 +157,7 @@ export default {
   },
 
   feed: {
+    oppositionFilter: { label: 'Filter opposition stories', all: 'All opposition', congress: 'Congress', samajwadi: 'Samajwadi Party' },
     speaker: 'Spoken by {{name}}',
     speakerSr: 'Spoken by',
     search: 'Search narratives',
