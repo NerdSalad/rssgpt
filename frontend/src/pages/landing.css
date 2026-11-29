@@ -98,13 +98,15 @@
 
 /* ───── Why RSS-GPT: sticky stack (M9) ───── */
 
-@media (min-width: 768px) {
+/* On a phone too (a tall enough screen: each card must fit under the header
+   while it is pinned), with tops closer together. */
+@media (min-width: 768px), (max-width: 767px) and (min-height: 780px) {
   .lp-stack-card { position: sticky; }
-  .lp-stack-card:nth-child(1) { top: 100px; }
-  .lp-stack-card:nth-child(2) { top: 124px; }
-  .lp-stack-card:nth-child(3) { top: 148px; }
-  .lp-stack-card:nth-child(4) { top: 172px; }
-  .lp-stack-card:nth-child(5) { top: 196px; }
+  .lp-stack-card:nth-child(1) { top: 84px; }
+  .lp-stack-card:nth-child(2) { top: 98px; }
+  .lp-stack-card:nth-child(3) { top: 112px; }
+  .lp-stack-card:nth-child(4) { top: 126px; }
+  .lp-stack-card:nth-child(5) { top: 140px; }
   @supports (animation-timeline: view()) {
     .lp-stack-card {
       animation: lp-stack linear both;
@@ -113,6 +115,13 @@
     }
     @keyframes lp-stack { to { transform: scale(.9); opacity: .55; } }
   }
+}
+@media (min-width: 768px) {
+  .lp-stack-card:nth-child(1) { top: 100px; }
+  .lp-stack-card:nth-child(2) { top: 124px; }
+  .lp-stack-card:nth-child(3) { top: 148px; }
+  .lp-stack-card:nth-child(4) { top: 172px; }
+  .lp-stack-card:nth-child(5) { top: 196px; }
 }
 
 /* ───── Try it: panel grows to full width (M10) ───── */

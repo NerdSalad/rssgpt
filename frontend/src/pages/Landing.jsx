@@ -16,6 +16,7 @@ import Team from '../components/landing/Team.jsx'
 import Faq from '../components/landing/Faq.jsx'
 import Closing from '../components/landing/Closing.jsx'
 import LangPopup from '../components/landing/LangPopup.jsx'
+import useAutoCarousel from '../components/landing/useAutoCarousel.js'
 import './landing.css'
 
 // One arrival animation per mount, even under StrictMode's double effects.
@@ -31,6 +32,7 @@ const SUNRISE_MS = 2600
  */
 export default function Landing() {
   const { user, signOut } = useAuth()
+  useAutoCarousel()
   const loader = useLoader()
   const [asking, setAsking] = useState(false)
   const answered = useRef(null)

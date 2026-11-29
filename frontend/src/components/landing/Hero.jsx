@@ -3,6 +3,9 @@ import { Icons, LineReveal, RollButton, Wordmark } from '../sb'
 import DhwajScene from './DhwajScene'
 import { useLandingScroll } from './scroll'
 
+// Phones: the two hero buttons are smaller so they share one line.
+const PHONE_BTN = 'max-[479px]:h-12! max-[479px]:gap-1.5! max-[479px]:px-3! max-[479px]:text-[12px]!'
+
 function FlagPanel() {
   const { t } = useTranslation()
   // The Bhagwa Dhwaj over the Ram Mandir at sunrise. Nothing is drawn over the
@@ -58,14 +61,15 @@ export default function Hero() {
         <p className="sb-fade-in hd lp-hero-line m-0 text-[clamp(24px,2.4vw,34px)] text-ink-2">{t('landing.hero.line')}</p>
         <p className="sb-fade-in bd m-0 max-w-[600px] text-[18px] leading-[1.7] text-ink-2 sm:text-[20px]">{t('landing.hero.sub')}</p>
 
-        <div className="sb-fade-in flex flex-wrap gap-3">
-          <RollButton to="/start" variant="accent" size="lg">
+        <div className="sb-fade-in flex flex-wrap gap-2 sm:gap-3">
+          <RollButton to="/start" variant="accent" size="lg" className={PHONE_BTN}>
             {t('landing.hero.ctaStart')}
           </RollButton>
           <RollButton
             href="#how"
             variant="secondary"
             size="lg"
+            className={PHONE_BTN}
             onClick={(e) => {
               e.preventDefault()
               scrollTo('#how')

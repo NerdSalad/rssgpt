@@ -43,6 +43,52 @@ for (const lang of ['hi', 'en']) {
   })
 }
 
+// Phone landing: the two hero buttons share a line, the swipe rows move on their own,
+// and "Who will define Bharat?" stacks its cards as it does on a desktop.
+test.describe('landing on a phone', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await setLang(page, 'en')
+    await blockRealOtp(page)
+    await page.goto('/')
+    await closeLangPopup(page)
+  })
+
+  test('the hero buttons are on one line', async ({ page }) => {
+    const [a, b] = [
+      await page.getByRole('link', { name: /Create a narrative now/i }).first().boundingBox(),
+      await page.getByRole('link', { name: /Why RSS-GPT matters/i }).first().boundingBox(),
+    ]
+    expect(Math.abs(a.y - b.y)).toBeLessThan(4)
+    expect(b.x).toBeGreaterThan(a.x + a.width)
+    expect(b.x + b.width).toBeLessThanOrEqual(360)
+  })
+
+  test('a swipe row moves by itself, then another card', async ({ page }) => {
+    const row = page.locator('.lp-snap').first()
+    await row.scrollIntoViewIfNeeded()
+    await page.evaluate(() => window.scrollBy(0, 120)) // keep it well on screen
+    const left = () => row.evaluate((el) => Math.round(el.scrollLeft))
+    expect(await left()).toBe(0)
+    await expect.poll(left, { timeout: 9000 }).toBeGreaterThan(100)
+    const first = await left()
+    await expect.poll(left, { timeout: 9000 }).toBeGreaterThan(first + 100)
+  })
+
+  test('the Bharat cards stack and pin as the page scrolls', async ({ page }) => {
+    await page.locator('#how').scrollIntoViewIfNeeded()
+    const cards = page.locator('.lp-stack-card')
+    await expect(cards).toHaveCount(5)
+    expect(await cards.first().evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
+    // Scrolled on past the first card's own height, it is still pinned under the header.
+    await cards.first().evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 60))
+    await page.evaluate(() => window.scrollBy(0, 260))
+    const top = await cards.first().evaluate((el) => Math.round(el.getBoundingClientRect().top))
+    expect(top).toBeGreaterThan(70)
+    expect(top).toBeLessThan(110)
+  })
+})
+
 for (const lang of ['hi', 'en']) {
   for (const size of SIZES) {
     test(`landing ${lang} ${size.name}`, async ({ page }) => {
