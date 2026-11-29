@@ -455,7 +455,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
 
   const headlines = (
     <div ref={topRef} className="flex min-h-[34px] scroll-mt-24 flex-wrap items-center gap-x-3 gap-y-1">
-      <h2 id="feed-h" className="hd feed-cat m-0 text-[24px] leading-none sm:text-[28px]" style={{ color: cat.deep }}>
+      <h2 id="feed-h" className={cx('hd feed-cat m-0 text-[24px] leading-none sm:text-[28px]', !isDesktop && 'basis-full')} style={{ color: cat.deep }}>
         {t(`app.feed.head.${tab}`)}
       </h2>
       {level === 'state' && (
@@ -476,18 +476,21 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     </div>
   )
 
+  // One compact dropdown rather than a row of chips that wraps over two lines on a phone.
   const oppositionFilter = tab === 'opposition' && (
-    <div role="radiogroup" aria-label={t('app.feed.oppositionFilter.label')} className="flex flex-wrap gap-2">
-      {[
-        ['', t('app.feed.oppositionFilter.all')],
-        ['congress', t('app.feed.oppositionFilter.congress')],
-        ['samajwadi', t('app.feed.oppositionFilter.samajwadi')],
-      ].map(([value, label]) => (
-        <Chip key={value || 'all'} on={oppositionTenant === value} onClick={() => { setOppositionTenant(value); resetPage() }}>
-          {label}
-        </Chip>
-      ))}
-    </div>
+    <Dropdown
+      ariaLabel={t('app.feed.oppositionFilter.label')}
+      value={oppositionTenant}
+      onChange={(v) => { setOppositionTenant(v); resetPage() }}
+      options={[
+        { value: '', label: t('app.feed.oppositionFilter.all') },
+        { value: 'congress', label: t('app.feed.oppositionFilter.congress') },
+        { value: 'samajwadi', label: t('app.feed.oppositionFilter.samajwadi') },
+      ]}
+      fit
+      className="self-start"
+      buttonClassName="h-11 border-[1.5px] border-line font-semibold"
+    />
   )
 
   const levelBar = (

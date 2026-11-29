@@ -560,7 +560,7 @@ test('/write feed: tabs, 12 a page, pagination, search, back to the same page', 
   await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(0)
 })
 
-test('/write feed: the opposition tab filters by party (All, Congress, SP)', async ({ page }) => {
+test('/write feed: the opposition tab filters by party from one dropdown (All, Congress, SP)', async ({ page }) => {
   const api = fakeBackend()
   const base = { description: 'd', summary: '', source_name: '', source_url: '', language: null, tags: [], embedding_ref: null, content_type: 'news', published_at: new Date().toISOString().replace('Z', ''), scope: 'national' }
   api.state.news = [
@@ -573,20 +573,20 @@ test('/write feed: the opposition tab filters by party (All, Congress, SP)', asy
   await signedIn(page, api)
   await page.goto('/write')
   // The party tab has no filter.
-  await expect(page.getByRole('radiogroup', { name: 'Filter opposition stories' })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: 'Filter opposition stories' })).toHaveCount(0)
   await page.getByRole('radio', { name: /Opposition narratives/ }).click()
-  const filter = page.getByRole('radiogroup', { name: 'Filter opposition stories' })
-  await expect(filter).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Filter opposition stories' })).toBeVisible()
+  const choose = (name) => pick(page, 'Filter opposition stories', name)
   await expect(page.getByText('Party story')).toHaveCount(0)
   await expect(page.getByText(/Congress story/)).toHaveCount(2)
   await expect(page.getByText('SP story one')).toHaveCount(1)
-  await filter.getByRole('radio', { name: 'Samajwadi Party' }).click()
+  await choose('Samajwadi Party')
   await expect(page.getByText('SP story one')).toHaveCount(1)
   await expect(page.getByText(/Congress story/)).toHaveCount(0)
-  await filter.getByRole('radio', { name: 'Congress' }).click()
+  await choose('Congress')
   await expect(page.getByText(/Congress story/)).toHaveCount(2)
   await expect(page.getByText('SP story one')).toHaveCount(0)
-  await filter.getByRole('radio', { name: 'All opposition' }).click()
+  await choose('All opposition')
   await expect(page.getByText('SP story one')).toHaveCount(1)
   await expect(page.getByText(/Congress story/)).toHaveCount(2)
 })
