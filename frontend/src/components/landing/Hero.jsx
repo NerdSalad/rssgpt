@@ -38,7 +38,7 @@ export default function Hero() {
           further down. Anchored right and masked so they dissolve before the
           headline and the buttons; they come in from a blur to sharp once
           the landing curtain has lifted. */}
-      <div aria-hidden="true" className="lp-hero-bg pointer-events-none absolute top-[40px] right-0 h-[620px] w-[88%] md:hidden">
+      <div aria-hidden="true" className="lp-hero-bg pointer-events-none absolute top-[96px] right-0 h-[455px] w-full md:hidden">
         <DhwajScene label="" className="h-full w-full" />
       </div>
       <div className="relative flex min-w-0 flex-[1.15_1_520px] flex-col gap-[26px]">

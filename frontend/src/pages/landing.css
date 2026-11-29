@@ -74,10 +74,10 @@
 
 /* Phones: the hero art as a background (Hero.jsx). */
 .lp-hero-bg {
-  opacity: .42;
-  -webkit-mask-image: linear-gradient(to left, #000 10%, rgba(0, 0, 0, .55) 50%, transparent 92%), linear-gradient(to top, transparent 2%, #000 30%);
+  opacity: .75;
+  -webkit-mask-image: linear-gradient(to left, #000 12%, rgba(0, 0, 0, .75) 55%, rgba(0, 0, 0, .3) 100%), linear-gradient(to top, rgba(0, 0, 0, .12) 0%, rgba(0, 0, 0, .5) 26%, #000 56%);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to left, #000 10%, rgba(0, 0, 0, .55) 50%, transparent 92%), linear-gradient(to top, transparent 2%, #000 30%);
+  mask-image: linear-gradient(to left, #000 12%, rgba(0, 0, 0, .75) 55%, rgba(0, 0, 0, .3) 100%), linear-gradient(to top, rgba(0, 0, 0, .12) 0%, rgba(0, 0, 0, .5) 26%, #000 56%);
   mask-composite: intersect;
 }
 /* The curtain makes #root inert while it is up; the art sharpens once it lifts. */
