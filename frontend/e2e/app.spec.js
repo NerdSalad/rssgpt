@@ -835,6 +835,39 @@ test('after signing in: neta or swayamsevak; a swayamsevak sees the Sarsanghchal
   await expect(dialog).toHaveCount(0)
 })
 
+test('sangh feed: the last 3 months shuffle anew each visit, older stories never get ahead, 13 to a page', async ({ page }) => {
+  const api = fakeBackend()
+  const day = 24 * 3600 * 1000
+  const at = (daysAgo) => new Date(Date.now() - daysAgo * day).toISOString().replace('Z', '')
+  const row = (id, headline, daysAgo) => ({ id, news_id: id, headline, description: 'd', summary: '', source_name: '', source_url: null, published_at: at(daysAgo), language: null, tags: [], embedding_ref: null, tenant_id: 0, tenant_slug: 'rss', content_type: 'news', created_at: at(daysAgo), updated_at: at(daysAgo) })
+  // 20 stories from the last 3 months, and the 20 newest of the older ones (4+ months).
+  api.state.sangh = [
+    ...Array.from({ length: 20 }, (_, i) => row(`r${i}`, `Recent ${i}`, 2 + i * 3)),
+    ...Array.from({ length: 20 }, (_, i) => row(`o${i}`, `Older ${i}`, 120 + i * 5)),
+  ]
+  await page.addInitScript(() => localStorage.setItem('rss.audience', 'sangh'))
+  await signedIn(page, api)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const firstPage = async () => {
+    await expect(page.locator('ul.grid li.feed-card')).toHaveCount(13)
+    return page.locator('ul.grid li.feed-card .feed-hl').allTextContents()
+  }
+  await page.goto('/write')
+  const a = await firstPage()
+  expect(a.every((h) => h.startsWith('Recent'))).toBe(true)
+  // A new visit: another order of the same recent stories (20 of them: 13 on a page).
+  await page.evaluate(() => sessionStorage.clear())
+  await page.reload()
+  const b = await firstPage()
+  expect(b.every((h) => h.startsWith('Recent'))).toBe(true)
+  expect(b).not.toEqual(a)
+  // Page 2: the last 7 recent stories, then the older ones, newest first.
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Page 2' }).click()
+  const second = await page.locator('ul.grid li.feed-card .feed-hl').allTextContents()
+  expect(second.slice(0, 7).every((h) => h.startsWith('Recent'))).toBe(true)
+  expect(second.slice(7)).toEqual(['Older 0', 'Older 1', 'Older 2', 'Older 3', 'Older 4', 'Older 5'])
+})
+
 test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 })
   const api = fakeBackend()

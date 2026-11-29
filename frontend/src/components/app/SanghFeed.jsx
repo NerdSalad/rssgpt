@@ -2,8 +2,11 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cx, Dropdown, Icons } from '../sb'
 import Pager from './Pager.jsx'
-import { PAGE_SIZE } from './feedShared.jsx'
 import { shuffled } from '../../utils/feedSeed'
+
+// Stories newer than this are shuffled; older ones follow, newest first.
+const RECENT_DAYS = 90
+const SANGH_PAGE_SIZE = 13
 
 // The topics a swayamsevak looks for, each matched on the story's tags and
 // its headline and summary.
@@ -52,18 +55,20 @@ export default function SanghFeed({ stories, totalCount, loading, error, onSelec
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState('')
   const [page, setPage] = useState(1)
-  // The stories the team put on top (shuffled among themselves), then the last year's
-  // shuffled, then the older ones shuffled: an old story (a lockdown-era
-  // one) never opens the feed.
+  // The stories the team put on top (shuffled among themselves), then the last
+  // three months' stories, all of them shuffled anew for every visit and every
+  // log-in or guest start (utils/feedSeed.js), then everything older, newest
+  // first and not shuffled: an old story (a lockdown-era one) never gets ahead.
   const ordered = useMemo(() => {
-    const yearAgo = Date.now() - 365 * 24 * 3600 * 1000
+    const cutoff = Date.now() - RECENT_DAYS * 24 * 3600 * 1000
+    const when = (s) => (s.date ? s.date.getTime() : 0)
     const rest = stories.filter((s) => !s.featured)
-    const recent = rest.filter((s) => s.date && s.date.getTime() >= yearAgo)
-    const older = rest.filter((s) => !(s.date && s.date.getTime() >= yearAgo))
+    const recent = rest.filter((s) => when(s) >= cutoff)
+    const older = rest.filter((s) => when(s) < cutoff).sort((a, b) => when(b) - when(a))
     return [
       ...shuffled(stories.filter((s) => s.featured)),
       ...shuffled(recent),
-      ...shuffled(older),
+      ...older,
     ]
   }, [stories])
   const filtered = useMemo(() => {
@@ -75,10 +80,11 @@ export default function SanghFeed({ stories, totalCount, loading, error, onSelec
   const anyFilter = Boolean(query || topic)
   const clear = () => { setQuery(''); setTopic(''); setPage(1) }
   const pick = (setter) => (v) => { setter(v); setPage(1) }
-  // Pages like the neta feed: twelve at a time, numbered.
-  const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  // Pages like the neta feed, numbered: thirteen at a time, so the wide first card
+  // and the twelve after it fill every row of the two columns.
+  const total = Math.max(1, Math.ceil(filtered.length / SANGH_PAGE_SIZE))
   const current = Math.min(page, total)
-  const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+  const visible = filtered.slice((current - 1) * SANGH_PAGE_SIZE, current * SANGH_PAGE_SIZE)
   const goPage = (n) => {
     setPage(n)
     window.scrollTo({ top: 0, behavior: 'smooth' })

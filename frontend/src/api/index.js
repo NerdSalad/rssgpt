@@ -286,8 +286,7 @@ function cachedRows(kind, ttl, load) {
 const SANGH_CACHE_KEY = 'rssgpt.sangh_brief.v1'
 const SANGH_CACHE_TTL = 15 * 60_000
 const SANGH_REVALIDATE_MS = 2 * 60_000
-const SANGH_FIRST_PAGE = 100
-const FEED_BATCH_SIZE = 100
+const SANGH_FIRST_PAGE = 500
 let sanghArchiveLoad = null
 const sanghUpdateListeners = new Set()
 
@@ -391,24 +390,20 @@ const real = {
       }
       return toSanghStories(rows)
     } else {
-      // Render the newest 100 first, then fetch the archive in small batches.
+      // Render the newest 500 first (more than the last three months, the part
+      // of the feed that is shuffled, so its order does not change when the rest
+      // arrives), then fetch the whole archive in one request.
       rows = await cachedRows('sangh', 5 * 60_000, () => loadFresh(SANGH_FIRST_PAGE, false))
       if (rows.length >= SANGH_FIRST_PAGE && rows.length < 6000 && !sanghArchiveLoad) {
-        sanghArchiveLoad = (async () => {
-          let allRows = rows
-          while (allRows.length < 6000) {
-            const expanded = await loadFresh(Math.min(allRows.length + FEED_BATCH_SIZE, 6000), false)
-            const batch = expanded.slice(allRows.length)
-            if (!batch.length) break
-            allRows = expanded
+        sanghArchiveLoad = loadFresh(6000, false)
+          .then((allRows) => {
+            writeSanghStorage(allRows)
             rowsCache.set('sangh', { at: Date.now(), promise: Promise.resolve(allRows) })
             for (const update of sanghUpdateListeners) update(allRows)
-            if (batch.length < FEED_BATCH_SIZE) break
-          }
-          writeSanghStorage(allRows)
-          rowsCache.set('sangh', { at: Date.now(), promise: Promise.resolve(allRows) })
-          return allRows
-        })().catch(() => null).finally(() => { sanghArchiveLoad = null })
+            return allRows
+          })
+          .catch(() => null)
+          .finally(() => { sanghArchiveLoad = null })
       }
       if (onUpdate && sanghArchiveLoad) {
         const update = (allRows) => onUpdate(toSanghStories(allRows))
