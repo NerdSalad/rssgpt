@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 
 from backend.rssgpt import OWN_PARTY_SLUG
 from backend.schemas.news import NewsResponse
@@ -98,13 +98,36 @@ def sangh_brief_count() -> dict[str, int]:
     return {"count": sangh_brief.count()}
 
 
+_LITE_FIELDS = ("id", "headline", "published_at", "featured")
+
+
 @router.get("/sangh/brief")
-def list_sangh_brief(limit: int = Query(default=6000, ge=1, le=10000)) -> list[dict]:
+def list_sangh_brief(
+    response: Response,
+    limit: int = Query(default=6000, ge=1, le=10000),
+    lite: bool = Query(default=False),
+) -> list[dict]:
     """
-    The swayamsevak feed's list: every Sangh story, newest first, with only what
-    the feed shows and filters on (the headline, the start of the summary, the
-    tags). Small enough that the whole store fits Lambda's 6 MB response limit;
-    a story opens in full through /{news_id}.
+    The swayamsevak feed's list. `lite` is only what the cards and their order
+    need (id, headline, date, pinned): all of the stories at about a third of the
+    size, so the feed can paint, in its final order, from one small request. The
+    summary and tags (for the search and the topic filter) come with the full list.
+    """
+    rows = _sangh_rows(limit)
+    # The list changes every quarter hour at most: a browser may reuse it a minute
+    # and show a stale one for five more while it fetches a fresh one.
+    response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+    if lite:
+        return [{k: r.get(k) for k in _LITE_FIELDS} for r in rows]
+    return rows
+
+
+def _sangh_rows(limit: int) -> list[dict]:
+    """
+    Every Sangh story, newest first, with only what the feed shows and filters on
+    (the headline, the start of the summary, the tags). Small enough that the
+    whole store fits Lambda's 6 MB response limit; a story opens in full through
+    /{news_id}.
     """
     from backend.db.mongo import db
     from backend.pipeline.text_clean import no_dashes

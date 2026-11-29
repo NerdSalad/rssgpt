@@ -125,6 +125,7 @@ function fakeBackend() {
     if (path === '/news/') return json(state.news || news)
     if (path === '/news/sangh') return json(state.sangh || [])
     if (path === '/news/sangh/brief') return json(state.sangh || [])
+    if (path === '/news/sangh/brief/count') return json({ count: (state.sangh || []).length })
     if (path === '/posts/daily-quota') {
       const used = state.posts.filter((p) => p.status === 'published').length
       return json({ daily_used: used, daily_limit: 5, daily_remaining: 5 - used, reset_at: NOW(), total_posts: state.posts.length })
@@ -861,6 +862,16 @@ test('sangh feed: the last 3 months shuffle anew each visit, older stories never
   const b = await firstPage()
   expect(b.every((h) => h.startsWith('Recent'))).toBe(true)
   expect(b).not.toEqual(a)
+  // On a phone the count and the switch button share one line, under the title.
+  await page.setViewportSize({ width: 360, height: 800 })
+  const count = page.getByText('40 narratives')
+  const switchBtn = page.getByRole('button', { name: 'Switch neta / swayamsevak' })
+  await expect(count).toBeVisible()
+  const [cb, sb] = [await count.boundingBox(), await switchBtn.boundingBox()]
+  expect(Math.abs((cb.y + cb.height / 2) - (sb.y + sb.height / 2))).toBeLessThan(8)
+  expect(sb.x).toBeGreaterThan(cb.x + cb.width)
+  expect(sb.x + sb.width).toBeLessThanOrEqual(360)
+  await page.setViewportSize({ width: 1440, height: 900 })
   // Page 2: the last 7 recent stories, then the older ones, newest first.
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Page 2' }).click()
   const second = await page.locator('ul.grid li.feed-card .feed-hl').allTextContents()

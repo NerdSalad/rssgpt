@@ -286,7 +286,6 @@ function cachedRows(kind, ttl, load) {
 const SANGH_CACHE_KEY = 'rssgpt.sangh_brief.v1'
 const SANGH_CACHE_TTL = 15 * 60_000
 const SANGH_REVALIDATE_MS = 2 * 60_000
-const SANGH_FIRST_PAGE = 500
 let sanghArchiveLoad = null
 const sanghUpdateListeners = new Set()
 
@@ -390,20 +389,26 @@ const real = {
       }
       return toSanghStories(rows)
     } else {
-      // Render the newest 500 first (more than the last three months, the part
-      // of the feed that is shuffled, so its order does not change when the rest
-      // arrives), then fetch the whole archive in one request.
-      rows = await cachedRows('sangh', 5 * 60_000, () => loadFresh(SANGH_FIRST_PAGE, false))
-      if (rows.length >= SANGH_FIRST_PAGE && rows.length < 6000 && !sanghArchiveLoad) {
-        sanghArchiveLoad = loadFresh(6000, false)
-          .then((allRows) => {
-            writeSanghStorage(allRows)
-            rowsCache.set('sangh', { at: Date.now(), promise: Promise.resolve(allRows) })
-            for (const update of sanghUpdateListeners) update(allRows)
-            return allRows
-          })
-          .catch(() => null)
-          .finally(() => { sanghArchiveLoad = null })
+      // First paint: every story, but only what the cards and their order need
+      // (headline, date, pinned). That is the whole final order from one small
+      // request, so nothing is re-shuffled or reordered when the rest arrives.
+      // The summary and tags (the search and the topic filter) follow at once, in
+      // one more request, and fill in without moving a card.
+      const warm = rowsCache.get('sangh')
+      if (warm && Date.now() - warm.at < 5 * 60_000) {
+        rows = await warm.promise
+      } else {
+        rows = await cachedRows('sangh-lite', 5 * 60_000, () => request('/news/sangh/brief', { query: { limit: 6000, lite: true } }))
+        if (!sanghArchiveLoad) {
+          sanghArchiveLoad = loadFresh(6000, true)
+            .then((allRows) => {
+              rowsCache.set('sangh', { at: Date.now(), promise: Promise.resolve(allRows) })
+              for (const update of sanghUpdateListeners) update(allRows)
+              return allRows
+            })
+            .catch(() => null)
+            .finally(() => { sanghArchiveLoad = null })
+        }
       }
       if (onUpdate && sanghArchiveLoad) {
         const update = (allRows) => onUpdate(toSanghStories(allRows))

@@ -115,19 +115,18 @@ export default function SanghFeed({ stories, totalCount, loading, error, onSelec
       </aside>
 
       <div className="flex min-w-0 flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="hd m-0 text-[26px] leading-none text-saffron-deep sm:text-[30px]">{t('app.sangh.head')}</h2>
-          {!error && totalCount != null && (
-            <span className="rounded-full bg-saffron-tint px-2.5 py-0.5 font-mono text-[13px] font-semibold text-saffron-deep">
-              {t('app.feed.count', { count: totalCount })}
-            </span>
-          )}
-        </div>
+      {/* The title on its own line on a phone, then the count and the switch button together on one line; on a wider screen all three in one row. */}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-3">
+        <h2 className="hd m-0 basis-full text-[26px] leading-none text-saffron-deep sm:basis-auto sm:text-[30px]">{t('app.sangh.head')}</h2>
+        {!error && totalCount != null && (
+          <span className="rounded-full bg-saffron-tint px-2 py-0.5 font-mono text-[12px] font-semibold whitespace-nowrap text-saffron-deep sm:px-2.5 sm:text-[13px]">
+            {t('app.feed.count', { count: totalCount })}
+          </span>
+        )}
         {onSwitch && <button
           type="button"
           onClick={onSwitch}
-          className="inline-flex min-h-11 self-start sm:self-auto items-center gap-2 rounded-full border-[1.5px] border-ink bg-ink px-4 text-[14px] font-semibold text-paper transition-colors duration-300 hover:border-saffron-deep hover:bg-saffron-deep"
+          className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-ink px-3 text-[13px] font-semibold whitespace-nowrap text-paper transition-colors duration-300 hover:border-saffron-deep hover:bg-saffron-deep sm:gap-2 sm:px-4 sm:text-[14px]"
         >
           <Icons.Refresh size={16} className="text-saffron" />
           {t('app.audience.switch')}
