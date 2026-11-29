@@ -58,6 +58,14 @@ export async function expectNoHorizontalOverflow(page) {
  * sentence and checkboxes wrapped in their label are exempt, as in WCAG 2.5.8.
  */
 export async function expectHitTargets(page) {
+  // Measured at rest: a page that is still easing in (the curtain's reveal, a
+  // card's rise) is a little smaller than it will be, so on a slow runner a
+  // 44px control read 43px. Only animations that end are waited for.
+  await page.evaluate(() => Promise.all(
+    document.getAnimations()
+      .filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity)
+      .map((a) => a.finished.catch(() => {})),
+  ))
   const small = await page.evaluate(() => {
     const out = []
     for (const el of document.querySelectorAll('a[href], button, select, input:not([type="checkbox"]):not([type="radio"]), [role="radio"], [role="tab"]')) {
@@ -80,4 +88,19 @@ export async function pick(page, label, option) {
   const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   await page.getByRole('combobox', { name: new RegExp(`^${esc}( \\(|$)`) }).click()
   await page.getByRole('option', { name: option, exact: true }).click()
+}
+
+/**
+ * Focuses a control and makes sure the focus stuck. While the page-transition
+ * curtain is up #root is inert and focus() does nothing; on a slow runner a
+ * test reaches this line before the curtain has lifted, and a focus() that went
+ * nowhere is never repeated. So: wait for the page to be live, then focus until
+ * the control really has it.
+ */
+export async function focusWhenReady(page, locator) {
+  await expect(page.locator('#root')).not.toHaveAttribute('inert')
+  await expect(async () => {
+    await locator.focus()
+    await expect(locator).toBeFocused({ timeout: 1000 })
+  }).toPass({ timeout: 15_000 })
 }

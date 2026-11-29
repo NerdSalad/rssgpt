@@ -1,7 +1,7 @@
 // Signed-in flows against a fake backend (page.route), shaped like the real
 // FastAPI responses in backend/schemas. No request reaches the real API.
 import { expect, test } from '@playwright/test'
-import { pick, expectHitTargets, expectNoHorizontalOverflow, SHOTS, setLang, watchConsole, closeLangPopup } from './helpers'
+import { pick, expectHitTargets, expectNoHorizontalOverflow, focusWhenReady, SHOTS, setLang, watchConsole, closeLangPopup } from './helpers'
 
 const NOW = () => new Date().toISOString().replace('Z', '')
 
@@ -243,10 +243,17 @@ test('signup → OTP → role → area → write → generate → refine → pos
   // The 'signup' curtain names the role just picked, then lifts onto /write.
   const curtain = page.locator('.sb-ld')
   await expect(curtain).toBeVisible()
-  // The visible text (screen readers get the single status line instead).
-  await expect(curtain.locator('.sb-ld-headline')).toContainText('Welcome!')
-  await expect(curtain.locator('.sb-ld-content').getByText(/Role saved: Mandal/)).toBeVisible()
-  await expect(curtain.getByRole('status')).toContainText('Welcome!')
+  // The visible text (screen readers get the single status line instead). All three read
+  // in one step: the curtain only stays up a second or two, and on a slow runner one
+  // assertion after another outlasted it.
+  await expect.poll(() => page.evaluate(() => {
+    const c = document.querySelector('.sb-ld')
+    if (!c) return false
+    const text = (sel) => c.querySelector(sel)?.textContent || ''
+    return text('.sb-ld-headline').includes('Welcome!')
+      && /Role saved: Mandal/.test(text('.sb-ld-content'))
+      && text('[role="status"]').includes('Welcome!')
+  }), { timeout: 15_000, intervals: [50, 100, 200] }).toBe(true)
   await page.screenshot({ path: `${SHOTS}/loader-signup.png` })
   await expect(curtain).toHaveCount(0, { timeout: 10_000 })
 
@@ -436,11 +443,8 @@ test('settings → preferences: defaults pre-selected, saved as English options'
   await expect(page.getByRole('radiogroup')).toHaveCount(15)
 
   // Keyboard: arrows move the selection inside a group.
-  // Focus is confirmed first: on a slow runner the page can still be settling
-  // and a key pressed before that goes to nothing.
-  await q1.getByRole('radio', { name: /party_bjp_q1 पहला/ }).focus()
-  await expect(q1.getByRole('radio', { name: /party_bjp_q1 पहला/ })).toBeFocused()
-  await page.waitForTimeout(300)
+  // Focus is made to stick first (the page may still be under the curtain, which is inert).
+  await focusWhenReady(page, q1.getByRole('radio', { name: /party_bjp_q1 पहला/ }))
   await page.keyboard.press('ArrowRight')
   await expect(q1.getByRole('radio', { name: /party_bjp_q1 दूसरा/ })).toHaveAttribute('aria-checked', 'true')
 
@@ -763,8 +767,7 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   expect(cols).toBe(4)
   // Arrow keys move between the categories; the heading and count follow.
   const party = page.getByRole('radio', { name: /Party narratives/ })
-  await party.focus()
-  await expect(party).toBeFocused()
+  await focusWhenReady(page, party)
   await party.press('ArrowDown')
   await expect(page.getByRole('radio', { name: /Opposition narratives/ })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('radio', { name: /Opposition narratives/ })).toBeFocused()
@@ -926,7 +929,7 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ pa
     await expect.poll(async () => {
       const box = await preview.boundingBox()
       return box && box.y >= 0 && box.y < 120 && Math.abs(box.height / box.width - ratio) < 0.02
-    }, { timeout: 5000 }).toBe(true)
+    }, { timeout: 15_000 }).toBe(true)
   }
   await fits(1.25)
   await page.screenshot({ path: `${SHOTS}/image-portrait.png` })
