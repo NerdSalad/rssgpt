@@ -42,7 +42,7 @@ export default function Hero() {
         <DhwajScene label="" className="h-full w-full" />
       </div>
       <div className="relative flex min-w-0 flex-[1.15_1_520px] flex-col gap-[26px]">
-        <span className="sb-fade-in inline-flex flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-full border-[1.5px] border-ink px-[18px] py-1.5 text-[15px] font-semibold uppercase sm:text-[16px]">
+        <span className="sb-fade-in inline-flex max-w-full flex-nowrap items-center gap-x-2 self-start rounded-full border-[1.5px] border-ink px-3.5 py-1.5 text-[11.5px] font-semibold whitespace-nowrap uppercase min-[400px]:gap-x-2.5 min-[400px]:text-[13px] sm:gap-x-3 sm:px-[18px] sm:text-[16px]">
           <span aria-hidden="true" className="size-2 rounded-full bg-saffron" />
           <span className="font-serif font-bold text-saffron-deep">{t('common.greet')}</span>
           <span aria-hidden="true">·</span>

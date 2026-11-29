@@ -7,6 +7,25 @@ const SIZES = [
   { name: 'desktop', width: 1440, height: 900 },
 ]
 
+// The hero's "Jai Shree Ram · Nation · Race · Culture" pill is one line at every width.
+for (const lang of ['hi', 'en']) {
+  for (const width of [320, 360, 390, 1440]) {
+    test(`landing hero pill is one line: ${lang} ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await setLang(page, lang)
+      await blockRealOtp(page)
+      await page.goto('/')
+      await closeLangPopup(page)
+      const pill = page.locator('span.rounded-full', { hasText: lang === 'hi' ? 'जय श्री राम' : /Jai Shree Ram/i }).first()
+      await expect(pill).toBeVisible()
+      const box = await pill.boundingBox()
+      expect(box.height).toBeLessThan(44)
+      expect(box.x + box.width).toBeLessThanOrEqual(width)
+      expect(await pill.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+    })
+  }
+}
+
 for (const lang of ['hi', 'en']) {
   for (const size of SIZES) {
     test(`landing ${lang} ${size.name}`, async ({ page }) => {
