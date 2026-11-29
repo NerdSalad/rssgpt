@@ -19,7 +19,7 @@ const CARDS = [
 export default function Why() {
   const { t } = useTranslation()
   return (
-    <section className="flex flex-col gap-8 px-4 pt-[clamp(64px,9vw,140px)] pb-[clamp(64px,9vw,140px)] sm:px-[clamp(16px,4vw,48px)]">
+    <section className="flex flex-col gap-5 px-4 pt-6 pb-10 sm:gap-8 sm:px-[clamp(16px,4vw,48px)] sm:pt-[clamp(64px,9vw,140px)] sm:pb-[clamp(64px,9vw,140px)]">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <h2 className="hd lp-h2 text-[clamp(56px,8vw,128px)]">
           {t('landing.why.h1')}
@@ -27,13 +27,13 @@ export default function Why() {
           {t('landing.why.h2')}
         </h2>
       </div>
-      <span aria-hidden="true" className="-mb-4 self-end font-mono text-[13px] text-muted sm:hidden">{t('landing.swipe')} →</span>
+      <span aria-hidden="true" className="-mb-3 self-end font-mono text-[13px] text-muted sm:hidden">{t('landing.swipe')} →</span>
       <Reveal stagger className="lp-snap grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
         {CARDS.map((c) => {
           const s = SKIN[c.skin]
           return (
             <div key={c.n}>
-              <div className={cx('lp-bento flex h-full min-h-[280px] flex-col justify-between gap-6 rounded-[28px] border p-8', s.card)}>
+              <div className={cx('lp-bento flex h-full min-h-[220px] flex-col justify-between gap-4 rounded-[28px] border p-6 sm:min-h-[280px] sm:gap-6 sm:p-8', s.card)}>
                 <span className="lp-bi self-start">{c.icon}</span>
                 <div className="flex flex-col gap-2">
                   <h3 className="hd text-[34px] sm:text-[38px]">{t(`landing.why.b${c.n}Title`)}</h3>

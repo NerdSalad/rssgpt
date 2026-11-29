@@ -31,7 +31,7 @@ export default function Hero() {
   return (
     <section
       id="top"
-      className="relative flex flex-wrap items-center gap-[clamp(32px,4vw,64px)] px-4 pt-[clamp(32px,5vw,64px)] pb-14 sm:px-[clamp(16px,4vw,48px)] lg:min-h-[820px]"
+      className="relative flex flex-wrap items-center gap-[clamp(32px,4vw,64px)] px-4 pt-[clamp(32px,5vw,64px)] pb-8 sm:px-[clamp(16px,4vw,48px)] sm:pb-14 lg:min-h-[820px]"
     >
       {/* Phones: the flag and the Ram Mandir sit behind the text, as the
           portrait does on AmbedkarGPT, rather than as a panel a screen
@@ -75,9 +75,9 @@ export default function Hero() {
           </RollButton>
         </div>
 
-        <ul className="sb-fade-in m-0 flex list-none flex-wrap items-center gap-x-[22px] gap-y-2.5 p-0 pt-1.5 text-[16px] text-ink-2">
-          {['check1', 'check2', 'check3'].map((k) => (
-            <li key={k} className="inline-flex items-center gap-2">
+        <ul className="sb-fade-in m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-2.5 p-0 pt-1.5 text-[14px] whitespace-nowrap text-ink-2 min-[400px]:text-[15px] sm:gap-x-[22px] sm:text-[16px]">
+          {['check1', 'check3'].map((k) => (
+            <li key={k} className="inline-flex items-center gap-1.5 sm:gap-2">
               <Icons.Check size={18} className="text-saffron-deep" strokeWidth={2.6} />
               {t(`landing.hero.${k}`)}
             </li>

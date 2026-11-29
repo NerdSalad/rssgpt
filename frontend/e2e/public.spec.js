@@ -26,6 +26,23 @@ for (const lang of ['hi', 'en']) {
   }
 }
 
+// The hero's two ticks ("Hindi and English", "New narratives every day") share one line on a phone.
+for (const lang of ['hi', 'en']) {
+  test(`landing hero ticks: two, on one line (${lang}, 360px)`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await setLang(page, lang)
+    await blockRealOtp(page)
+    await page.goto('/')
+    await closeLangPopup(page)
+    const ticks = page.locator('section#top ul li')
+    await expect(ticks).toHaveCount(2)
+    const [a, b] = [await ticks.nth(0).boundingBox(), await ticks.nth(1).boundingBox()]
+    expect(Math.abs(a.y - b.y)).toBeLessThan(4)
+    expect(b.x + b.width).toBeLessThanOrEqual(360)
+    await expect(page.locator('section#top')).not.toContainText(/4 platforms|4 प्लेटफ़ॉर्म/)
+  })
+}
+
 for (const lang of ['hi', 'en']) {
   for (const size of SIZES) {
     test(`landing ${lang} ${size.name}`, async ({ page }) => {
