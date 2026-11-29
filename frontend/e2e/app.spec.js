@@ -560,6 +560,37 @@ test('/write feed: tabs, 12 a page, pagination, search, back to the same page', 
   await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(0)
 })
 
+test('/write feed: the opposition tab filters by party (All, Congress, SP)', async ({ page }) => {
+  const api = fakeBackend()
+  const base = { description: 'd', summary: '', source_name: '', source_url: '', language: null, tags: [], embedding_ref: null, content_type: 'news', published_at: new Date().toISOString().replace('Z', ''), scope: 'national' }
+  api.state.news = [
+    { ...base, id: 'b1', news_id: 'b1', headline: 'Party story', tenant_id: 3, tenant_slug: 'bjp' },
+    { ...base, id: 'c1', news_id: 'c1', headline: 'Congress story one', tenant_id: 1, tenant_slug: 'congress' },
+    { ...base, id: 'c2', news_id: 'c2', headline: 'Congress story two', tenant_id: 1, tenant_slug: 'congress' },
+    { ...base, id: 'p1', news_id: 'p1', headline: 'SP story one', tenant_id: 2, tenant_slug: 'samajwadi' },
+  ]
+  await setLang(page, 'en')
+  await signedIn(page, api)
+  await page.goto('/write')
+  // The party tab has no filter.
+  await expect(page.getByRole('radiogroup', { name: 'Filter opposition stories' })).toHaveCount(0)
+  await page.getByRole('radio', { name: /Opposition narratives/ }).click()
+  const filter = page.getByRole('radiogroup', { name: 'Filter opposition stories' })
+  await expect(filter).toBeVisible()
+  await expect(page.getByText('Party story')).toHaveCount(0)
+  await expect(page.getByText(/Congress story/)).toHaveCount(2)
+  await expect(page.getByText('SP story one')).toHaveCount(1)
+  await filter.getByRole('radio', { name: 'Samajwadi Party' }).click()
+  await expect(page.getByText('SP story one')).toHaveCount(1)
+  await expect(page.getByText(/Congress story/)).toHaveCount(0)
+  await filter.getByRole('radio', { name: 'Congress' }).click()
+  await expect(page.getByText(/Congress story/)).toHaveCount(2)
+  await expect(page.getByText('SP story one')).toHaveCount(0)
+  await filter.getByRole('radio', { name: 'All opposition' }).click()
+  await expect(page.getByText('SP story one')).toHaveCount(1)
+  await expect(page.getByText(/Congress story/)).toHaveCount(2)
+})
+
 test("/write feed: national and state news, the writer's own state first", async ({ page }) => {
   const api = fakeBackend()
   const base = { description: 'd', summary: '', source_name: 'BJP', source_url: '', language: null, tags: [], embedding_ref: null, content_type: 'news', tenant_id: 3, tenant_slug: 'bjp', published_at: NOW(), created_at: NOW(), updated_at: NOW() }
