@@ -1524,3 +1524,6 @@ export async function drawPostImage(canvas, {
   }
   ctx.textAlign = 'left';
 }
+
+// For the detail slides (utils/detailImage.js), which share this card's fonts, palettes and loaders.
+export { HIND, KHAND, LOOKS, loadFonts, loadImage }

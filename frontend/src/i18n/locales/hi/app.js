@@ -8,6 +8,13 @@ export default {
   credit: 'RSS-GPT © 2026',
 
   image: {
+    slides: 'इमेज',
+    slidesOne: '1 इमेज',
+    slidesMore: 'हेडलाइन + विस्तार',
+    slideAlt: 'स्लाइड {{n}}: नैरेटिव विस्तार से',
+    slideN: 'स्लाइड {{n}} / {{total}}: विस्तार से',
+    downloadAll_one: 'इमेज डाउनलोड करें',
+    downloadAll_other: 'सभी {{count}} इमेज डाउनलोड करें',
     sanghTemplates: { classic: 'अखंड भारत व ध्वज', ram: 'श्री राम' },
     who: { title: 'कार्ड पर आपका नाम', name: 'नाम', role: 'पद', namePh: 'अपना नाम लिखें', rolePh: 'जैसे: स्वयंसेवक, मंडल अध्यक्ष', reset: 'खाते वाला नाम' },
     photoAdd: 'अपनी फ़ोटो लगाएँ',

@@ -115,8 +115,16 @@ export default function PreviewPanel({
     try { localStorage.setItem('rssgpt.sanghCard', v) } catch { /* this visit only */ }
     setSanghTplState(v)
   }
-  // Every card is Instagram's tall 4:5 (1080 x 1350).
+  // Every card is Instagram's tall 4:5 (1080 x 1350). By default the post goes out as the headline card
+  // plus its words on one or more calm slides, not one crowded image.
   const format = 'portrait'
+  const [slides, setSlidesState] = useState(() => {
+    try { return localStorage.getItem('rssgpt.slides') !== 'one' } catch { return true }
+  })
+  const setSlides = (v) => {
+    try { localStorage.setItem('rssgpt.slides', v ? 'more' : 'one') } catch { /* this visit only */ }
+    setSlidesState(v)
+  }
   const image = usePostImage({
     active: imageMode, post: shown, look, author: cardName.trim(), role: cardRole.trim(),
     handles: sanghPost ? null : { x: who.x || '', facebook: who.facebook || '', instagram: who.instagram || '' },
@@ -125,6 +133,7 @@ export default function PreviewPanel({
     bjp: sanghPost ? null : bjpChoice,
     sanghTemplate: sanghTpl,
     format,
+    slides,
   })
   // What the writer does with the card goes to the team's activity log.
   const trackImage = (action, extra = {}) => api.trackImage({
@@ -233,6 +242,7 @@ export default function PreviewPanel({
       {post && imageMode && (
         <PostImagePanel
           file={image.file} download={image.download} text={text} look={look} onLook={setLook} onTrack={trackImage}
+          slides={{ on: slides, set: setSlides }} pages={image.pages} pagesBusy={image.pagesBusy} downloadAll={image.downloadAll}
           photo={{ value: photo, set: setPhoto }}
           who={{ name: cardName, role: cardRole, x: who.x, facebook: who.facebook, instagram: who.instagram, handles: !post.sangh, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
           bjp={post.sangh ? null : { value: bjpChoice, set: setBjpChoice }}
@@ -356,8 +366,8 @@ export default function PreviewPanel({
       {busy ? (
         <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
       ) : imageMode ? (
-        // Large, as the square card was: the column's width on a phone, a
-        // little less (88%) on a wider screen, centred.
+        <>
+        {/* Large, as the square card was: the column's width on a phone, a little less (88%) on a wider screen, centred. */}
         <div
           ref={previewRef}
           className="relative mx-auto w-full scroll-mt-[80px] overflow-hidden rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)] sm:w-[88%]"
@@ -370,6 +380,18 @@ export default function PreviewPanel({
             </div>
           )}
         </div>
+        {slides && image.pages.map((p, i) => (
+          <figure key={p.url} className="m-0 mx-auto flex w-full flex-col gap-2 sm:w-[88%]">
+            <img
+              src={p.url}
+              alt={t('app.image.slideAlt', { n: i + 2 })}
+              className="block w-full rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)]"
+              style={{ aspectRatio: '4 / 5' }}
+            />
+            <figcaption className="text-center font-mono text-[13px] text-muted">{t('app.image.slideN', { n: i + 2, total: image.pages.length + 1 })}</figcaption>
+          </figure>
+        ))}
+        </>
       ) : post ? (
         <div className="flex flex-col gap-2">
           <PostCard

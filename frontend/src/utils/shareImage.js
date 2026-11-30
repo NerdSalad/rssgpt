@@ -28,10 +28,11 @@ export function composeUrl(platform, text) {
   return null;
 }
 
-/** Whether this browser can put a file into the system share sheet. */
+/** Whether this browser can put a file (or all of these files) into the system share sheet. */
 export function canShareFile(file) {
   try {
-    return Boolean(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+    const files = Array.isArray(file) ? file : [file];
+    return Boolean(files.length && files.every(Boolean) && navigator.canShare && navigator.share && navigator.canShare({ files }));
   } catch {
     return false;
   }
@@ -53,9 +54,11 @@ export function downloadFile(file) {
  * click. Resolves to 'shared' (the share sheet took it), 'cancelled', or
  * 'opened' (downloaded, text copied, the platform opened in a new tab).
  */
-export function shareImage({ file, text, platform }) {
-  if (canShareFile(file)) {
-    return navigator.share({ files: [file], text })
+export function shareImage({ file, files, text, platform }) {
+  // `files`: the headline card and its detail slides, shared together; else just `file`.
+  const list = files?.length ? files : [file];
+  if (canShareFile(list)) {
+    return navigator.share({ files: list, text })
       .then(() => 'shared')
       .catch((err) => (err?.name === 'AbortError' ? 'cancelled' : fallback()));
   }
@@ -64,7 +67,7 @@ export function shareImage({ file, text, platform }) {
   function fallback() {
     const url = composeUrl(platform, text);
     if (url) window.open(url, '_blank', 'noopener');
-    downloadFile(file);
+    list.forEach((f, i) => setTimeout(() => downloadFile(f), i * 450));
     navigator.clipboard?.writeText(text).catch(() => {});
     return 'opened';
   }

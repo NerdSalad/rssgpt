@@ -8,6 +8,13 @@ export default {
   credit: 'RSS-GPT © 2026',
 
   image: {
+    slides: 'Images',
+    slidesOne: '1 image',
+    slidesMore: 'Headline + details',
+    slideAlt: 'Slide {{n}}: the narrative in detail',
+    slideN: 'Slide {{n}} of {{total}}: in detail',
+    downloadAll_one: 'Download image',
+    downloadAll_other: 'Download all {{count}} images',
     sanghTemplates: { classic: 'Akhand Bharat & flag', ram: 'Shri Ram' },
     who: { title: 'Your name on the card', name: 'Name', role: 'Role', namePh: 'Type your name', rolePh: 'e.g. Swayamsevak, Mandal president', reset: 'Account name' },
     photoAdd: 'Add your photo',

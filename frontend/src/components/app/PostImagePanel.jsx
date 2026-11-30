@@ -122,19 +122,29 @@ function SanghTemplates({ sangh }) {
   )
 }
 
-export default function PostImagePanel({ file, download = null, text, look, onLook, photo = null, bjp = null, who = null, sangh = null, onTrack = null }) {
+export default function PostImagePanel({ file, download = null, text, look, onLook, photo = null, bjp = null, who = null, sangh = null, onTrack = null, slides = null, pages = [], pagesBusy = false, downloadAll = null }) {
   const { t } = useTranslation()
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
-  const sheet = file ? canShareFile(file) : false
+  const multi = Boolean(slides?.on && pages.length)
+  const files = multi ? [file, ...pages.map((p) => p.file)] : null
+  const ready = Boolean(file) && !(slides?.on && pagesBusy)
+  const sheet = file ? canShareFile(files || file) : false
 
   // The 8K file is drawn when asked for (it takes a moment and a lot of memory).
   const save = async () => {
-    if (!file || saving) return
+    if (!ready || saving) return
     setNote('')
     if (!download) { downloadFile(file); onTrack?.('download', { size: 'hd' }); return }
     setSaving(true)
     try {
+      if (multi && downloadAll) {
+        const all = await downloadAll()
+        if (!all.length) { setNote(t('app.image.downloadFailed')); return }
+        all.forEach((f, i) => setTimeout(() => downloadFile(f), i * 600))
+        onTrack?.('download', { size: /-(8k|4k|hd)\.jpg$/.exec(all[0].name)?.[1] || '' })
+        return
+      }
       const big = await download()
       if (big) {
         downloadFile(big)
@@ -148,10 +158,10 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
   }
 
   const share = (platform) => {
-    if (!file) return
+    if (!ready) return
     setNote('')
     onTrack?.('share', { platform })
-    shareImage({ file, text, platform }).then((how) => {
+    shareImage({ file, files, text, platform }).then((how) => {
       if (how === 'opened') setNote(t('app.image.opened', { platform: t(`common.platforms.${platform}`) }))
     })
   }
@@ -177,13 +187,30 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
         ))}
       </div>
 
+      {slides && (
+        <div role="radiogroup" aria-label={t('app.image.slides')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">
+          {[[false, 'slidesOne'], [true, 'slidesMore']].map(([on, key]) => (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={slides.on === on}
+              onClick={() => slides.set(on)}
+              className={cx('h-10 rounded-full px-2 text-[14px] font-semibold transition-colors sm:text-[15px]', slides.on === on ? 'bg-ink text-paper' : 'text-ink hover:bg-paper-2')}
+            >
+              {t(`app.image.${key}`)}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-2.5">
         {SHARE_PLATFORMS.map((p) => (
           <button
             key={p}
             type="button"
             onClick={() => share(p)}
-            disabled={!file}
+            disabled={!ready}
             className="inline-flex h-12 items-center justify-center gap-2 rounded-full px-3 text-[15px] font-bold text-white transition hover:brightness-110 disabled:opacity-50"
             style={{ background: PLATFORM_BRAND[p]?.bg }}
           >
@@ -199,12 +226,12 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
         <button
           type="button"
           onClick={save}
-          disabled={!file || saving}
+          disabled={!ready || saving}
           aria-busy={saving}
           className="inline-flex min-h-12 min-w-0 flex-[1_1_200px] items-center justify-center gap-2 rounded-full bg-ink px-5 text-[16px] font-semibold text-paper transition-colors hover:bg-saffron-deep disabled:opacity-60"
         >
           {saving ? <span className="sb-spin block size-4 rounded-full border-2 border-current border-r-transparent" /> : <Icons.Download size={18} />}
-          {saving ? t('app.image.downloading') : t('app.image.download')}
+          {saving ? t('app.image.downloading') : multi ? t('app.image.downloadAll', { count: pages.length + 1 }) : t('app.image.download')}
         </button>
       </div>
     </div>

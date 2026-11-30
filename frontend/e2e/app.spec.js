@@ -1003,10 +1003,21 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ pa
   }
   await fits(1.25)
   await page.screenshot({ path: `${SHOTS}/image-portrait.png` })
+  // By default the post goes out as the headline card plus its words on a calm slide, not one crowded image.
+  await expect(page.getByRole('radio', { name: 'Headline + details' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('img', { name: /Slide 2/ })).toBeVisible()
+  const saved = []
+  page.on('download', (d) => saved.push(d.suggestedFilename()))
+  await page.getByRole('button', { name: /Download all 2 images/ }).click()
+  await expect.poll(() => saved.length, { timeout: 90_000 }).toBe(2)
+  expect(saved[0]).toMatch(/-8k\.jpg$/)
+  expect(saved[1]).toMatch(/-p2-8k\.jpg$/)
+  // One image, if that is what is wanted.
+  await page.getByRole('radio', { name: '1 image' }).click()
+  await expect(page.getByRole('img', { name: /Slide 2/ })).toHaveCount(0)
   const dl = page.waitForEvent('download', { timeout: 60000 })
   await page.getByRole('button', { name: 'Download image' }).click()
-  const file = await dl
-  expect(file.suggestedFilename()).toMatch(/-8k\.jpg$/)
+  expect((await dl).suggestedFilename()).toMatch(/-8k\.jpg$/)
   // Top left, the way back to the text (saffron); then 'All narratives' again.
   await expect(page.getByRole('button', { name: '← Back to the text narrative' })).toBeVisible()
   await page.getByRole('button', { name: '← Back to the text narrative' }).click()

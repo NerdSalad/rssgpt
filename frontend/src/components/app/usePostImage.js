@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { drawPostImage, PORTRAIT_H, SIZE } from '../../utils/postImage'
 import { cardLeaders } from '../../data/bjpLeaders'
+import { detailPageCount, drawDetailPage } from '../../utils/detailImage'
 
 // The download's widths, largest first: 8K, then 4K, then the card's own size.
 // A browser that cannot make a canvas that large (an iPhone stops near 16.7
@@ -23,7 +24,7 @@ function toBlob(canvas, type, quality) {
  * words, the look, the size or the writer change. `download()` draws the same
  * card at 8K (or the largest the device can) for the Download button.
  */
-export default function usePostImage({ active, post, look, author, role, photo = '', bjp = null, sanghTemplate = 'classic', format = 'square', handles = null }) {
+export default function usePostImage({ active, post, look, author, role, photo = '', bjp = null, sanghTemplate = 'classic', format = 'square', handles = null, slides = false }) {
   const canvasRef = useRef(null)
   const [file, setFile] = useState(null)
   // The card's options as last drawn, for the large download.
@@ -37,6 +38,15 @@ export default function usePostImage({ active, post, look, author, role, photo =
   // The BJP card's template and leaders (data/bjpLeaders.js), as one key for the effect.
   const bjpKey = bjp ? JSON.stringify(bjp) : ''
   const handlesKey = handles ? JSON.stringify(handles) : ''
+  // The post's own words, for the detail slides that follow the headline card.
+  const detailBody = useMemo(() => {
+    const paras = text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)
+    return (headline ? paras : paras.slice(1)).join('\n')
+  }, [text, headline])
+  // The detail slides: [{ file, url }], made when the headline card is, and kept while it is shown.
+  const [pages, setPages] = useState([])
+  const [pagesBusy, setPagesBusy] = useState(false)
+  const detailOpts = useRef(null)
 
   useEffect(() => {
     if (!active || !text || !canvasRef.current) return undefined
@@ -82,6 +92,49 @@ export default function usePostImage({ active, post, look, author, role, photo =
   // eslint-disable-next-line react-hooks/exhaustive-deps -- bjp is read through bjpKey
   }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey, sanghTemplate, format, handlesKey])
 
+  useEffect(() => {
+    if (!active || !slides || !detailBody) {
+      setPages([])
+      setPagesBusy(false)
+      return undefined
+    }
+    let live = true
+    setPagesBusy(true)
+    const base = {
+      headline: headline || '', body: detailBody, hashtags: tags ? tags.split(' ') : [], party: sangh ? 'sangh' : 'bjp',
+      look, card: card || {}, author: author || '', role: role || '', format: 'portrait',
+    }
+    detailOpts.current = base
+    ;(async () => {
+      const made = []
+      try {
+        const n = await detailPageCount(base)
+        for (let i = 0; i < n; i++) {
+          const c = document.createElement('canvas')
+          await drawDetailPage(c, { ...base, scale: 1 }, i)
+          const blob = await toBlob(c, 'image/jpeg', 0.92)
+          if (!blob) continue
+          const file = new File([blob], `rssgpt-post-${id || 'new'}-${look}-p${i + 2}.jpg`, { type: 'image/jpeg' })
+          made.push({ file, url: URL.createObjectURL(file) })
+        }
+      } catch {
+        // The headline card still works without its slides.
+      }
+      if (!live) {
+        made.forEach((m) => URL.revokeObjectURL(m.url))
+        return
+      }
+      setPages((old) => {
+        old.forEach((m) => URL.revokeObjectURL(m.url))
+        return made
+      })
+      setPagesBusy(false)
+    })()
+    return () => {
+      live = false
+    }
+  }, [active, slides, detailBody, headline, tags, card, look, author, role, id, sangh])
+
   // The card at 8K (7680 wide), or the largest this device can draw, as a JPEG
   // (an 8K PNG runs to 30-50 MB; at quality 0.95 the JPEG is a few MB and
   // reads the same). Resolves to a File, or null.
@@ -112,5 +165,29 @@ export default function usePostImage({ active, post, look, author, role, photo =
     return null
   }, [id])
 
-  return { canvasRef, file, download }
+  // The headline card and every detail slide at 8K (or the largest this device can), as Files.
+  const downloadAll = useCallback(async () => {
+    const first = await download()
+    if (!first) return []
+    const base = detailOpts.current
+    const label = /-(8k|4k|hd)\.jpg$/.exec(first.name)?.[1] || 'hd'
+    const width = { '8k': 7680, '4k': 4096, hd: SIZE }[label]
+    const out = [first]
+    if (!base) return out
+    try {
+      const n = await detailPageCount(base)
+      for (let i = 0; i < n; i++) {
+        const c = document.createElement('canvas')
+        await drawDetailPage(c, { ...base, scale: width / SIZE }, i)
+        const blob = await toBlob(c, 'image/jpeg', 0.95)
+        c.width = 0; c.height = 0
+        if (blob && blob.size > 5_000) out.push(new File([blob], `rssgpt-post-${id || 'new'}-${base.look}-p${i + 2}-${label}.jpg`, { type: 'image/jpeg' }))
+      }
+    } catch {
+      // The headline card alone is better than nothing.
+    }
+    return out
+  }, [download, id])
+
+  return { canvasRef, file, download, pages, pagesBusy, downloadAll }
 }
