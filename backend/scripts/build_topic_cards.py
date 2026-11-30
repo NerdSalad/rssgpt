@@ -106,6 +106,7 @@ def main() -> int:
     print(f"topic stories {len(docs)}, with a card {len(done)}, to write {len(todo)}", flush=True)
     if not todo:
         add_speakers(cards, docs)
+        apply_channel_speakers(cards, docs)
         add_scopes(cards, docs)
         build_snapshot()
         return 0
@@ -134,6 +135,7 @@ def main() -> int:
             print(f"  [{card['stance']}] {doc.get('tenant_slug')}: {card['headline']}", flush=True)
     print(f"done: {ok} cards written, {failed} failed", flush=True)
     add_speakers(cards, docs, client if todo else None)
+    apply_channel_speakers(cards, docs)
     add_scopes(cards, docs)
     build_snapshot()
     return 0 if not failed or ok else 1
@@ -147,6 +149,70 @@ def build_snapshot() -> None:
         print(f"feed snapshot: {feed_snapshot.build()} stories", flush=True)
     except Exception as exc:  # noqa: BLE001 - the cards are written; the snapshot can wait for the next run
         print(f"feed snapshot failed: {exc}", flush=True)
+
+
+# A channel that is one person's own: every video on it is that person speaking. (The
+# pipeline files Yogi ji's channel under "BJP Uttar Pradesh" with the party's, so the model
+# never saw whose channel it was; a speech with no self-reference stayed nameless.)
+PERSONAL_CHANNELS = {
+    "UCLbKTE8DJz-Yay2WqtQg65Q": {"hi": "योगी आदित्यनाथ", "en": "Yogi Adityanath", "handle": "myogiadityanath"},
+    "UCQReOkrV18p46561htoRUzQ": {"hi": "अखिलेश यादव", "en": "Akhilesh Yadav", "handle": "SamajwadiAkhilesh"},
+}
+VIDEO_SPEAKERS = "video_speakers"
+
+
+def remember_personal_videos() -> int:
+    """
+    Reads each personal channel's public feed (about the newest fifteen videos) and keeps
+    {video id: the channel's person} in the database, so a video that has since left the
+    feed still counts. Returns how many videos are known. A feed that cannot be read is skipped.
+    """
+    import xml.etree.ElementTree as ET
+
+    import httpx
+
+    ns = {"yt": "http://www.youtube.com/xml/schemas/2015"}
+    try:
+        with httpx.Client(timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}) as client:
+            for channel_id, who in PERSONAL_CHANNELS.items():
+                try:
+                    r = client.get("https://www.youtube.com/feeds/videos.xml", params={"channel_id": channel_id})
+                    r.raise_for_status()
+                    root = ET.fromstring(r.content)
+                except Exception as exc:  # noqa: BLE001 - the next build tries again
+                    print(f"  channel feed {who['handle']} unavailable: {exc}", flush=True)
+                    continue
+                for vid in (e.text for e in root.iterfind(".//yt:videoId", ns) if e.text):
+                    db[VIDEO_SPEAKERS].update_one(
+                        {"_id": vid},
+                        {"$set": {"hi": who["hi"], "en": who["en"], "channel": who["handle"]},
+                         "$setOnInsert": {"seen_at": datetime.now(timezone.utc)}},
+                        upsert=True,
+                    )
+    except Exception as exc:  # noqa: BLE001
+        print(f"  channel feeds failed: {exc}", flush=True)
+    return db[VIDEO_SPEAKERS].estimated_document_count()
+
+
+def apply_channel_speakers(cards, docs: list[dict]) -> None:
+    """
+    A card the model found no speaker for, on a video from a personal channel, is that
+    person's. Never over a name the model did find (another leader may speak on it).
+    """
+    remember_personal_videos()
+    known = {d["_id"]: d for d in db[VIDEO_SPEAKERS].find({}, {"hi": 1, "en": 1, "channel": 1})}
+    named = 0
+    for doc in docs:
+        who = known.get(video_id(doc))
+        if not who:
+            continue
+        r = cards.update_one(
+            {"news_oid": doc["_id"], "$or": [{"speaker": {"$exists": False}}, {"speaker.hi": ""}]},
+            {"$set": {"speaker": {"hi": who["hi"], "en": who["en"]}, "speaker_v": 4, "speaker_src": "channel"}},
+        )
+        named += r.modified_count
+    if named:
+        print(f"speakers: {named} cards named from their personal channel", flush=True)
 
 
 def add_scopes(cards, docs: list[dict]) -> None:
