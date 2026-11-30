@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import * as api from '../api'
+import { useCustomize } from '../components/app/customize.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { cx, Icons, LangToggle, Wordmark } from '../components/sb'
 import Popover, { menuItemCls } from '../components/app/Popover.jsx'
@@ -79,32 +80,56 @@ function TopNav() {
 function TabBar() {
   const { t } = useTranslation()
   const NAV = useNav()
+  // The page on screen may offer a "Customize" button (the feed's filters), second in the bar.
+  const customize = useCustomize()
+  const items = NAV.map(({ to, key, Icon }) => (
+    <NavLink
+      key={to}
+      to={to}
+      className={({ isActive }) =>
+        cx(
+          'flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] leading-[1.4] no-underline',
+          isActive ? 'font-bold text-ink' : 'font-medium text-ink-2',
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors duration-300', isActive && 'bg-saffron')}>
+            <Icon size={20} />
+          </span>
+          {t(`app.nav.${key}`)}
+        </>
+      )}
+    </NavLink>
+  ))
+  if (customize) {
+    items.splice(1, 0,
+      <button
+        key="customize"
+        type="button"
+        onClick={customize.open}
+        aria-haspopup="dialog"
+        className="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] leading-[1.4] font-medium text-ink-2"
+      >
+        <span className="relative grid h-7 w-14 place-items-center rounded-full border-[1.5px] border-ink text-ink">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="8" cy="17" r="2" />
+          </svg>
+          {customize.active && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-card bg-[#F07A1A]" />}
+        </span>
+        {t('app.nav.customize')}
+      </button>,
+    )
+  }
   return (
     <nav
       aria-label={t('app.nav.label')}
       className="app-tabbar fixed inset-x-0 bottom-0 z-30 flex border-t-[1.5px] border-ink bg-card px-3 pt-2 md:hidden"
     >
-      {NAV.map(({ to, key, Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          className={({ isActive }) =>
-            cx(
-              'flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] leading-[1.4] no-underline',
-              isActive ? 'font-bold text-ink' : 'font-medium text-ink-2',
-            )
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors duration-300', isActive && 'bg-saffron')}>
-                <Icon size={20} />
-              </span>
-              {t(`app.nav.${key}`)}
-            </>
-          )}
-        </NavLink>
-      ))}
+      {items}
     </nav>
   )
 }

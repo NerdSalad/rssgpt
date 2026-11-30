@@ -10,6 +10,7 @@ import WriteRail from './WriteRail.jsx'
 import { CAT, catFor, dayKey, PAGE_SIZE, radioKeys, TABS, WHEN } from './feedShared.jsx'
 import Greeting from './Greeting.jsx'
 import Pager from './Pager.jsx'
+import { setCustomize } from './customize.js'
 import LevelBar from './LevelBar.jsx'
 import { regionName } from '../../data/regions'
 
@@ -27,9 +28,6 @@ function readView() {
 
 const GridIcon = () => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
-)
-const FilterIcon = () => (
-  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
 )
 const OPPOSITION_PARTY = { congress: { hi: 'कांग्रेस', en: 'Congress' }, samajwadi: { hi: 'सपा', en: 'SP' } }
 const TopicTag = ({ story, cat, dark, big = false, className = 'max-w-[60%]' }) => {
@@ -405,6 +403,25 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     resetPage()
   }
 
+  // On a phone the controls live in a sheet opened from the tab bar's "Customize" button. What is
+  // changed from the defaults shows as small removable chips under the title, so nothing is hidden.
+  const customized = anyFilter || level !== 'national' || region !== 'all' || sort !== 'latest'
+  useEffect(() => {
+    if (isDesktop) return undefined
+    setCustomize({ open: () => setSheetOpen(true), active: customized })
+    return () => setCustomize(null)
+  }, [isDesktop, customized])
+  const activeChips = []
+  if (level === 'state') {
+    activeChips.push({ id: 'level', label: region !== 'all' ? regionName(region, lang) : t('app.feed.levels.state'), clear: () => { setWhenChoice(null); onLevel('national') } })
+  }
+  if (whenChoice && whenChoice !== 'week') activeChips.push({ id: 'when', label: t(`app.feed.${whenChoice}`), clear: () => setWhenChoice(null) })
+  if (query.trim()) activeChips.push({ id: 'query', label: `\u201c${query.trim()}\u201d`, clear: () => setQuery('') })
+  if (oppositionTenant) activeChips.push({ id: 'party', label: t(`app.feed.oppositionFilter.${oppositionTenant}`), clear: () => setOppositionTenant('') })
+  if (issue) activeChips.push({ id: 'issue', label: t(`issues.${issue}.title`), clear: () => onIssue(null) })
+  if (type !== 'all') activeChips.push({ id: 'type', label: t(`app.feed.types.${type}`), clear: () => setType('all') })
+  if (sort !== 'latest') activeChips.push({ id: 'sort', label: t('app.feed.oldest'), clear: () => setSort('latest') })
+
   const cat = CAT[tab] || CAT.own
   const dateline = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())
   const countText = t('app.feed.count', { count: filtered.length })
@@ -490,25 +507,6 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
       fit
       className="self-start"
       buttonClassName="h-11 border-[1.5px] border-line font-semibold"
-    />
-  )
-
-  const levelBar = (
-    <LevelBar
-      level={level}
-      onLevel={(v) => {
-        setWhenChoice(null)
-        onLevel(v)
-      }}
-      levelCounts={levelCounts}
-      region={region}
-      onRegion={(r) => {
-        setWhenChoice(null)
-        onRegion(r)
-      }}
-      regions={regionsShown}
-      userState={userState}
-      compact={!isDesktop}
     />
   )
 
@@ -678,31 +676,26 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
         </div>
       </div>
 
-      {levelBar}
-
-      <div className="flex items-center gap-2.5">
-        {search}
-        <button
-          type="button"
-          onClick={() => setSheetOpen(true)}
-          aria-haspopup="dialog"
-          className="relative inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-[15px] font-semibold text-paper"
-        >
-          <FilterIcon />
-          {t('app.feed.filters')}
-          {anyFilter && <span aria-hidden="true" className="absolute top-1 right-1 size-2.5 rounded-full bg-[#F07A1A] shadow-[0_0_6px_#F07A1A]" />}
-        </button>
-      </div>
-      {/* The date filter stays in view on phones; the rest is in the sheet. */}
-      <div role="radiogroup" aria-label={t('app.feed.when')} className="grid grid-cols-3 gap-2" onKeyDown={(e) => radioKeys(e, WHEN, when, pickWhen)}>
-        {WHEN.map((w) => (
-          <Chip key={w} on={when === w} onClick={() => pickWhen(w)} tabIndex={when === w ? 0 : -1}>
-            {w === 'week' ? t('app.feed.week') : t(`app.feed.${w}`)}
-          </Chip>
-        ))}
-      </div>
       {headlines}
-      {oppositionFilter}
+      {activeChips.length > 0 && (
+        <div className="-mt-1 flex flex-wrap items-center gap-2">
+          {activeChips.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => { c.clear(); resetPage() }}
+              aria-label={t('app.feed.removeFilter', { name: c.label })}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-card px-3 text-[14px] font-semibold"
+            >
+              {c.label}
+              <Icons.Close size={14} />
+            </button>
+          ))}
+          <button type="button" onClick={() => { clear(); setSort('latest'); onLevel('national'); resetPage() }} className="min-h-9 px-1 text-[14px] font-semibold text-saffron-deep underline underline-offset-4">
+            {t('app.feed.clearShort')}
+          </button>
+        </div>
+      )}
       {body}
 
       <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)}>
@@ -715,6 +708,23 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           )}
         </div>
         <div className="mt-5 flex flex-col gap-5">
+          <div className="flex">{search}</div>
+          <fieldset className="m-0 border-0 p-0">
+            <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.feed.where')}</legend>
+            <LevelBar {...levelProps} small />
+          </fieldset>
+          {tab === 'opposition' && (
+            <fieldset className="m-0 border-0 p-0">
+              <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.feed.oppositionFilter.label')}</legend>
+              <div role="radiogroup" aria-label={t('app.feed.oppositionFilter.label')} className="flex flex-wrap gap-2">
+                {[['', 'all'], ['congress', 'congress'], ['samajwadi', 'samajwadi']].map(([value, key]) => (
+                  <Chip key={key} on={oppositionTenant === value} onClick={() => { setOppositionTenant(value); resetPage() }}>
+                    {t(`app.feed.oppositionFilter.${key}`)}
+                  </Chip>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
             <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.feed.when')}</legend>
             <div role="radiogroup" aria-label={t('app.feed.when')} className="grid grid-cols-3 gap-2" onKeyDown={(e) => radioKeys(e, WHEN, when, pickWhen)}>

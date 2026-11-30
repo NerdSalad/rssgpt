@@ -1,6 +1,6 @@
 // Signed-in app: top bar, /write, /posts, /settings, plus /donate and /join.
 export default {
-  nav: { label: 'Primary', write: 'Write', posts: 'My narratives', settings: 'Settings' },
+  nav: { label: 'Primary', write: 'Write', posts: 'My narratives', settings: 'Settings', customize: 'Customize' },
   account: 'Account',
   logout: 'Log out',
   quota: '{{n}} of {{limit}} narratives left to publish today',
@@ -227,7 +227,9 @@ export default {
     updated: 'Updated {{time}}',
     top: 'Top narrative',
     cta: 'Write narrative',
-    sheetTitle: 'Sort narratives',
+    sheetTitle: 'Customize your feed',
+    where: 'Where',
+    removeFilter: 'Remove {{name}}',
     order: 'Order',
     show: 'Show',
     cards: 'Cards',

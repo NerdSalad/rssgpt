@@ -1,6 +1,6 @@
 // Signed-in app: top bar, /write, /posts, /settings, plus /donate and /join.
 export default {
-  nav: { label: 'मुख्य', write: 'लिखें', posts: 'मेरे नैरेटिव', settings: 'सेटिंग्स' },
+  nav: { label: 'मुख्य', write: 'लिखें', posts: 'मेरे नैरेटिव', settings: 'सेटिंग्स', customize: 'अपनी पसंद' },
   account: 'खाता',
   logout: 'लॉग आउट',
   quota: 'आज {{limit}} में से {{n}} नैरेटिव प्रकाशित कर सकते हैं',
@@ -227,7 +227,9 @@ export default {
     updated: 'अपडेट {{time}}',
     top: 'मुख्य नैरेटिव',
     cta: 'नैरेटिव लिखें',
-    sheetTitle: 'नैरेटिव छाँटें',
+    sheetTitle: 'अपना फ़ीड चुनें',
+    where: 'कहाँ की',
+    removeFilter: '{{name}} हटाएँ',
     order: 'क्रम',
     show: 'दिखाएँ',
     cards: 'कार्ड',

@@ -782,12 +782,48 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   await page.goto('/write')
   await expect(page.getByRole('button', { name: /Story number/ }).first()).toBeInViewport()
   await expectNoHorizontalOverflow(page)
-  // The filter sheet opens, shows the live count, and closes with Escape.
-  await page.getByRole('button', { name: 'Filters' }).click()
+  // The controls are not on the page: one "Customize" button in the tab bar opens them in a sheet,
+  // which shows the live count and closes with Escape.
+  await expect(page.getByPlaceholder('Search narratives')).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: 'Yesterday' })).toHaveCount(0)
+  const tabbar = page.getByRole('navigation', { name: 'Primary' })
+  await tabbar.getByRole('button', { name: 'Customize' }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.getByRole('button', { name: /Show \d+ narrative/ })).toBeVisible()
+  await expect(sheet.getByPlaceholder('Search narratives')).toBeVisible()
+  await expect(sheet.getByRole('radio', { name: 'Yesterday' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
+})
+
+test('phone feed: what is customized shows as a chip under the title and comes off with a tap', async ({ page }) => {
+  const api = fakeBackend()
+  const now = new Date().toISOString()
+  api.state.news = Array.from({ length: 30 }, (_, i) => ({
+    id: `s${i + 1}`, news_id: `news_s${i + 1}`, headline: `Story number ${i + 1}`, description: 'd',
+    summary: `Summary of story ${i + 1}.`, source_name: 'BJP', source_url: null, published_at: now, language: null,
+    tags: [], embedding_ref: null, tenant_id: 3, tenant_slug: 'bjp', content_type: 'news', created_at: now, updated_at: now,
+  }))
+  await setLang(page, 'en')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signedIn(page, api)
+  await page.goto('/write')
+  const tabbar = page.getByRole('navigation', { name: 'Primary' })
+  await expect(page.getByRole('button', { name: /Story number/ }).first()).toBeVisible()
+  const all = await page.getByRole('button', { name: /Story number/ }).count()
+  expect(all).toBeGreaterThan(5)
+  await tabbar.getByRole('button', { name: 'Customize' }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByPlaceholder('Search narratives').fill('number 7')
+  await sheet.getByRole('button', { name: /Show \d+ narrative/ }).click()
+  await expect(sheet).toHaveCount(0)
+  // The search is a removable chip, the tab bar's button is marked, and the feed is narrowed.
+  const chip = page.getByRole('button', { name: /Remove .*number 7/ })
+  await expect(chip).toBeVisible()
+  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(1)
+  await chip.click()
+  await expect(chip).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(all)
 })
 
 test('continue as a BJP guest: everything a signed-in writer has, but settings', async ({ page }) => {
