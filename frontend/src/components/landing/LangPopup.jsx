@@ -103,7 +103,7 @@ export default function LangPopup({ open, onDone }) {
 
   return createPortal(
     <div
-      className={cx('sb-lp-backdrop fixed inset-0 z-[1100] flex items-start justify-center overflow-y-auto bg-[rgba(21,18,14,.3)] px-4 pt-[clamp(48px,10vh,140px)] pb-4', closing && 'is-closing')}
+      className={cx('sb-lp-backdrop fixed inset-0 z-[1100] flex items-center justify-center overflow-y-auto bg-[rgba(21,18,14,.3)] px-4 py-3 sm:items-start sm:pt-[clamp(48px,10vh,140px)] sm:pb-4', closing && 'is-closing')}
       onMouseDown={(e) => e.target === e.currentTarget && dismiss()}
     >
       <div
@@ -112,28 +112,28 @@ export default function LangPopup({ open, onDone }) {
         aria-modal="true"
         aria-labelledby="lang-popup-title"
         onKeyDown={onKeyDown}
-        className="sb-lp-card w-full max-w-[640px] overflow-auto rounded-[32px] bg-paper text-ink shadow-[0_40px_90px_rgba(0,0,0,.4)] max-sm:max-h-[calc(100dvh-32px)]"
+        className="sb-lp-card w-full max-w-[640px] overflow-auto rounded-[32px] bg-paper text-ink shadow-[0_40px_90px_rgba(0,0,0,.4)] max-sm:max-h-[calc(100dvh-24px)]"
       >
-        <div className="flex items-center gap-2.5 bg-saffron px-5 py-5 sm:gap-5 sm:px-7">
+        <div className="flex items-center gap-2.5 bg-saffron px-4 py-2.5 sm:gap-5 sm:px-7 sm:py-5">
           <Wordmark size={narrow ? 25 : 34} tone="saffron" />
           <span lang="hi" className="ml-auto font-serif text-[20px] leading-[1.3] font-extrabold whitespace-nowrap min-[480px]:text-[34px]">जय श्री राम</span>
           <button
             type="button"
             onClick={dismiss}
             aria-label="बंद करें / Close"
-            className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-ink text-ink hover:bg-saffron-deep/20"
+            className="grid size-10 shrink-0 place-items-center rounded-full border-[1.5px] border-ink text-ink hover:bg-saffron-deep/20 sm:size-11"
           >
             <Icons.Close size={20} />
           </button>
         </div>
 
-        <div className="flex flex-col gap-6 p-7">
+        <div className="flex flex-col gap-3.5 p-4 sm:gap-6 sm:p-7">
           <h2 id="lang-popup-title" className="m-0 flex flex-col gap-1">
-            <span lang="hi" className="font-display text-[46px] leading-[1.15] font-bold">अपनी भाषा चुनें</span>
-            <span lang="en" className="font-display text-[24px] leading-none font-semibold tracking-[.02em] uppercase">Choose your language</span>
+            <span lang="hi" className="font-display text-[32px] leading-[1.15] font-bold sm:text-[46px]">अपनी भाषा चुनें</span>
+            <span lang="en" className="font-display text-[17px] leading-none font-semibold tracking-[.02em] uppercase sm:text-[24px]">Choose your language</span>
           </h2>
 
-          <div role="radiogroup" aria-labelledby="lang-popup-title" className="grid gap-4 pt-2 sm:grid-cols-2">
+          <div role="radiogroup" aria-labelledby="lang-popup-title" className="grid gap-3.5 pt-2.5 sm:grid-cols-2 sm:gap-4 sm:pt-2">
             {OPTIONS.map((o, i) => {
               const on = pending === o.code
               return (
@@ -148,7 +148,7 @@ export default function LangPopup({ open, onDone }) {
                   onClick={() => setPending(o.code)}
                   onKeyDown={(e) => onRadioKey(e, i)}
                   className={cx(
-                    'sb-lp-option relative flex min-h-[150px] flex-col justify-between gap-4 rounded-[24px] border-2 p-5 text-left',
+                    'sb-lp-option relative flex flex-col justify-between gap-1.5 rounded-[20px] border-2 p-3.5 text-left sm:min-h-[150px] sm:gap-4 sm:rounded-[24px] sm:p-5',
                     on ? 'border-saffron bg-card' : 'border-line bg-paper hover:border-ink-2',
                   )}
                 >
@@ -158,7 +158,7 @@ export default function LangPopup({ open, onDone }) {
                     </span>
                   )}
                   <span className="flex items-center justify-between gap-3">
-                    <span className="font-display text-[32px] leading-[1.15] font-bold sm:text-[40px]">{o.name}</span>
+                    <span className="font-display text-[28px] leading-[1.15] font-bold sm:text-[40px]">{o.name}</span>
                     <span
                       aria-hidden="true"
                       className={cx('grid size-7 shrink-0 place-items-center rounded-full', on ? 'bg-saffron text-ink' : 'border-2 border-line')}
@@ -166,7 +166,7 @@ export default function LangPopup({ open, onDone }) {
                       {on && <Icons.Check size={16} strokeWidth={3} />}
                     </span>
                   </span>
-                  <span className="font-serif text-[16px] leading-[1.6] text-ink-2">{o.sample}</span>
+                  <span className="line-clamp-2 font-serif text-[14px] leading-[1.5] text-ink-2 sm:line-clamp-none sm:text-[16px] sm:leading-[1.6]">{o.sample}</span>
                 </button>
               )
             })}
@@ -175,7 +175,7 @@ export default function LangPopup({ open, onDone }) {
           <button
             type="button"
             onClick={() => close(pending, 'continue')}
-            className="sb-btn inline-flex h-[60px] w-full items-center justify-center gap-3 rounded-full bg-ink pr-3 pl-6 font-display text-[22px] font-bold text-paper"
+            className="sb-btn inline-flex h-[52px] w-full items-center justify-center gap-3 rounded-full bg-ink pr-3 pl-6 font-display text-[20px] font-bold text-paper sm:h-[60px] sm:text-[22px]"
           >
             <span lang={pending}>{pending === 'hi' ? 'आगे बढ़ें' : 'Continue'}</span>
             <span className="grid size-9 place-items-center rounded-full bg-saffron text-ink">
@@ -183,7 +183,7 @@ export default function LangPopup({ open, onDone }) {
             </span>
           </button>
 
-          <p className="m-0 text-center text-[14px] text-muted">
+          <p className="m-0 text-center text-[13px] text-muted sm:text-[14px]">
             <span lang="hi">आप इसे कभी भी ऊपर से बदल सकते हैं</span> · <span lang="en">You can change this anytime from the top bar</span>
           </p>
         </div>

@@ -295,6 +295,23 @@ test.describe('language pop-up', () => {
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 8000 })
   })
 
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
+    test(`phone ${width}x${height}: the language pop-up fits one screen, nothing to scroll`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      const dialog = page.getByRole('dialog')
+      await expect(dialog).toBeVisible()
+      await expect.poll(async () => {
+        const box = await dialog.boundingBox()
+        const inner = await dialog.evaluate((el) => el.scrollHeight - el.clientHeight)
+        const go = await dialog.getByRole('button', { name: /आगे बढ़ें|Continue/ }).boundingBox()
+        return box.y >= 0 && box.y + box.height <= height && go.y + go.height <= height && inner <= 1
+          ? 'fits'
+          : `dialog ${Math.round(box.y)}..${Math.round(box.y + box.height)} of ${height}, continue ends ${Math.round(go.y + go.height)}, scroll +${inner}`
+      }, { timeout: 8000 }).toBe('fits')
+    })
+  }
+
   test('phone width: full width, stacked cards, scrolls inside', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 })
     await page.goto('/')

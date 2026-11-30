@@ -949,6 +949,34 @@ test('sangh feed: the last 3 months shuffle anew each visit, older stories never
   expect(second.slice(7)).toEqual(['Older 0', 'Older 1', 'Older 2', 'Older 3', 'Older 4', 'Older 5'])
 })
 
+for (const [width, height] of [[360, 640], [390, 844]]) {
+  test(`phone ${width}x${height}: the "How will you write?" pop-up fits one screen, nothing to scroll`, async ({ page }) => {
+    const api = fakeBackend()
+    api.state.user = { party_position: 'mandal_adhyaksh', party_level: 'mandal', state: 'Uttar Pradesh', city: 'Ayodhya', full_name: 'Ramesh Kumar', email: 'r@example.com' }
+    await setLang(page, 'en')
+    await page.setViewportSize({ width, height })
+    await page.route('**/api/v1/**', api.handle)
+    await page.goto('/login')
+    await page.getByLabel('Mobile number').fill('9876543210')
+    await page.getByRole('button', { name: 'Send code' }).click()
+    await page.getByLabel('Digit 1').pressSequentially('123456')
+    const dialog = page.getByRole('dialog', { name: 'How will you write?' })
+    await expect(dialog).toBeVisible({ timeout: 15000 })
+    // Settled (it eases in), then: the whole card inside the window, and no inner scrolling.
+    await expect.poll(async () => {
+      const box = await dialog.boundingBox()
+      const inner = await dialog.evaluate((el) => el.scrollHeight - el.clientHeight)
+      const go = await dialog.getByRole('button', { name: 'Continue' }).boundingBox()
+      return box.y >= 0 && box.y + box.height <= height && go.y + go.height <= height && inner <= 1
+        ? 'fits'
+        : `dialog ${Math.round(box.y)}..${Math.round(box.y + box.height)} of ${height}, continue ends ${Math.round(go.y + go.height)}, scroll +${inner}`
+    }, { timeout: 8000 }).toBe('fits')
+    await expect(dialog.getByRole('radio', { name: /Politician/ })).toBeInViewport({ ratio: 1 })
+    await expect(dialog.getByRole('radio', { name: /Swayamsevak/ })).toBeInViewport({ ratio: 1 })
+    await page.screenshot({ path: `${SHOTS}/audience-popup-${width}.png` })
+  })
+}
+
 test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 })
   const api = fakeBackend()
