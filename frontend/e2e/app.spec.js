@@ -926,10 +926,16 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ pa
   await expect(preview).toBeVisible()
   // Wait for the page to scroll to the card: its top just under the header.
   const fits = async (ratio) => {
+    // Its top just under the header, or as near as the page can scroll: a page too short
+    // below the card cannot bring its top any higher.
     await expect.poll(async () => {
       const box = await preview.boundingBox()
-      return box && box.y >= 0 && box.y < 120 && Math.abs(box.height / box.width - ratio) < 0.02
-    }, { timeout: 15_000 }).toBe(true)
+      if (!box) return 'no box'
+      const atEnd = await page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2)
+      const placed = box.y >= 0 && (box.y < 120 || atEnd)
+      const shaped = Math.abs(box.height / box.width - ratio) < 0.02
+      return placed && shaped ? 'ok' : `y=${Math.round(box.y)} ratio=${(box.height / box.width).toFixed(3)} atEnd=${atEnd}`
+    }, { timeout: 15_000 }).toBe('ok')
   }
   await fits(1.25)
   await page.screenshot({ path: `${SHOTS}/image-portrait.png` })

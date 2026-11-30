@@ -197,7 +197,10 @@ for (const path of ['/', '/login', '/signup']) {
     await setLang(page, 'hi')
     await blockRealOtp(page)
     await page.goto(path)
-    await page.waitForTimeout(800)
+    // The landing page asks for a language first; measure the page once that is answered
+    // (not the pop-up while it eases in).
+    if (path === '/') await closeLangPopup(page)
+    else await page.waitForTimeout(800)
     await expectHitTargets(page)
   })
 }

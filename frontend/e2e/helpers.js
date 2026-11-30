@@ -61,11 +61,16 @@ export async function expectHitTargets(page) {
   // Measured at rest: a page that is still easing in (the curtain's reveal, a
   // card's rise) is a little smaller than it will be, so on a slow runner a
   // 44px control read 43px. Only animations that end are waited for.
-  await page.evaluate(() => Promise.all(
-    document.getAnimations()
-      .filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity)
-      .map((a) => a.finished.catch(() => {})),
-  ))
+  // Scroll-driven animations (the landing page's) never finish on their own, so only
+  // those on the clock are waited for, and for no more than a few seconds.
+  await page.evaluate(() => Promise.race([
+    Promise.all(
+      document.getAnimations()
+        .filter((a) => a.timeline === document.timeline && a.effect && a.effect.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+    new Promise((resolve) => setTimeout(resolve, 4000)),
+  ]))
   const small = await page.evaluate(() => {
     const out = []
     for (const el of document.querySelectorAll('a[href], button, select, input:not([type="checkbox"]):not([type="radio"]), [role="radio"], [role="tab"]')) {

@@ -12,13 +12,22 @@ export function newFeedSeed() {
   current = fresh()
 }
 
-// A number from the seed and an id (FNV-1a): the same pair always gives the same.
+// A number from the seed and an id: the same pair always gives the same. The id is
+// hashed (FNV-1a), then the seed is mixed in and the result scrambled (the
+// murmur3 finaliser). Starting FNV from the seed alone gave only a few dozen
+// different orders for a few hundred seeds, so two visits often looked the same.
 function rank(s, id) {
-  let h = 2166136261 ^ s
+  let h = 2166136261
   for (let i = 0; i < id.length; i++) {
     h ^= id.charCodeAt(i)
     h = Math.imul(h, 16777619)
   }
+  h ^= s
+  h ^= h >>> 16
+  h = Math.imul(h, 0x85ebca6b)
+  h ^= h >>> 13
+  h = Math.imul(h, 0xc2b2ae35)
+  h ^= h >>> 16
   return h >>> 0
 }
 
