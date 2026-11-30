@@ -78,11 +78,9 @@ export default function AudiencePopup({ open, current, onChoose }) {
         onKeyDown={onKeyDown}
         className="sb-lp-card w-full max-w-[680px] overflow-auto rounded-[32px] bg-paper text-ink shadow-[0_40px_90px_rgba(0,0,0,.4)] max-sm:max-h-[calc(100dvh-24px)]"
       >
-        <div className="flex items-center justify-between gap-4 bg-saffron px-4 py-2.5 sm:px-7 sm:py-5">
-          <div className="flex flex-col gap-1">
-            <span lang="hi" className="font-serif text-[20px] leading-[1.3] font-extrabold sm:text-[26px] sm:leading-[1.4]">जय श्री राम</span>
-            <Wordmark size={24} tone="saffron" />
-          </div>
+        <div className="flex items-center gap-2.5 bg-saffron px-4 py-2.5 sm:gap-5 sm:px-7 sm:py-5">
+          <Wordmark size={24} tone="saffron" />
+          <span lang="hi" className="ml-auto font-serif text-[20px] leading-[1.3] font-extrabold whitespace-nowrap sm:text-[26px] sm:leading-[1.4]">जय श्री राम</span>
           <button
             type="button"
             onClick={() => onChoose(current)}
