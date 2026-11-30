@@ -122,7 +122,7 @@ function SanghTemplates({ sangh }) {
   )
 }
 
-export default function PostImagePanel({ file, download = null, text, look, onLook, photo = null, bjp = null, who = null, sangh = null }) {
+export default function PostImagePanel({ file, download = null, text, look, onLook, photo = null, bjp = null, who = null, sangh = null, onTrack = null }) {
   const { t } = useTranslation()
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
@@ -132,12 +132,14 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
   const save = async () => {
     if (!file || saving) return
     setNote('')
-    if (!download) { downloadFile(file); return }
+    if (!download) { downloadFile(file); onTrack?.('download', { size: 'hd' }); return }
     setSaving(true)
     try {
       const big = await download()
-      if (big) downloadFile(big)
-      else setNote(t('app.image.downloadFailed'))
+      if (big) {
+        downloadFile(big)
+        onTrack?.('download', { size: /-(8k|4k|hd)\.jpg$/.exec(big.name)?.[1] || '' })
+      } else setNote(t('app.image.downloadFailed'))
     } catch {
       setNote(t('app.image.downloadFailed'))
     } finally {
@@ -148,6 +150,7 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
   const share = (platform) => {
     if (!file) return
     setNote('')
+    onTrack?.('share', { platform })
     shareImage({ file, text, platform }).then((how) => {
       if (how === 'opened') setNote(t('app.image.opened', { platform: t(`common.platforms.${platform}`) }))
     })

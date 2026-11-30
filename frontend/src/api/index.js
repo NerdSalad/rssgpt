@@ -366,6 +366,10 @@ const real = {
     const rows = await cachedRows('news', 60_000, () => request('/news/', { query: { limit: 400, include_summary: true } }))
     return toStories(rows)
   },
+  // One image event for the team's activity log; never throws, never waits.
+  trackImage(body) {
+    return request('/track/image', { method: 'POST', body, retry: false }).catch(() => {})
+  },
   async getSanghCount() {
     const result = await request('/news/sangh/brief/count')
     return Number(result.count) || 0
@@ -565,6 +569,13 @@ export async function guestLogin(audience = 'neta') {
   const res = await impl.guestLogin({ deviceId: deviceId(), audience })
   startSession(res)
   return res
+}
+
+/** The writer opened, saved or shared the image card ({ action: 'open'|'download'|'share', postId, look, template, party, size, platform }). */
+export function trackImage({ action, postId = '', look = '', template = '', party = '', size = '', platform = '' }) {
+  try {
+    impl.trackImage?.({ action, post_id: String(postId || ''), look, template, party, size, platform })
+  } catch { /* a lost event is not worth an error */ }
 }
 
 /** Stories from the Sarsanghchalak's speeches, last three days, newest first. */

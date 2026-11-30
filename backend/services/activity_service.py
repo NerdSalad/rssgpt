@@ -16,7 +16,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 ACTIVITY_RETENTION_DAYS = 90
-EVENT_TYPES = ("visit", "signup", "login", "guest_login")
+EVENT_TYPES = ("visit", "signup", "login", "guest_login", "image")
 
 # RSS-GPT has no "new user" flag on a sign-in answer; an account made within
 # this many seconds of its first session is a sign-up, not a return.

@@ -10,9 +10,13 @@ import json
 import time
 from collections import defaultdict
 from threading import Lock
+from typing import Literal
 
-from fastapi import APIRouter, Request, Response, status
+from bson import ObjectId
+from fastapi import APIRouter, Header, HTTPException, Request, Response, status
+from pydantic import BaseModel, Field
 
+from backend.core.dependencies import get_current_user_id
 from backend.services.activity_service import client_ip, record
 
 router = APIRouter(prefix="/track", tags=["track"])
@@ -47,4 +51,34 @@ async def visit(request: Request) -> Response:
             body = {}
         extra = {k: body.get(k) for k in ("path", "referrer", "utm_source", "utm_medium", "utm_campaign", "lang")}
         record("visit", request, None, extra)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class ImageEvent(BaseModel):
+    """What a signed-in writer did with the image card: opened it, saved it, shared it."""
+
+    action: Literal["open", "download", "share"]
+    post_id: str = Field(default="", max_length=40)
+    look: str = Field(default="", max_length=12)
+    template: str = Field(default="", max_length=20)
+    party: str = Field(default="", max_length=12)
+    size: str = Field(default="", max_length=10)
+    platform: str = Field(default="", max_length=20)
+
+
+@router.post("/image", status_code=status.HTTP_204_NO_CONTENT)
+def image(payload: ImageEvent, request: Request, authorization: str = Header(default="")) -> Response:
+    """
+    One image event for the activity log (who, which post, which look, how big, where
+    shared). Nothing is returned that the page needs, and the page is never failed over it.
+    """
+    try:
+        user_id = get_current_user_id(authorization)
+    except HTTPException:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    if _allowed(client_ip(request)):
+        import backend.db.mongo as mongo
+
+        user = mongo.db["users"].find_one({"_id": ObjectId(user_id)}) if ObjectId.is_valid(user_id) else None
+        record("image", request, user or {"id": user_id}, payload.model_dump())
     return Response(status_code=status.HTTP_204_NO_CONTENT)

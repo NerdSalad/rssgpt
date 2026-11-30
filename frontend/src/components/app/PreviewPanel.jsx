@@ -126,6 +126,10 @@ export default function PreviewPanel({
     sanghTemplate: sanghTpl,
     format,
   })
+  // What the writer does with the card goes to the team's activity log.
+  const trackImage = (action, extra = {}) => api.trackImage({
+    action, postId: post?.id, look, party: sanghPost ? 'sangh' : 'bjp', template: sanghPost ? sanghTpl : 'bjp', ...extra,
+  })
   // The card in view when it opens: the page scrolls to it.
   const previewRef = useRef(null)
   // After the page has laid itself out again (the story steps aside as the
@@ -148,7 +152,7 @@ export default function PreviewPanel({
   const imageButton = post && (
     <button
       type="button"
-      onClick={() => setImageFor(post.id)}
+      onClick={() => { trackImage('open'); setImageFor(post.id) }}
       disabled={busy}
       className="inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] border-ink bg-ink px-5 text-[17px] font-semibold text-paper transition-colors duration-300 hover:bg-saffron-deep disabled:opacity-50"
     >
@@ -228,7 +232,7 @@ export default function PreviewPanel({
     <>
       {post && imageMode && (
         <PostImagePanel
-          file={image.file} download={image.download} text={text} look={look} onLook={setLook}
+          file={image.file} download={image.download} text={text} look={look} onLook={setLook} onTrack={trackImage}
           photo={{ value: photo, set: setPhoto }}
           who={{ name: cardName, role: cardRole, x: who.x, facebook: who.facebook, instagram: who.instagram, handles: !post.sangh, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
           bjp={post.sangh ? null : { value: bjpChoice, set: setBjpChoice }}

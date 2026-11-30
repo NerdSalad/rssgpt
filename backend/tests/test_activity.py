@@ -74,3 +74,34 @@ def test_gather_counts_cumulative_window():
     assert data["visits"] == 2 and data["unique_visitors"] == 1
     assert [s["name"] for s in data["signups"]] == ["A", "B"] and data["new_guests"] == 1
     assert data["sources"][0] == ("Instagram", 1)
+
+
+def test_an_image_event_keeps_who_which_post_and_how(monkeypatch):
+    from bson import ObjectId
+    from fastapi import FastAPI, HTTPException
+    from fastapi.testclient import TestClient
+
+    from backend.api.v1 import track
+
+    uid = ObjectId("6b066c0901b684c04a31ddab")
+    col = mongomock.MongoClient().db
+    col["users"].insert_one({"_id": uid, "full_name": "Ram", "political_party": "BJP", "is_guest": False})
+    monkeypatch.setattr("backend.db.mongo.db", col)
+    monkeypatch.setattr(track, "get_current_user_id", lambda authorization: str(uid))
+    app = FastAPI()
+    app.include_router(track.router)
+    client = TestClient(app)
+    body = {"action": "download", "post_id": "p1", "look": "dark", "template": "ram", "party": "sangh", "size": "8k"}
+    assert client.post("/track/image", json=body, headers={"authorization": "Bearer x"}).status_code == 204
+    doc = col["activity"].find_one()
+    assert doc["type"] == "image" and doc["full_name"] == "Ram"
+    assert (doc["action"], doc["post_id"], doc["look"], doc["template"], doc["size"]) == ("download", "p1", "dark", "ram", "8k")
+    # An unknown action is refused; a request with no valid session is a quiet no-op.
+    assert client.post("/track/image", json={"action": "delete"}).status_code == 422
+
+    def refuse(authorization):
+        raise HTTPException(status_code=401)
+
+    monkeypatch.setattr(track, "get_current_user_id", refuse)
+    assert client.post("/track/image", json={"action": "open"}).status_code == 204
+    assert col["activity"].count_documents({}) == 1
