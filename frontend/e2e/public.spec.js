@@ -62,6 +62,23 @@ test.describe('landing on a phone', () => {
     expect(Math.abs(a.y - b.y)).toBeLessThan(4)
     expect(b.x).toBeGreaterThan(a.x + a.width)
     expect(b.x + b.width).toBeLessThanOrEqual(360)
+    // They fill the line from margin to margin, and are tall enough to tap.
+    expect(a.x).toBeLessThanOrEqual(18)
+    expect(b.x + b.width).toBeGreaterThanOrEqual(360 - 18)
+    expect(Math.min(a.height, b.height)).toBeGreaterThanOrEqual(52)
+  })
+
+  test('on the narrowest phones the hero buttons stack, each the full width', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page.goto('/')
+    await closeLangPopup(page)
+    const [a, b] = [
+      await page.getByRole('link', { name: /Create a narrative now/i }).first().boundingBox(),
+      await page.getByRole('link', { name: /Why RSS-GPT matters/i }).first().boundingBox(),
+    ]
+    expect(b.y).toBeGreaterThan(a.y + a.height - 1)
+    expect(a.width).toBeGreaterThanOrEqual(320 - 36)
+    expect(b.width).toBeGreaterThanOrEqual(320 - 36)
   })
 
   test('a swipe row moves by itself, then another card', async ({ page }) => {
