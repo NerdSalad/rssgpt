@@ -101,6 +101,47 @@ function plan({ headline, body, hashtags, format }) {
   return { HT, boxH, hl, ...paginate(paragraphsOf(body), tags, boxH) }
 }
 
+const light = (look) => look === 'light'
+
+/**
+ * A corner ornament: quarter rings, a fan of rays and a row of dots, from the corner (x, y)
+ * into the card (sx, sy are +1 or -1: which way is inward).
+ */
+function ornament(ctx, x, y, sx, sy, color) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(sx, sy)
+  ctx.strokeStyle = color
+  ctx.fillStyle = color
+  // Quarter rings.
+  ;[[70, 0.5, 5], [120, 0.32, 3], [170, 0.22, 2], [230, 0.14, 2]].forEach(([r, a, w]) => {
+    ctx.globalAlpha = a
+    ctx.lineWidth = w
+    ctx.beginPath()
+    ctx.arc(0, 0, r, 0, Math.PI / 2)
+    ctx.stroke()
+  })
+  // Rays between the rings, like petals.
+  ctx.globalAlpha = 0.28
+  ctx.lineWidth = 2
+  for (let i = 1; i < 9; i++) {
+    const t = (i / 9) * (Math.PI / 2)
+    ctx.beginPath()
+    ctx.moveTo(Math.cos(t) * 78, Math.sin(t) * 78)
+    ctx.lineTo(Math.cos(t) * 162, Math.sin(t) * 162)
+    ctx.stroke()
+  }
+  // Dots on the outer ring.
+  ctx.globalAlpha = 0.4
+  for (let i = 0; i <= 10; i++) {
+    const t = (i / 10) * (Math.PI / 2)
+    ctx.beginPath()
+    ctx.arc(Math.cos(t) * 200, Math.sin(t) * 200, 4, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
 /** How many slides this post's words make (1 to MAX_PAGES), 0 when there are none. */
 export async function detailPageCount(opts) {
   await loadFonts()
@@ -119,7 +160,7 @@ export async function drawDetailPage(canvas, opts, index = 0) {
   const total = pages.length
   const P = PARTIES[party] || PARTIES.bjp
   const T = (LOOKS[look] || LOOKS.dark)[party] || LOOKS.dark.bjp
-  const logo = P.mirror ? null : await loadImage(P.logo)
+  const [logo, flag] = await Promise.all([P.mirror ? null : loadImage(P.logo), loadImage(PARTIES.sangh.flag)])
 
   canvas.width = Math.round(SIZE * scale)
   canvas.height = Math.round(HT * scale)
@@ -138,6 +179,19 @@ export async function drawDetailPage(canvas, opts, index = 0) {
   glow.addColorStop(1, 'rgba(255,153,51,0)')
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, SIZE, HT)
+
+  // The bhagwa dhwaj, large and faint behind the words.
+  if (flag) {
+    const fw = 780
+    const fh = (flag.height / flag.width) * fw
+    ctx.save()
+    ctx.globalAlpha = light(look) ? 0.13 : 0.1
+    ctx.drawImage(flag, (SIZE - fw) / 2 + 60, TOP_H + (HT - FOOT_H - TOP_H - fh) / 2, fw, fh)
+    ctx.restore()
+  }
+  // A mandala-like ornament top right, and its mirror bottom left.
+  ornament(ctx, SIZE, TOP_H + 7, -1, 1, T.bar)
+  ornament(ctx, 0, HT - FOOT_H, 1, -1, T.bar)
 
   // Header: the party's mark and name, "in detail" and the page on the right.
   const nameX = logo ? PAD + 84 : PAD
@@ -161,6 +215,16 @@ export async function drawDetailPage(canvas, opts, index = 0) {
   P.stripe.forEach((c, i) => stripe.addColorStop(i / (P.stripe.length - 1), c))
   ctx.fillStyle = stripe
   ctx.fillRect(0, TOP_H, SIZE, 7)
+
+  // The block (kicker, headline, words) sits in the middle of the space between header and footer.
+  const page = pages[Math.min(index, total - 1)] || []
+  const bodyH = page.reduce((h, it) => h + (it.gap ? size * 0.55 : size * LH), 0)
+  const used = hl.bodyY - 172 + bodyH
+  const top = TOP_H + 7 + 36
+  const avail = HT - FOOT_H - 36 - top
+  const dy = Math.max(top - 172, top + (avail - used) / 2 - 172)
+  ctx.save()
+  ctx.translate(0, dy)
 
   // Kicker and headline (the context of what follows).
   const kicker = String(card.kicker || P.kicker).trim()
@@ -188,12 +252,13 @@ export async function drawDetailPage(canvas, opts, index = 0) {
   // The words: large, with room.
   ctx.font = `500 ${size}px ${HIND}`
   let y = hl.bodyY + size * 0.95
-  for (const it of pages[Math.min(index, total - 1)] || []) {
+  for (const it of page) {
     if (it.gap) { y += size * 0.55; continue }
     ctx.fillStyle = it.tags ? T.tags : T.ink
     ctx.fillText(it.text, PAD, y)
     y += size * LH
   }
+  ctx.restore()
 
   // Footer: the writer, or the party's line.
   ctx.fillStyle = T.foot
