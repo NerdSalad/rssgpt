@@ -30,6 +30,25 @@ const GridIcon = () => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
 )
 const OPPOSITION_PARTY = { congress: { hi: 'कांग्रेस', en: 'Congress' }, samajwadi: { hi: 'सपा', en: 'SP' } }
+
+// Each party's mark, faint in a card's corner as Shri Ram is on the Sangh's
+// cards: the BJP's lotus, the Congress hand, the SP's bicycle (public/party-symbols).
+const PARTY_MARK = {
+  bjp: { src: '/party-symbols/bjp.png', ratio: '384 / 347' },
+  congress: { src: '/party-symbols/inc-hand.webp', ratio: '419 / 720' },
+  samajwadi: { src: '/party-symbols/sp-cycle.webp', ratio: '686 / 412' },
+}
+function PartyMark({ story, color, dark = false, small = false }) {
+  const mark = PARTY_MARK[story.category === 'own' ? 'bjp' : story.tenant]
+  if (!mark || (story.category !== 'own' && story.category !== 'opposition')) return null
+  return (
+    <span
+      aria-hidden="true"
+      className={cx('party-mark pointer-events-none absolute right-3 bottom-2', small ? 'h-[58%] max-h-[84px]' : 'h-[54%] max-h-[150px]', dark && 'is-dark')}
+      style={{ '--mark': `url('${mark.src}')`, aspectRatio: mark.ratio, background: color }}
+    />
+  )
+}
 const TopicTag = ({ story, cat, dark, big = false, className = 'max-w-[60%]' }) => {
   const { t } = useTranslation()
   const { i18n } = useTranslation()
@@ -130,7 +149,8 @@ function GridCard({ story, lead, written, onSelect, i, span }) {
         style={{ '--i': i, '--cat': cat.c, gridColumn: `span ${span} / span ${span}`, backgroundImage: `radial-gradient(520px 280px at 100% 0%, ${cat.c}66, transparent 70%)` }}
       >
         <span aria-hidden="true" className="feed-bar h-1.5 shrink-0" style={{ background: `linear-gradient(90deg, ${cat.c}, ${cat.lead})` }} />
-        <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
+        <PartyMark story={story} color={cat.lead} dark />
+        <div className="relative flex min-h-0 flex-1 flex-col gap-3 p-5">
           <span className="flex items-center gap-2">
             <TopicTag story={story} cat={cat} dark big />
             <span className="rounded-full bg-[#F5A524] px-3 py-1 text-[15px] leading-tight font-semibold text-ink">{t('app.feed.top')}</span>
@@ -148,7 +168,8 @@ function GridCard({ story, lead, written, onSelect, i, span }) {
   return (
     <li className="feed-rise feed-card relative flex flex-col overflow-hidden rounded-[22px] border border-line bg-card" style={{ '--i': i, '--cat': cat.c, '--cat-deep': cat.deep, gridColumn: `span ${span} / span ${span}` }}>
       <span aria-hidden="true" className="feed-bar h-1.5 shrink-0" style={{ background: cat.c }} />
-      <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
+      <PartyMark story={story} color={cat.deep} />
+      <div className="relative flex min-h-0 flex-1 flex-col gap-3 p-5">
         <span className="flex items-center gap-2">
           <TopicTag story={story} cat={cat} big />
         </span>
@@ -188,7 +209,8 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
         style={{ '--i': i, '--cat': cat.c, backgroundImage: `radial-gradient(360px 220px at 100% 0%, ${cat.c}66, transparent 70%)` }}
       >
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5" style={{ background: `linear-gradient(90deg, ${cat.c}, ${cat.lead})` }} />
-        <span className="flex items-center gap-2">
+        <PartyMark story={story} color={cat.lead} dark />
+        <span className="relative flex items-center gap-2">
           <TopicTag story={story} cat={cat} dark />
           <span className="rounded-full bg-[#F5A524] px-2.5 py-0.5 text-[12px] font-semibold text-ink">{t('app.feed.top')}</span>
         </span>
@@ -204,7 +226,8 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
   return (
     <li className="feed-rise feed-card relative flex items-center gap-3 overflow-hidden rounded-[18px] border border-line bg-card py-3 pr-3 pl-4" style={{ '--i': i, '--cat': cat.c, '--cat-deep': cat.deep }}>
       <span aria-hidden="true" className="feed-sidebar absolute inset-y-0 left-0 w-[5px]" style={{ background: cat.c }} />
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <PartyMark story={story} color={cat.deep} small />
+      <span className="relative flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="flex items-center gap-2">
           <TopicTag story={story} cat={cat} />
           {written && <Written />}
@@ -662,7 +685,9 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
             </div>
           </div>
           {/* The heading, then one filter bar close under it, left to right: the level, the party (opposition), the state. */}
-          <div className="flex flex-col gap-2">
+          <div className="relative flex flex-col gap-2">
+            {/* Shri Ram Mandir in the room right of the heading and the filters, faint. */}
+            <img src="/post-card/ram-mandir.webp" alt="" aria-hidden="true" className="feed-mandir pointer-events-none absolute right-0 bottom-0 h-[112px] w-auto select-none" />
             {headlines}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
               <LevelBar {...levelProps} small part="switch" />

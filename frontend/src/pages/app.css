@@ -180,3 +180,23 @@
 }
 .feed-card:hover .sangh-mark, .feed-card:focus-within .sangh-mark { opacity: .2; }
 @media (prefers-reduced-motion: reduce) { .sangh-mark { transition: none; } }
+
+/* Party story cards: the party's mark (lotus, hand, bicycle) in its colour, faint, bottom right. */
+.party-mark {
+  mask: var(--mark) no-repeat right bottom / contain;
+  -webkit-mask: var(--mark) no-repeat right bottom / contain;
+  opacity: .1;
+  transition: opacity .3s ease;
+}
+.party-mark.is-dark { opacity: .16; }
+.feed-card:hover .party-mark, .feed-card:focus-within .party-mark { opacity: .2; }
+@media (prefers-reduced-motion: reduce) { .party-mark { transition: none; } }
+
+/* The feed's heading block: Shri Ram Mandir on the right, fading out to the left and at its foot. */
+.feed-mandir {
+  opacity: .5;
+  mask-image: linear-gradient(to left, #000 55%, transparent), linear-gradient(to top, transparent, #000 35%);
+  -webkit-mask-image: linear-gradient(to left, #000 55%, transparent), linear-gradient(to top, transparent, #000 35%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}

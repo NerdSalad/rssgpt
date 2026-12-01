@@ -622,6 +622,15 @@ test('/write feed: an opposition story shows once, and a party only lists the st
   await expect(page.getByRole('radio', { name: /Madhya Pradesh/ })).toHaveCount(0)
   await page.waitForTimeout(900) // the chips' entrance
   await page.screenshot({ path: `${SHOTS}/feed-filter-bar.png`, clip: { x: 350, y: 70, width: 1090, height: 220 } })
+  // Each card carries its party's mark: the hand on the Congress's, the bicycle on the SP's, the lotus on the BJP's.
+  await expect(page.locator('.party-mark')).toHaveCount(1)
+  expect(await page.locator('.party-mark').first().evaluate((el) => el.style.getPropertyValue('--mark'))).toContain('inc-hand')
+  await page.getByRole('radio', { name: /National/ }).click()
+  await choose('All opposition')
+  await expect(page.getByText('SP national story')).toBeVisible()
+  expect(await page.locator('.party-mark').first().evaluate((el) => el.style.getPropertyValue('--mark'))).toContain('sp-cycle')
+  await page.waitForTimeout(900)
+  await page.screenshot({ path: `${SHOTS}/feed-party-marks.png`, clip: { x: 350, y: 70, width: 1090, height: 560 } })
 })
 
 test("/write feed: national and state news, the writer's own state first", async ({ page }) => {
