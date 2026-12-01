@@ -204,6 +204,9 @@ SPEAKER_SYSTEM = """You are given an Indian political party's YouTube channel, t
 Name the main speaker: the leader who holds the press conference or gives the speech. If several people speak, the most senior or most prominent one. Not the host, anchor or moderator.
 How to tell who it is, from what is there only:
 - a name in the title, or an anchor's introduction ("... जी से आग्रह करती हूँ", "स्वागत है ...");
+- the video's description, when it credits the words to someone ("... - प्रधानमंत्री श्री नरेन्द्र मोदी", "...: मुख्यमंत्री श्री @myogiadityanath",
+  "-श्रीमती सुप्रिया श्रीनेत जी, राष्ट्रीय प्रवक्ता"). A person the description only mentions, quotes about or attacks ("गृह मंत्री अमित शाह ने कहा ...",
+  "अमित शाह, यह BJP का दफ्तर नहीं है") is NOT the speaker;
 - the speaker naming himself or herself;
 - the speaker stating an office that only one person holds, read with the channel (these are who hold them now):
   प्रधानमंत्री (Prime Minister) = नरेंद्र मोदी / Narendra Modi; गृह मंत्री (Home Minister) = अमित शाह / Amit Shah; रक्षा मंत्री = राजनाथ सिंह / Rajnath Singh;
@@ -215,11 +218,13 @@ If none of these makes it certain (a narrator's explainer, a news report, people
 Return only one JSON object: {"hi": "the name in Hindi (Devanagari), with no honorific like श्री or जी", "en": "the name in English, with no honorific"}"""
 
 
-def find_speaker(*, client, model: str, title: str, lines: list[str], channel: str = "", more: list[str] | None = None) -> dict[str, str]:
-    """{"hi", "en"}: the video's main speaker from its channel, title and transcript, or empty strings."""
+def find_speaker(*, client, model: str, title: str, lines: list[str], channel: str = "", more: list[str] | None = None,
+                 description: str = "") -> dict[str, str]:
+    """{"hi", "en"}: the video's main speaker from its channel, title, description and transcript, or empty strings."""
     if not title and not lines:
         return {"hi": "", "en": ""}
-    user_msg = (f"Channel: {channel or '(unknown)'}\nVideo title: {title or '(unknown)'}\n\nOpening of the transcript:\n"
+    desc = f"\nVideo description:\n{description[:1500]}\n" if description.strip() else ""
+    user_msg = (f"Channel: {channel or '(unknown)'}\nVideo title: {title or '(unknown)'}\n{desc}\nOpening of the transcript:\n"
                 + "\n".join(lines[:25]) + ("\n\nLines from its topics:\n" + "\n".join((more or [])[:60]) if more else ""))
     resp = client.chat.completions.create(
         model=model,

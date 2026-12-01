@@ -107,6 +107,7 @@ def main() -> int:
     if not todo:
         add_speakers(cards, docs)
         apply_channel_speakers(cards, docs)
+        speakers_from_descriptions(cards, docs)
         tell_apart(cards, docs)
         add_scopes(cards, docs)
         build_snapshot()
@@ -137,6 +138,7 @@ def main() -> int:
     print(f"done: {ok} cards written, {failed} failed", flush=True)
     add_speakers(cards, docs, client if todo else None)
     apply_channel_speakers(cards, docs)
+    speakers_from_descriptions(cards, docs, client)
     tell_apart(cards, docs, client)
     add_scopes(cards, docs)
     build_snapshot()
@@ -215,6 +217,101 @@ def apply_channel_speakers(cards, docs: list[dict]) -> None:
         named += r.modified_count
     if named:
         print(f"speakers: {named} cards named from their personal channel", flush=True)
+
+
+# The description under a video often credits the words ("- प्रधानमंत्री श्री नरेन्द्र मोदी"), which the
+# title and transcript of a short Parliament clip do not. Read from the public watch page, once per
+# video, few at a time and slowly: this laptop's address also fetches the transcripts.
+VIDEO_DESCRIPTIONS = "video_descriptions"
+DESCRIPTIONS_PER_RUN = int(os.getenv("DESCRIPTIONS_PER_RUN") or 10)
+SPEAKER_V_DESCRIPTION = 6
+
+
+def _description_of(html: str) -> str | None:
+    import json
+
+    key = '"shortDescription":'
+    i = html.find(key)
+    if i < 0:
+        return None
+    try:
+        value = json.JSONDecoder().raw_decode(html[i + len(key):])[0]
+    except ValueError:
+        return None
+    return value if isinstance(value, str) else None
+
+
+def fetch_descriptions(vids: list[str]) -> dict[str, str]:
+    """{video id: description} for these videos: kept ones, plus up to DESCRIPTIONS_PER_RUN read now."""
+    import random
+    import time
+
+    import httpx
+
+    known = {d["_id"]: d.get("description", "") for d in db[VIDEO_DESCRIPTIONS].find({"_id": {"$in": vids}})}
+    want = [v for v in vids if v not in known][:DESCRIPTIONS_PER_RUN]
+    if want:
+        headers = {"User-Agent": "Mozilla/5.0", "Accept-Language": "hi-IN,hi;q=0.9,en;q=0.8"}
+        with httpx.Client(timeout=20, follow_redirects=True, headers=headers) as client:
+            for n, vid in enumerate(want):
+                if n:
+                    time.sleep(random.uniform(7, 10))
+                try:
+                    r = client.get("https://www.youtube.com/watch", params={"v": vid})
+                except Exception as exc:  # noqa: BLE001 - the next build tries again
+                    print(f"  description {vid}: {exc}", flush=True)
+                    break
+                desc = _description_of(r.text) if r.status_code == 200 else None
+                if desc is None:
+                    # Not a normal watch page (refused, a consent page): stop and leave the rest for later.
+                    print(f"  description {vid}: not readable (HTTP {r.status_code}), stopping for this run", flush=True)
+                    break
+                db[VIDEO_DESCRIPTIONS].update_one({"_id": vid}, {"$set": {"description": desc, "at": datetime.now(timezone.utc)}}, upsert=True)
+                known[vid] = desc
+    return known
+
+
+def speakers_from_descriptions(cards, docs: list[dict], client=None) -> None:
+    """Cards still nameless are read again with their video's description; a credited name is taken, nobody guessed."""
+    by_id = {d["_id"]: d for d in docs}
+    missing = list(cards.find({"news_oid": {"$in": list(by_id)}, "speaker.hi": "", "speaker_v": {"$lt": SPEAKER_V_DESCRIPTION}}, {"news_oid": 1}))
+    per_video: dict[str, list] = {}
+    for c in missing:
+        doc = by_id[c["news_oid"]]
+        if video_id(doc):
+            per_video.setdefault(video_id(doc), []).append(doc)
+    if not per_video:
+        return
+    descriptions = fetch_descriptions(sorted(per_video, key=lambda v: str(per_video[v][0].get("published_at") or ""), reverse=True))
+    ready = {v: g for v, g in per_video.items() if v in descriptions}
+    if not ready:
+        return
+    titles = video_titles()
+    openings = video_openings()
+    client = client or OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
+
+    def one(vid, group):
+        topic = [l for d in group for l in tf.topic_lines(d)]
+        lines = [openings[vid]] if openings.get(vid) else topic
+        return vid, group, tf.find_speaker(client=client, model=CARD_MODEL, title=titles.get(vid, ""), lines=lines,
+                                           channel=str(group[0].get("source_name") or ""), more=topic, description=descriptions[vid])
+
+    found = 0
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for fut in as_completed([pool.submit(one, v, g) for v, g in ready.items()]):
+            try:
+                vid, group, speaker = fut.result()
+            except Exception as exc:  # noqa: BLE001
+                print(f"  speaker (description) failed: {exc}", flush=True)
+                continue
+            upd = {"speaker_v": SPEAKER_V_DESCRIPTION}
+            if speaker["hi"]:
+                upd.update(speaker=speaker, speaker_src="description")
+            for d in group:
+                cards.update_one({"news_oid": d["_id"], "speaker.hi": ""}, {"$set": upd})
+            found += bool(speaker["hi"])
+            print(f"  speaker {vid} (description): {speaker['hi'] or '-'}  ({titles.get(vid, '')[:50]})", flush=True)
+    print(f"speakers: {found} of {len(ready)} nameless videos named from their description", flush=True)
 
 
 def tell_apart(cards, docs: list[dict], client=None) -> None:
