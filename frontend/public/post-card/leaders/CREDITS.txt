@@ -45,3 +45,6 @@ On the Sangh's cards: hanuman (public/post-card/hanuman.webp), Hanuman ji with t
 bhagwa dhwaj, a silhouette from the image the team supplied; ram-archer
 (public/post-card/ram-archer.webp), Prabhu Shri Ram, an enlarged, sharpened copy of
 public/brand/ram-archer.webp. The sun and its rays are drawn in code.
+
+../ram-mandir.webp  Shri Ram Janmabhoomi Mandir, Ayodhya, on the BJP "stage" card: cut out (rembg) from
+                 https://commons.wikimedia.org/wiki/File:Ram_Janmbhoomi_Mandir,_Ayodhya_Dham.jpg (GODL-India)

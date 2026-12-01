@@ -125,6 +125,8 @@ export default function PreviewPanel({
     try { localStorage.setItem('rssgpt.slides', v ? 'more' : 'one') } catch { /* this visit only */ }
     setSlidesState(v)
   }
+  // The BJP's card goes out as one image: no detail slides and no switch for them.
+  const slidesOn = sanghPost ? slides : false
   const image = usePostImage({
     active: imageMode, post: shown, look, author: cardName.trim(), role: cardRole.trim(),
     handles: sanghPost ? null : { x: who.x || '', facebook: who.facebook || '', instagram: who.instagram || '' },
@@ -133,11 +135,11 @@ export default function PreviewPanel({
     bjp: sanghPost ? null : bjpChoice,
     sanghTemplate: sanghTpl,
     format,
-    slides,
+    slides: slidesOn,
   })
   // What the writer does with the card goes to the team's activity log.
   const trackImage = (action, extra = {}) => api.trackImage({
-    action, postId: post?.id, look, party: sanghPost ? 'sangh' : 'bjp', template: sanghPost ? sanghTpl : 'bjp', ...extra,
+    action, postId: post?.id, look, party: sanghPost ? 'sangh' : 'bjp', template: sanghPost ? sanghTpl : ['banner', 'stage'].includes(bjpChoice.template) ? `bjp-${bjpChoice.template}` : 'bjp', ...extra,
   })
   // The card in view when it opens: the page scrolls to it.
   const previewRef = useRef(null)
@@ -242,7 +244,7 @@ export default function PreviewPanel({
       {post && imageMode && (
         <PostImagePanel
           file={image.file} download={image.download} text={text} look={look} onLook={setLook} onTrack={trackImage}
-          slides={{ on: slides, set: setSlides }} pages={image.pages} pagesBusy={image.pagesBusy} downloadAll={image.downloadAll}
+          slides={sanghPost ? { on: slides, set: setSlides } : null} pages={image.pages} pagesBusy={image.pagesBusy} downloadAll={image.downloadAll}
           photo={{ value: photo, set: setPhoto }}
           who={{ name: cardName, role: cardRole, x: who.x, facebook: who.facebook, instagram: who.instagram, handles: !post.sangh, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
           bjp={post.sangh ? null : { value: bjpChoice, set: setBjpChoice }}
@@ -380,7 +382,7 @@ export default function PreviewPanel({
             </div>
           )}
         </div>
-        {slides && image.pages.map((p, i) => (
+        {slidesOn && image.pages.map((p, i) => (
           <figure key={p.url} className="m-0 mx-auto flex w-full flex-col gap-2 sm:w-[88%]">
             <img
               src={p.url}

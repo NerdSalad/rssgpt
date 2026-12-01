@@ -1005,17 +1005,9 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ pa
   }
   await fits(1.25)
   await page.screenshot({ path: `${SHOTS}/image-portrait.png` })
-  // By default the post goes out as the headline card plus its words on a calm slide, not one crowded image.
-  await expect(page.getByRole('radio', { name: 'Headline + details' })).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByRole('img', { name: /Slide 2/ })).toBeVisible()
-  const saved = []
-  page.on('download', (d) => saved.push(d.suggestedFilename()))
-  await page.getByRole('button', { name: /Download all 2 images/ }).click()
-  await expect.poll(() => saved.length, { timeout: 90_000 }).toBe(2)
-  expect(saved[0]).toMatch(/-8k\.jpg$/)
-  expect(saved[1]).toMatch(/-p2-8k\.jpg$/)
-  // One image, if that is what is wanted.
-  await page.getByRole('radio', { name: '1 image' }).click()
+  // The BJP's card goes out as one image: no switch for detail slides, and none made.
+  await expect(page.getByRole('radio', { name: 'Headline + details' })).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: '1 image' })).toHaveCount(0)
   await expect(page.getByRole('img', { name: /Slide 2/ })).toHaveCount(0)
   const dl = page.waitForEvent('download', { timeout: 60000 })
   await page.getByRole('button', { name: 'Download image' }).click()
@@ -1025,6 +1017,77 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ pa
   await page.getByRole('button', { name: '← Back to the text narrative' }).click()
   await expect(preview).toHaveCount(0)
   await expect(page.getByRole('button', { name: '← All narratives' })).toBeVisible()
+})
+
+test('image card: the rally poster layout, one leader large and four in square tiles, kept for next time', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const api = fakeBackend()
+  await signedIn(page, api)
+  await page.goto('/write')
+  await page.getByRole('button', { name: /राम मंदिर परिसर/ }).click()
+  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
+  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  const preview = page.getByLabel('The narrative as an image')
+  await expect(preview).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Leaders in circles' })).toHaveAttribute('aria-checked', 'true')
+  await page.getByRole('radio', { name: 'Rally poster' }).click()
+  await expect(page.getByRole('radio', { name: 'Rally poster' })).toHaveAttribute('aria-checked', 'true')
+  // One large leader, not two circles.
+  await expect(page.getByText('The leader in the large photo, right')).toBeVisible()
+  await expect(page.getByText('Leaders in the square photos on top (0 to 4)')).toBeVisible()
+  // One look only: no dark / light switch; back on the circles, it returns.
+  await expect(page.getByRole('radio', { name: 'Dark' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Download image' })).toBeEnabled({ timeout: 15_000 })
+  await preview.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `${SHOTS}/image-banner.png` })
+  const dl = page.waitForEvent('download', { timeout: 60000 })
+  await page.getByRole('button', { name: 'Download image' }).click()
+  expect((await dl).suggestedFilename()).toMatch(/-8k\.jpg$/)
+  // Kept on this device.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rssgpt.bjpCard')).template)).toBe('banner')
+  await page.getByRole('radio', { name: 'Leaders in circles' }).click()
+  await expect(page.getByRole('radio', { name: 'Dark' })).toBeVisible()
+})
+
+test('image card: the stage poster, five leaders set and two more the writer adds, no leader in front, one look', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const api = fakeBackend()
+  await signedIn(page, api)
+  await page.goto('/write')
+  await page.getByRole('button', { name: /राम मंदिर परिसर/ }).click()
+  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
+  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  const preview = page.getByLabel('The narrative as an image')
+  await expect(preview).toBeVisible()
+  await page.getByRole('radio', { name: 'Stage poster' }).click()
+  await expect(page.getByText('Add more leaders (0 to 2)')).toBeVisible()
+  await expect(page.getByText(/Main leaders/)).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: 'Dark' })).toHaveCount(0)
+  // Room for six: three more join the three by default.
+  await expect(page.getByText(/Narendra Modi in the middle, with Yogi Adityanath, Amit Shah, Rajnath Singh, Nitin Gadkari, always/)).toBeVisible()
+  // Of the default three, Yogi ji and Rajnath ji are set on this card: Atal ji is the writer's one.
+  await expect(page.getByText('1/2')).toBeVisible()
+  await page.getByRole('combobox', { name: '+ Add a leader' }).click()
+  await expect(page.getByRole('option', { name: 'Amit Shah' })).toHaveCount(0)
+  await page.getByRole('option', { name: 'J. P. Nadda' }).click()
+  await expect(page.getByText('2/2')).toBeVisible()
+  // A list saved with the set leaders in it (as before they were set) still leaves the writer two.
+  await page.evaluate(() => localStorage.setItem('rssgpt.bjpCard', JSON.stringify({ template: 'stage', front: ['modi', 'shah'], team: ['yogi', 'shah', 'rajnath', 'gadkari'] })))
+  await page.reload()
+  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  await expect(page.getByText('0/2')).toBeVisible()
+  await page.getByRole('combobox', { name: '+ Add a leader' }).click()
+  await page.getByRole('option', { name: 'J. P. Nadda' }).click()
+  await expect(page.getByText('1/2')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Download image' })).toBeEnabled({ timeout: 15_000 })
+  await preview.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `${SHOTS}/image-stage.png` })
+  const dl = page.waitForEvent('download', { timeout: 60000 })
+  await page.getByRole('button', { name: 'Download image' }).click()
+  expect((await dl).suggestedFilename()).toMatch(/-8k\.jpg$/)
+  // Back on the circles, the writer's own leaders are kept.
+  await page.getByRole('radio', { name: 'Leaders in circles' }).click()
+  await expect(page.getByText('1/4')).toBeVisible()
 })
 
 test('/write feed: a day with fewer stories than a row stretches them, so no row ends in a hole', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { drawPostImage, PORTRAIT_H, SIZE } from '../../utils/postImage'
-import { cardLeaders } from '../../data/bjpLeaders'
+import { bannerLeaders, cardLeaders, ONE_LOOK, stageLeaders } from '../../data/bjpLeaders'
 import { detailPageCount, drawDetailPage } from '../../utils/detailImage'
 
 // The download's widths, largest first: 8K, then 4K, then the card's own size.
@@ -24,7 +24,9 @@ function toBlob(canvas, type, quality) {
  * words, the look, the size or the writer change. `download()` draws the same
  * card at 8K (or the largest the device can) for the Download button.
  */
-export default function usePostImage({ active, post, look, author, role, photo = '', bjp = null, sanghTemplate = 'classic', format = 'square', handles = null, slides = false }) {
+export default function usePostImage({ active, post, look: chosenLook, author, role, photo = '', bjp = null, sanghTemplate = 'classic', format = 'square', handles = null, slides = false }) {
+  // The BJP's banner and stage cards have one look, the light one, on the card and its slides alike.
+  const look = ONE_LOOK.includes(bjp?.template) && !post?.sangh ? 'light' : chosenLook
   const canvasRef = useRef(null)
   const [file, setFile] = useState(null)
   // The card's options as last drawn, for the large download.
@@ -69,7 +71,7 @@ export default function usePostImage({ active, post, look, author, role, photo =
       handles: handles || null,
       photo,
       format,
-      ...(sangh ? { template: sanghTemplate } : !bjp ? {} : { template: 'classic', ...cardLeaders(bjp.front, bjp.team) }),
+      ...(sangh ? { template: sanghTemplate } : !bjp ? {} : bjp.template === 'stage' ? { template: 'stage', ...stageLeaders(bjp.team) } : bjp.template === 'banner' ? { template: 'banner', ...bannerLeaders(bjp.front, bjp.team) } : { template: 'classic', ...cardLeaders(bjp.front, bjp.team) }),
     }
     lastOpts.current = opts
     // On screen, with no photo yet, the card shows where it goes ("add your

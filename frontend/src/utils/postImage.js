@@ -299,6 +299,17 @@ async function loadSharp(src, scale) {
   return loadImage(src);
 }
 
+// The banner's leaders are drawn larger than the cut-outs (400-600 px): an
+// 1800 px copy (leaders-hd, from the upscaled set) on screen and up to 4K, the
+// 8K copy above that.
+async function loadHd(src, scale) {
+  if (src && scale < 4 && src.includes('/leaders/')) {
+    const hd = await loadImage(src.replace('/leaders/', '/leaders-hd/'));
+    if (hd) return hd;
+  }
+  return loadSharp(src, scale);
+}
+
 function loadImage(src) {
   return new Promise((resolve) => {
     if (!src) { resolve(null); return; }
@@ -734,10 +745,664 @@ function drawLotus(ctx, { logo, light, dy = 0 }) {
   ctx.restore();
 }
 
+/**
+ * The BJP's "banner" card, as a party's event poster is laid out:
+ *
+ *   four leaders in square tiles, top left, each head rising out of its tile
+ *   the party's lotus and name top right, level with the tiles; one leader large on the right under it
+ *   the ground a poster's: pale yellow to bhagwa, silk streaks and a soft glow
+ *   the lotus large in the middle, glowing
+ *   the words in the left column, large: a small line, the headline, the supporting line
+ *   the writer standing bottom left
+ *   the saffron band at the foot: lotus, name, role, handles (drawBjpFooter)
+ *
+ * `front` is one waist-up cut-out (public/leaders), `team` up to four.
+ */
+async function drawBanner(canvas, {
+  headline, body = '', card = {}, look = 'light', author = '', role = '', photo = '', front = null, team: teamSrc = null,
+  placeholder = false, photoLabel = '', handles = null, format = 'square', scale = 1,
+}) {
+  // The banner has one look, the poster's light one (the app offers no switch for it).
+  void look;
+  const light = true;
+  const T = LOOKS.light.bjp;
+  const HT = format === 'portrait' ? PORTRAIT_H : SIZE;
+  const EX = HT - SIZE;
+  const hasHandles = Boolean(handles && (handles.x || handles.facebook || handles.instagram));
+  // A tall band at the foot: the big leader stands behind it, so his photo never ends in mid-air.
+  const footH = (EX ? 250 : 215) + (hasHandles ? 22 : 0);
+  const footY = HT - footH;
+  // The name and role a size larger than the classic card's, not as large as the band.
+  const fk = Math.min(footH / FOOT_H, 1.3);
+  canvas.width = Math.round(SIZE * scale);
+  canvas.height = Math.round(HT * scale);
+  const ctx = canvas.getContext('2d');
+  await loadFonts();
+  const mainSrc = Array.isArray(front) ? front.filter(Boolean)[0] || '' : '';
+  const tileSrc = (Array.isArray(teamSrc) ? teamSrc : []).filter(Boolean).slice(0, 4);
+  const [logo, mainImg, meImg, ...tileImgs] = await Promise.all([
+    loadImage(PARTIES.bjp.logo), loadHd(mainSrc, scale), loadImage(photo), ...tileSrc.map((s) => loadHd(s, scale)),
+  ]);
+  const tiles = tileImgs.filter(Boolean);
+  RES = scale;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  scaleShadows(ctx);
+  ctx.imageSmoothingQuality = 'high';
+  const width = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
+  const me = meImg || (placeholder ? photoPlaceholder(light) : null);
+
+  // Colours: in light, a party poster's ground: pale yellow on the left, warm
+  // in the middle, bright bhagwa on the right, soft silk streaks over it and a
+  // white glow; in dark, the same in deep saffron-brown.
+  const C = light
+    ? { bg: ['#fff8d6', '#ffe98c', '#ffc53f', '#ff9a1a', '#f27500'], ink: '#5a1a06', head: ['#e8550c', '#b8360a'], headLine: '#ffffff',
+      silk: ['rgba(255,255,255,0.55)', 'rgba(255,214,120,0.5)', 'rgba(255,120,0,0.45)'], glow: 'rgba(255,255,245,' }
+    : { bg: ['#6a2208', '#4a1606', '#2a0c03', '#1a0702'], ink: '#ffe9cf', head: ['#ffb347', '#ff8a1f'], headLine: '#2a0c03',
+      silk: ['rgba(255,153,51,0.22)', 'rgba(255,190,110,0.16)', 'rgba(226,97,28,0.25)'], glow: 'rgba(255,170,80,' };
+
+  // ── Ground ──────────────────────────────────────────────────────────────
+  {
+    const g = ctx.createLinearGradient(0, HT * 0.15, SIZE, HT * 0.85);
+    C.bg.forEach((c, i) => g.addColorStop(i / (C.bg.length - 1), c));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, SIZE, HT);
+    // Silk: broad ribbons sweeping down the right half, blurred soft.
+    const [sc, sg] = sheet(SIZE, HT);
+    const ribbons = [
+      [[460, -60], [760, 260], [900, 120], [1160, 520], 150, 0],
+      [[620, -40], [860, 420], [1000, 280], [1180, 760], 110, 1],
+      [[520, 380], [820, 620], [980, 560], [1200, 980], 170, 2],
+      [[760, 120], [900, 520], [1080, 640], [1160, 1100], 80, 0],
+    ];
+    if ('filter' in sg) sg.filter = 'blur(26px)';
+    sg.lineCap = 'round';
+    for (const [a, b, c, d, w, k] of ribbons) {
+      sg.beginPath();
+      sg.moveTo(a[0], a[1] + (d[1] > 900 ? EX * 0.6 : 0));
+      sg.bezierCurveTo(b[0], b[1] + EX * 0.3, c[0], c[1] + EX * 0.3, d[0], d[1] + EX * 0.6);
+      sg.lineWidth = w;
+      sg.strokeStyle = C.silk[k];
+      sg.stroke();
+    }
+    ctx.drawImage(sc, 0, 0, SIZE, HT);
+    // A white glow high in the middle, and a bright flare low on the right.
+    const glowAt = (x, y, r, a) => {
+      const gl = ctx.createRadialGradient(x, y, 0, x, y, r);
+      gl.addColorStop(0, `${C.glow}${a})`);
+      gl.addColorStop(0.45, `${C.glow}${a * 0.45})`);
+      gl.addColorStop(1, `${C.glow}0)`);
+      ctx.fillStyle = gl;
+      ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    };
+    glowAt(470, 150 + EX * 0.1, 420, light ? 0.85 : 0.35);
+    glowAt(SIZE - 70, HT * 0.58, 280, light ? 0.6 : 0.25);
+  }
+
+  // The big leader's place, right: his head under the party's badge, his foot
+  // behind the band at the bottom.
+  // The tiles' row (top left), which the party's name (top right) keeps level with.
+  const TILE_S = 112;
+  const TILE_TOP = 80;
+  const TILE_OVER = 40; // how far a head rises above its tile
+  const TILE_L = 28;
+  const TILE_GAP = 12;
+  const BADGE_BOTTOM = TILE_TOP + TILE_S;
+  let lead = null;
+  if (mainImg) {
+    const s = Math.min((footY + 40 - BADGE_BOTTOM - 10) / mainImg.height, 620 / mainImg.width);
+    lead = { w: mainImg.width * s, h: mainImg.height * s };
+    lead.x = SIZE + 40 - lead.w;
+    lead.y = footY + 40 - lead.h;
+  }
+  // The lotus large in the card's middle, glowing, behind the words and the leader.
+  if (logo) {
+    const lw = 700 + EX * 0.2;
+    const lh = (logo.height / logo.width) * lw;
+    const lcx = SIZE / 2;
+    const lcy = footY / 2 + 20;
+    const halo = ctx.createRadialGradient(lcx, lcy, 0, lcx, lcy, lw * 0.62);
+    halo.addColorStop(0, light ? 'rgba(255,255,235,0.9)' : 'rgba(255,153,51,0.35)');
+    halo.addColorStop(0.5, light ? 'rgba(255,214,140,0.45)' : 'rgba(255,120,30,0.14)');
+    halo.addColorStop(1, 'rgba(255,200,120,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(lcx - lw, lcy - lw, lw * 2, lw * 2);
+    const lotus = tinted(logo, lw, lh, light ? '#f07a1a' : '#ff9933');
+    ctx.save();
+    ctx.globalAlpha = light ? 0.34 : 0.3;
+    ctx.shadowColor = light ? 'rgba(255,140,30,0.9)' : 'rgba(255,170,70,0.9)';
+    ctx.shadowBlur = 36;
+    // Its thin line drawn thicker: laid over itself round a small circle.
+    for (let a = 0; a < 8; a += 1) {
+      ctx.drawImage(lotus, lcx - lw / 2 + Math.cos((a * Math.PI) / 4) * 2.5, lcy - lh / 2 + Math.sin((a * Math.PI) / 4) * 2.5, lw, lh);
+    }
+    ctx.restore();
+  }
+
+  // ── The big leader, right ───────────────────────────────────────────────
+  if (lead) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(80,25,0,0.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
+    ctx.drawImage(fadedFoot(mainImg, lead.w, lead.h, 40), lead.x, lead.y, lead.w, lead.h);
+    ctx.restore();
+  }
+
+  // ── The party, top right, level with the tiles: the lotus as tall as a
+  // tile and the head above it, its name and its line beside it, on the ground itself (no box).
+  {
+    const name = PARTIES.bjp.name;
+    const line = PARTIES.bjp.line;
+    // As tall as the tiles with the heads above them.
+    const R = (TILE_S + TILE_OVER) / 2;
+    const cy = TILE_TOP - TILE_OVER + R;
+    let ns = 60;
+    let ls = 40;
+    // Centred in the room right of the tiles: the whole width with none, the
+    // right end with four.
+    const from = tiles.length ? TILE_L + tiles.length * (TILE_S + TILE_GAP) - TILE_GAP + 24 : 30;
+    const avail = SIZE - 30 - from;
+    const room = Math.min(520, avail - 2 * R - 18);
+    while (ns > 30 && width(`700 ${ns}px ${HIND}`, name) > room) ns -= 1;
+    while (ls > 22 && width(`700 ${ls}px ${HIND}`, line) > room) ls -= 1;
+    const tw = Math.max(width(`700 ${ns}px ${HIND}`, name), width(`700 ${ls}px ${HIND}`, line));
+    const x0 = from + Math.max(0, (avail - (2 * R + 18 + tw)) / 2);
+    const lcx = x0 + R;
+    const tx = x0 + 2 * R + 18;
+    ctx.save();
+    ctx.shadowColor = 'rgba(80,25,0,0.35)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+    ctx.beginPath(); ctx.arc(lcx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#ff9933'; ctx.fill();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(lcx, cy, R - 5, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+    if (logo) {
+      const lw = (R - 5) * 1.5;
+      const lh = (logo.height / logo.width) * lw;
+      const lotus = tinted(logo, lw, lh, '#e2611c');
+      for (let a = 0; a < 8; a += 1) ctx.drawImage(lotus, lcx - lw / 2 + Math.cos((a * Math.PI) / 4) * 1.3, cy - lh / 2 + 4 + Math.sin((a * Math.PI) / 4) * 1.3, lw, lh);
+    }
+    // The name and the line together as tall as the tile, centred on it.
+    const blockH = ns * 0.95 + 14 + ls;
+    const top = cy - blockH / 2;
+    ctx.textAlign = 'left';
+    ctx.save();
+    ctx.shadowColor = light ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 10;
+    ctx.fillStyle = light ? '#5a1a06' : '#ffffff';
+    ctx.font = `700 ${ns}px ${HIND}`;
+    ctx.fillText(name, tx, top + ns * 0.82);
+    ctx.fillStyle = light ? '#c2410c' : '#ffb347';
+    ctx.font = `700 ${ls}px ${HIND}`;
+    ctx.fillText(line, tx, top + ns * 0.95 + 14 + ls * 0.82);
+    ctx.restore();
+  }
+
+  // Party stripe.
+  ['#ff9933', '#ffffff', '#138808'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect((i * SIZE) / 3, 0, SIZE / 3 + 1, 10); });
+
+  // ── Four leaders in square tiles, heads out of the top ──────────────────
+  const S = TILE_S;
+  const GAP = TILE_GAP;
+  const OVER = TILE_OVER;
+  const tileTop = TILE_TOP;
+  let tx = TILE_L;
+  tiles.forEach((img) => {
+    ctx.save();
+    ctx.shadowColor = 'rgba(80,25,0,0.35)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+    roundRect(ctx, tx, tileTop, S, S, 10);
+    const tg = ctx.createLinearGradient(0, tileTop, 0, tileTop + S);
+    tg.addColorStop(0, '#ffb347'); tg.addColorStop(1, '#e2611c');
+    ctx.fillStyle = tg; ctx.fill();
+    ctx.restore();
+    ctx.save();
+    roundRect(ctx, tx, tileTop, S, S, 10);
+    ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.restore();
+    // The person large: arms cut at the tile's sides, the head's top OVER above it.
+    const { sx: bx, sy: by, sw } = personSquare(img);
+    const k = (S * 1.5) / sw;
+    const dx = tx + S / 2 - (bx + sw / 2) * k;
+    const dy = tileTop - OVER - by * k;
+    ctx.save();
+    // Open above the tile (the head), closed at its sides below the top and at its foot.
+    ctx.beginPath();
+    ctx.rect(tx + 2, tileTop - OVER - 4, S - 4, S + OVER + 2);
+    ctx.clip();
+    ctx.drawImage(img, dx, dy, img.width * k, img.height * k);
+    ctx.restore();
+    tx += S + GAP;
+  });
+
+  // ── The writer, bottom left, standing on the footer ─────────────────────
+  let meBox = null;
+  if (me) {
+    const s = Math.min((470 + EX * 0.3) / me.height, 330 / me.width);
+    meBox = { w: me.width * s, h: me.height * s, standing: true, x: 12 };
+    meBox.y = HT - meBox.h;
+  }
+
+  // ── The words, centred in the left column, as large as the room allows ──
+  // No box: the small line, the headline large, the supporting line under it,
+  // all between the tiles and the writer's head; across the card when no leader stands on the right.
+  const colL = mainImg ? 28 : 60;
+  const colW = mainImg ? 560 : SIZE - 120;
+  const mid = colL + colW / 2;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  // Always under the row of the tiles and the party's name, with tiles or without.
+  const top = TILE_TOP + TILE_S + 26;
+  const bottom = (meBox ? meBox.y + 6 : footY - 30) - 12;
+  const kicker = noDashes(card.kicker || PARTIES.bjp.kicker);
+  const firstPara = noDashes(String(body || '').split('\n').map((s) => s.trim()).filter(Boolean)[0] || '');
+  const subText = noDashes(card.sub || '') || firstPara;
+  const measure = (font) => (sz, s) => width(`700 ${sz}px ${font}`, s);
+  const layout = (withSub) => {
+    const k = fit(kicker, { width: colW - 20, height: 92, max: 40, min: 28, lineHeight: 1.25, measureAt: measure(HIND) });
+    const kLines = k.lines.slice(0, 2);
+    const kH = kLines.length * k.size * 1.25 + 10;
+    const sub = withSub && subText
+      ? fit(subText, { width: colW - 20, height: 150, max: 42, min: 30, lineHeight: 1.25, measureAt: measure(HIND) })
+      : null;
+    const sH = sub ? Math.min(sub.lines.length, 3) * sub.size * 1.25 + 18 : 0;
+    // A little smaller with one leader or none on top; never wider than the column with its white edge.
+    const hw = colW - 24;
+    const h = fit(headline, { width: hw, height: bottom - top - kH - sH, max: tiles.length > 1 ? 150 : 126, min: 56, lineHeight: 1.02, measureAt: measure(KHAND) });
+    const hLines = balance(h.lines, hw, (x) => width(`700 ${h.size}px ${KHAND}`, x)).slice(0, 5);
+    return { k, kLines, kH, sub, sH, h, hLines, total: kH + hLines.length * h.size * 1.02 + sH };
+  };
+  // The supporting line only when the headline stays large with it.
+  let L = layout(true);
+  if (L.sub && L.h.size < 92) L = layout(false);
+  let y = top + Math.max(0, (bottom - top - L.total) / 2);
+
+  ctx.fillStyle = C.ink;
+  ctx.font = `700 ${L.k.size}px ${HIND}`;
+  L.kLines.forEach((l) => { y += L.k.size * 1.25; ctx.fillText(l, mid, y - L.k.size * 0.25); });
+  y += 10;
+
+  // The headline: Khand, large, saffron-red with a white edge, as a poster's name is.
+  ctx.font = `700 ${L.h.size}px ${KHAND}`;
+  ctx.lineJoin = 'round';
+  L.hLines.forEach((l) => {
+    y += L.h.size * 1.02;
+    const by = y - L.h.size * 0.16;
+    ctx.save();
+    ctx.shadowColor = 'rgba(80,25,0,0.3)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+    ctx.lineWidth = L.h.size * 0.11; ctx.strokeStyle = C.headLine; ctx.strokeText(l, mid, by);
+    ctx.restore();
+    const hg = ctx.createLinearGradient(0, by - L.h.size * 0.8, 0, by);
+    hg.addColorStop(0, C.head[0]); hg.addColorStop(1, C.head[1]);
+    ctx.fillStyle = hg;
+    ctx.fillText(l, mid, by);
+  });
+
+  if (L.sub) {
+    y += 18;
+    ctx.fillStyle = C.ink;
+    ctx.font = `700 ${L.sub.size}px ${HIND}`;
+    balance(L.sub.lines, colW - 20, (x) => width(`700 ${L.sub.size}px ${HIND}`, x)).slice(0, 3)
+      .forEach((l) => { y += L.sub.size * 1.25; ctx.fillText(l, mid, y - L.sub.size * 0.25); });
+  }
+
+  // The writer's photo and the saffron band.
+  drawBjpFooter(ctx, { T, footY, footH, HT, fk, me, meBox, light, logo, author, role, handles, photoLabel, meImg });
+  ctx.textAlign = 'left';
+}
+
+// The platforms' own marks beside the writer's handles (Simple Icons, CC0; 24 x 24 paths).
+const HANDLE_PATHS = {
+  x: 'M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z',
+  facebook: 'M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z',
+  instagram: 'M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.668 1.0745-1.3373 1.3795-2.1279.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077',
+};
+
+/**
+ * A platform's own mark, D across, its top left at (x, y): X white on a black
+ * disc, Facebook's blue disc with its f, Instagram's glyph white on its
+ * purple-to-orange rounded square.
+ */
+function drawHandleIcon(ctx, platform, x, y, D) {
+  const d = HANDLE_PATHS[platform];
+  if (!d || typeof Path2D === 'undefined') return;
+  const mark = (size, color) => {
+    ctx.save();
+    ctx.translate(x + (D - size) / 2, y + (D - size) / 2);
+    ctx.scale(size / 24, size / 24);
+    ctx.fillStyle = color;
+    ctx.fill(new Path2D(d));
+    ctx.restore();
+  };
+  if (platform === 'facebook') {
+    // The mark is the blue disc itself; white shows through the f.
+    ctx.beginPath(); ctx.arc(x + D / 2, y + D / 2, D * 0.46, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+    mark(D, '#1877F2');
+    return;
+  }
+  if (platform === 'instagram') {
+    const g = ctx.createRadialGradient(x + D * 0.3, y + D * 1.05, 0, x + D * 0.3, y + D * 1.05, D * 1.3);
+    g.addColorStop(0, '#fdf497'); g.addColorStop(0.1, '#fdf497'); g.addColorStop(0.45, '#fd5949'); g.addColorStop(0.6, '#d6249f'); g.addColorStop(0.9, '#285AEB');
+    roundRect(ctx, x, y, D, D, D * 0.28);
+    ctx.fillStyle = g; ctx.fill();
+    mark(D * 0.66, '#ffffff');
+    return;
+  }
+  ctx.beginPath(); ctx.arc(x + D / 2, y + D / 2, D / 2, 0, Math.PI * 2); ctx.fillStyle = '#000000'; ctx.fill();
+  mark(D * 0.56, '#ffffff');
+}
+
+/** The party's lotus in a white disc inside a saffron-and-green ring. */
+function drawLotusSeal(ctx, { logo, cx, cy, r }) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(90,30,0,0.35)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.restore();
+  const w = Math.max(5, r * 0.09);
+  ctx.lineWidth = w;
+  ctx.beginPath(); ctx.arc(cx, cy, r - w / 2, Math.PI * 0.98, Math.PI * 2.02); ctx.strokeStyle = '#f47b20'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r - w / 2, Math.PI * 0.02, Math.PI * 0.98); ctx.strokeStyle = '#138808'; ctx.stroke();
+  if (logo) {
+    const lw = r * 1.18;
+    const lh = (logo.height / logo.width) * lw;
+    const lotus = tinted(logo, lw, lh, '#1d1d1d');
+    for (let a = 0; a < 8; a += 1) ctx.drawImage(lotus, cx - lw / 2 + Math.cos((a * Math.PI) / 4) * 1.2, cy - lh / 2 + r * 0.04 + Math.sin((a * Math.PI) / 4) * 1.2, lw, lh);
+  }
+}
+
+/**
+ * The BJP's "stage" card, as a party's greeting poster is laid out:
+ *
+ *   the leaders across the top: Modi ji in the middle, larger; four set leaders and the writer's two either side
+ *   the lotus in a saffron-and-green ring, over a wide cream card
+ *   on the card: the headline large in red, the kicker on a saffron ribbon, the supporting line
+ *   the writer bottom left, as large as on the other cards
+ *   beside the writer: the lotus, the name in red, the role, the handles
+ *   Shri Ram Janmabhoomi Mandir faint in the background, low on the right; a saffron band at the foot
+ *
+ * One look (light). `front` is the middle leader, `team` the rest in order; waist-up cut-outs (public/leaders).
+ */
+const RAM_MANDIR = '/post-card/ram-mandir.webp';
+
+async function drawStage(canvas, {
+  headline, body = '', card = {}, author = '', role = '', photo = '', front = null, team: teamSrc = null,
+  placeholder = false, photoLabel = '', handles = null, format = 'square', scale = 1,
+}) {
+  const HT = format === 'portrait' ? PORTRAIT_H : SIZE;
+  const tall = HT > SIZE;
+  // Where things go: the tall card has more room; the square is the same, closer.
+  const L = tall
+    ? { tileS: 124, bigS: 166, tileY: 30, gap: 12, sealY: 318, sealR: 88, cardTop: 368, cardBottom: 920, bandH: 32, meH: 580, meW: 440, meX: 56 }
+    : { tileS: 114, bigS: 150, tileY: 24, gap: 10, sealY: 268, sealR: 72, cardTop: 306, cardBottom: 716, bandH: 28, meH: 460, meW: 360, meX: 44 };
+  canvas.width = Math.round(SIZE * scale);
+  canvas.height = Math.round(HT * scale);
+  const ctx = canvas.getContext('2d');
+  await loadFonts();
+  const tileSrc = (Array.isArray(teamSrc) ? teamSrc : []).filter(Boolean).slice(0, 6);
+  // The leader in the middle tile, larger (Modi ji on this card; data/bjpLeaders.stageLeaders).
+  const midSrc = Array.isArray(front) ? front.filter(Boolean)[0] || '' : '';
+  const [logo, meImg, mandir, midImg, ...tileImgs] = await Promise.all([
+    loadImage(PARTIES.bjp.logo), loadImage(photo), loadImage(RAM_MANDIR), loadHd(midSrc, scale), ...tileSrc.map((s) => loadHd(s, scale)),
+  ]);
+  const tiles = tileImgs.filter(Boolean);
+  RES = scale;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  scaleShadows(ctx);
+  ctx.imageSmoothingQuality = 'high';
+  const width = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
+  const me = meImg || (placeholder ? photoPlaceholder(true) : null);
+  // The writer's head is where the card's words must end; the card ends a little
+  // below it, so no empty card stands behind the photo.
+  const meTop = me ? HT - Math.min(L.meH / me.height, L.meW / me.width) * me.height : Infinity;
+  const cardBottom = Math.min(L.cardBottom, meTop + (tall ? 70 : 56));
+  const RED = '#e5401b';
+  const INK = '#4a1a08';
+
+  // ── Ground: warm peach, rally flags faint behind, white low down ────────
+  {
+    const g = ctx.createLinearGradient(0, 0, 0, HT);
+    g.addColorStop(0, '#f9c79c'); g.addColorStop(0.45, '#f6b583'); g.addColorStop(0.78, '#fbd9bb'); g.addColorStop(1, '#fff4ea');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, SIZE, HT);
+    const [fc, fg] = sheet(SIZE, HT);
+    if ('filter' in fg) fg.filter = 'blur(10px)';
+    const flags = [[60, 300, 0.2], [240, 230, -0.1], [760, 220, 0.15], [930, 320, -0.2], [520, 170, 0.05], [30, 560, -0.15], [990, 560, 0.1]];
+    for (const [fx, fy, a] of flags) {
+      fg.save(); fg.translate(fx, fy * (HT / SIZE)); fg.rotate(a);
+      fg.fillStyle = 'rgba(226,97,28,0.28)';
+      fg.fillRect(-4, 0, 8, 260);
+      fg.beginPath(); fg.moveTo(4, 0); fg.lineTo(150, 30); fg.lineTo(150, 100); fg.lineTo(4, 80); fg.closePath();
+      fg.fillStyle = 'rgba(240,110,30,0.32)'; fg.fill();
+      fg.restore();
+    }
+    ctx.drawImage(fc, 0, 0, SIZE, HT);
+    const cy = (L.cardTop + cardBottom) / 2;
+    const glow = ctx.createRadialGradient(SIZE / 2, cy, 0, SIZE / 2, cy, 680);
+    glow.addColorStop(0, 'rgba(255,248,236,0.75)'); glow.addColorStop(1, 'rgba(255,248,236,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, SIZE, HT);
+  }
+
+  // Shri Ram Mandir in the background, large and faint, low on the right.
+  if (mandir) {
+    const w = tall ? 900 : 780;
+    const h = (mandir.height / mandir.width) * w;
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.drawImage(fadedFoot(mandir, w, h, h * 0.25), SIZE + 40 - w, HT - L.bandH + 10 - h, w, h);
+    ctx.restore();
+  }
+
+  // ── The leaders across the top: the middle one larger, the rest either side ──
+  {
+    const S = L.tileS;
+    const B = midImg ? L.bigS : 0;
+    // Split as the list comes (data/bjpLeaders.stageLeaders): the writer's first
+    // and two set leaders on the left, the other two set and the writer's second on the right.
+    const half = Math.ceil(tiles.length / 2);
+    const row = [...tiles.slice(0, half).map((img) => [img, S]), ...(midImg ? [[midImg, B]] : []), ...tiles.slice(half).map((img) => [img, S])];
+    const total = row.reduce((a, [, z]) => a + z, 0) + Math.max(0, row.length - 1) * L.gap;
+    const base = L.tileY + Math.max(S, B); // every tile stands on one line
+    let x = (SIZE - total) / 2;
+    row.forEach(([img, Z]) => {
+      const y = base - Z;
+      ctx.save();
+      ctx.shadowColor = 'rgba(90,30,0,0.3)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 4, y - 4, Z + 8, Z + 8);
+      ctx.restore();
+      const tg = ctx.createLinearGradient(0, y, 0, y + Z);
+      tg.addColorStop(0, '#fbd3a8'); tg.addColorStop(1, '#f08a3c');
+      ctx.fillStyle = tg;
+      ctx.fillRect(x, y, Z, Z);
+      const { sx: bx, sy: by, sw } = personSquare(img);
+      const k = (Z * 1.22) / sw;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, y, Z, Z); ctx.clip();
+      ctx.drawImage(img, x + Z / 2 - (bx + sw / 2) * k, y + Z * 0.06 - by * k, img.width * k, img.height * k);
+      ctx.restore();
+      x += Z + L.gap;
+    });
+  }
+
+  // ── The cream card, wide; the seal over its top edge ────────────────────
+  const cL = 90;
+  const cR = SIZE - 90;
+  ctx.save();
+  ctx.shadowColor = 'rgba(110,40,0,0.28)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+  roundRect(ctx, cL, L.cardTop, cR - cL, cardBottom - L.cardTop, 20);
+  const cg = ctx.createLinearGradient(0, L.cardTop, 0, cardBottom);
+  cg.addColorStop(0, '#fff6ea'); cg.addColorStop(1, '#fde9d2');
+  ctx.fillStyle = cg; ctx.fill();
+  ctx.restore();
+  drawLotusSeal(ctx, { logo, cx: SIZE / 2, cy: L.sealY, r: L.sealR });
+
+  // ── On the card: the headline, the ribbon, the supporting line ──────────
+  {
+    const top = L.sealY + L.sealR + 10;
+    // The words end above the writer's head, which stands over the card's corner.
+    const bottom = Math.min(cardBottom - 24, meTop - 6);
+    const w = cR - cL - 80;
+    const mid = SIZE / 2;
+    const kicker = noDashes(card.kicker || PARTIES.bjp.kicker);
+    const firstPara = noDashes(String(body || '').split('\n').map((s) => s.trim()).filter(Boolean)[0] || '');
+    const subText = noDashes(card.sub || '') || firstPara;
+    const lay = (withSub) => {
+      let ks = tall ? 54 : 48;
+      while (ks > 28 && width(`700 ${ks}px ${HIND}`, kicker) > w - 100) ks -= 1;
+      const ribH = ks * 1.7;
+      const sub = withSub && subText
+        ? fit(subText, { width: w - 10, height: tall ? 190 : 130, max: tall ? 42 : 36, min: 26, lineHeight: 1.28, measureAt: (sz, s) => width(`600 ${sz}px ${HIND}`, s) })
+        : null;
+      const subH = sub ? Math.min(sub.lines.length, 4) * sub.size * 1.28 + 18 : 0;
+      const h = fit(headline, { width: w, height: bottom - top - ribH - 24 - subH, max: tall ? 160 : 140, min: 56, lineHeight: 1.02, measureAt: (sz, s) => width(`700 ${sz}px ${KHAND}`, s) });
+      const hl = balance(h.lines, w, (s) => width(`700 ${h.size}px ${KHAND}`, s)).slice(0, 4);
+      return { ks, ribH, sub, subH, h, hl, total: hl.length * h.size * 1.02 + 24 + ribH + subH };
+    };
+    let P = lay(true);
+    if (P.sub && P.h.size < 88) P = lay(false);
+    let y = top + Math.max(0, (bottom - top - P.total) / 2);
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${P.h.size}px ${KHAND}`;
+    P.hl.forEach((l) => {
+      y += P.h.size * 1.02;
+      ctx.save();
+      ctx.shadowColor = 'rgba(150,40,0,0.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+      ctx.fillStyle = RED;
+      ctx.fillText(l, mid, y - P.h.size * 0.16);
+      ctx.restore();
+    });
+    // The ribbon: saffron, its ends notched.
+    y += 24;
+    const rw = width(`700 ${P.ks}px ${HIND}`, kicker) + 110;
+    const rx = mid - rw / 2;
+    const n = P.ribH * 0.3;
+    ctx.save();
+    ctx.shadowColor = 'rgba(120,40,0,0.3)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+    ctx.beginPath();
+    ctx.moveTo(rx, y); ctx.lineTo(rx + rw, y); ctx.lineTo(rx + rw - n, y + P.ribH / 2); ctx.lineTo(rx + rw, y + P.ribH);
+    ctx.lineTo(rx, y + P.ribH); ctx.lineTo(rx + n, y + P.ribH / 2); ctx.closePath();
+    const rg = ctx.createLinearGradient(0, y, 0, y + P.ribH);
+    rg.addColorStop(0, '#f6892a'); rg.addColorStop(1, '#e2611c');
+    ctx.fillStyle = rg; ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${P.ks}px ${HIND}`;
+    ctx.fillText(kicker, mid, y + P.ribH / 2 + P.ks * 0.34);
+    y += P.ribH;
+    if (P.sub) {
+      y += 18;
+      ctx.fillStyle = INK;
+      ctx.font = `600 ${P.sub.size}px ${HIND}`;
+      balance(P.sub.lines, w - 10, (s) => width(`600 ${P.sub.size}px ${HIND}`, s)).slice(0, 4)
+        .forEach((l) => { y += P.sub.size * 1.28; ctx.fillText(l, mid, y - P.sub.size * 0.28); });
+    }
+  }
+
+  // ── The foot: the band, the writer, the name, Shri Ram Mandir ───────────
+  const bandY = HT - L.bandH;
+  {
+    const bg = ctx.createLinearGradient(0, bandY, 0, HT);
+    bg.addColorStop(0, '#f6892a'); bg.addColorStop(1, '#e2611c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, bandY, SIZE, L.bandH);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, bandY, SIZE, 4);
+  }
+  let meBox = null;
+  if (me) {
+    const s = Math.min(L.meH / me.height, L.meW / me.width);
+    // Set in from the left edge, not in the corner.
+    meBox = { w: me.width * s, h: me.height * s, x: L.meX };
+    meBox.y = HT - meBox.h;
+  }
+  const left = meBox ? meBox.x + meBox.w + 10 : 40;
+  const right = SIZE - 30;
+  // The name block: the lotus large, the name, the role and the handles beside
+  // it; the whole centred between the writer's photo and the card's right edge,
+  // and in the middle of the room under the card.
+  {
+    const zoneTop = cardBottom + (tall ? 30 : 22);
+    const R = tall ? 80 : 68;
+    const GAP = 22;
+    const room = right - left - 2 * R - GAP; // widest the words may be
+    const hs = [['x', handles?.x], ['facebook', handles?.facebook], ['instagram', handles?.instagram]]
+      .map(([k, v]) => [k, String(v || '').trim().replace(/^@?/, '@')]).filter(([, v]) => v.length > 1);
+    let ns = tall ? 84 : 72;
+    let nameLines = [author];
+    while (ns > 36 && width(`700 ${ns}px ${KHAND}`, author) > room) {
+      const two = headlineLines(author);
+      if (two[1] && Math.max(width(`700 ${ns}px ${KHAND}`, two[0]), width(`700 ${ns}px ${KHAND}`, two[1])) <= room) { nameLines = two; break; }
+      ns -= 2;
+    }
+    let rs = tall ? 34 : 30;
+    while (rs > 18 && width(`700 ${rs}px ${HIND}`, role) > room) rs -= 1;
+    const HS = tall ? 24 : 21;
+    const D = HS * 1.2;
+    // The handles in rows that fit the room.
+    const rows = [];
+    for (const [k, v] of hs) {
+      const w = D + 6 + width(`600 ${HS}px ${POPPINS}`, v);
+      const row = rows[rows.length - 1];
+      if (row && row.w + 18 + w <= room) { row.items.push([k, v, w]); row.w += 18 + w; } else rows.push({ items: [[k, v, w]], w });
+    }
+    const textW = Math.max(
+      author ? Math.max(...nameLines.map((l) => width(`700 ${ns}px ${KHAND}`, l))) : 0,
+      role ? width(`700 ${rs}px ${HIND}`, role) : 0,
+      ...rows.map((r) => r.w),
+    );
+    const blockW = 2 * R + GAP + textW;
+    const x0 = left + Math.max(0, (right - left - blockW) / 2);
+    const tx = x0 + 2 * R + GAP;
+    const blockH = (author ? nameLines.length * ns * 0.98 : 0) + (role ? rs + 10 : 0) + (rows.length ? rows.length * (D + 8) + 6 : 0);
+    const H = Math.max(blockH, 2 * R);
+    const top = zoneTop + Math.max(0, (bandY - 16 - zoneTop - H) / 2);
+    drawLotusSeal(ctx, { logo, cx: x0 + R, cy: top + H / 2, r: R });
+    let y = top + (H - blockH) / 2;
+    ctx.textAlign = 'left';
+    if (author) {
+      ctx.fillStyle = RED;
+      ctx.font = `700 ${ns}px ${KHAND}`;
+      nameLines.forEach((l) => { y += ns * 0.98; ctx.fillText(l, tx, y - ns * 0.16); });
+    }
+    if (role) {
+      y += rs + 8;
+      ctx.fillStyle = INK;
+      ctx.font = `700 ${rs}px ${HIND}`;
+      ctx.fillText(role, tx, y - rs * 0.2);
+    }
+    if (rows.length) {
+      y += 12;
+      for (const row of rows) {
+        let hx = tx;
+        for (const [k, v, w] of row.items) {
+          drawHandleIcon(ctx, k, hx, y, D);
+          ctx.textAlign = 'left';
+          ctx.font = `600 ${HS}px ${POPPINS}`;
+          ctx.fillStyle = INK;
+          ctx.fillText(v, hx + D + 6, y + D * 0.76);
+          hx += w + 18;
+        }
+        y += D + 8;
+      }
+    }
+  }
+  // The writer last, over the band and the card's corner.
+  if (me && meBox) {
+    const gx = meBox.x + meBox.w / 2;
+    const gl = ctx.createRadialGradient(gx, meBox.y + meBox.h * 0.4, 0, gx, meBox.y + meBox.h * 0.4, meBox.w * 0.8);
+    gl.addColorStop(0, 'rgba(255,255,255,0.6)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gl;
+    ctx.fillRect(meBox.x - meBox.w * 0.4, meBox.y - meBox.h * 0.2, meBox.w * 1.8, meBox.h * 1.2);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6;
+    ctx.drawImage(me, meBox.x, meBox.y, meBox.w, meBox.h);
+    ctx.restore();
+    if (photoLabel && meImg) drawPhotoTag(ctx, { meBox, label: photoLabel, light: true });
+  }
+  ctx.textAlign = 'left';
+}
+
 export async function drawPostImage(canvas, {
   headline: rawHeadline, body: _body, hashtags: _hashtags = [], party = 'bjp', look = 'dark', card = {}, author = '', role = '', photo = '',
-  // The BJP's card only: 'classic' (the leaders right), 'mirror' (left) or
-  // 'poster' (the headline across the top, the leaders below it); the two
+  // The BJP's card only: 'classic' (the leaders right), 'mirror' (left),
+  // 'poster' (the headline across the top, the leaders below it) or 'banner'
+  // (four leaders in square tiles, one large, as an event poster; drawBanner) or
+  // 'stage' (six leaders in tiles, the lotus over a cream card, Shri Ram Mandir; drawStage); the two
   // leaders in front (one set photo, or two cut-outs); 0-4 round photos.
   template = 'classic', front = null, team: teamOverride = null,
   // No photo yet: show where it goes (the on-screen preview, never the file).
@@ -755,6 +1420,13 @@ export async function drawPostImage(canvas, {
   // The Sangh's card: 'classic' (Akhand Bharat and the dhwaj) or 'ram' (Shri Ram before the sun).
   const ramHero = PARTIES[party]?.mirror && template === 'ram';
   const headline = noDashes(rawHeadline);
+  // The banner: its own layout (drawBanner), the BJP's footer shared.
+  if (!PARTIES[party]?.mirror && template === 'stage') {
+    return drawStage(canvas, { headline, body: _body, card, author, role, photo, front, team: teamOverride, placeholder, photoLabel, handles, format, scale });
+  }
+  if (!PARTIES[party]?.mirror && template === 'banner') {
+    return drawBanner(canvas, { headline, body: _body, card, look, author, role, photo, front, team: teamOverride, placeholder, photoLabel, handles, format, scale });
+  }
   const P0 = PARTIES[party] || PARTIES.bjp;
   const bjpParty = !P0.mirror;
   const bjpTpl = ['classic', 'mirror', 'poster'].includes(template) ? template : 'classic';
@@ -1404,122 +2076,128 @@ export async function drawPostImage(canvas, {
   // The BJP's footer, as the Sangh's: the name large in Khand between two
   // saffron marks, the role under it in the accent, the brand on the right.
   // No hashtags. Centred in the room left of the brand.
+  drawBjpFooter(ctx, { T, footY, footH, HT, fk, me, meBox, light, logo, author, role, handles, photoLabel, meImg });
+  ctx.textAlign = 'left';
+}
+
+/**
+ * The BJP card's footer: a saffron poster band (its left end cut on a slant),
+ * the writer's photo standing over its left end when there is one, then the
+ * lotus, the name large, the role and the social handles. Shared by every BJP template.
+ */
+function drawBjpFooter(ctx, { T, footY, footH, HT, fk, me, meBox, light, logo, author, role, handles, photoLabel = '', meImg = null }) {
+  const width = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
+  const cy = footY + footH / 2 + 2;
+  // The poster band: saffron, its left end cut on a slant, a darker edge on top.
   {
-    // The poster band: saffron, its left end cut on a slant, a darker edge on top.
+    const x0 = Math.max(0, (meBox?.standing ? meBox.x + meBox.w * 0.55 : 0));
+    const g = ctx.createLinearGradient(0, footY, 0, HT);
+    g.addColorStop(0, '#f58a2a'); g.addColorStop(1, '#e2611c');
+    ctx.fillStyle = T.foot;
+    ctx.fillRect(0, footY, SIZE, footH);
+    ctx.beginPath();
+    ctx.moveTo(x0 + 46, footY - 14);
+    ctx.lineTo(SIZE, footY - 14);
+    ctx.lineTo(SIZE, HT);
+    ctx.lineTo(x0, HT);
+    ctx.closePath();
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = -2;
+    ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#b8470c';
+    ctx.fillRect(x0 + 46, footY - 14, SIZE - x0 - 46, 5);
+  }
+  if (me && meBox?.standing) {
+    const gx = meBox.x + meBox.w / 2;
+    const gy = meBox.y + meBox.h * 0.4;
+    const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, meBox.w * 0.8);
+    g.addColorStop(0, light ? 'rgba(255,170,80,0.55)' : 'rgba(255,140,40,0.5)');
+    g.addColorStop(1, 'rgba(255,140,40,0)');
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, SIZE, footY); ctx.clip();
+    ctx.fillStyle = g;
+    ctx.fillRect(meBox.x - meBox.w * 0.4, meBox.y - meBox.h * 0.2, meBox.w * 1.8, meBox.h * 1.2);
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+    ctx.drawImage(me, meBox.x, meBox.y, meBox.w, meBox.h);
+    ctx.restore();
+    if (photoLabel && meImg) drawPhotoTag(ctx, { meBox, label: photoLabel, light });
+  }
+  // As a party poster: the lotus, the name large and the role under it, then
+  // the writer's social handles; no RSS-GPT brand on the BJP's card.
+  const left = meBox?.standing ? meBox.x + meBox.w + 18 : 40;
+  const right = SIZE - 36;
+  const hs = [['x', handles?.x], ['facebook', handles?.facebook], ['instagram', handles?.instagram]]
+    .map(([k, v]) => [k, String(v || '').trim().replace(/^@?/, '@')]).filter(([, v]) => v.length > 1);
+  // The lotus is as tall as the name and the role together: its top level
+  // with the top of the name, its foot with the foot of the role. Sized
+  // twice: the text's width depends on the logo's, and the logo on the text.
+  let ns = Math.round(64 * fk);
+  let rs = Math.round(26 * fk);
+  const span = () => Math.round(role ? ns * 0.86 + 10 + rs * 1.02 : ns * 0.8);
+  let LOGO = span();
+  let tx = left + LOGO + 18;
+  for (let pass = 0; pass < 2; pass += 1) {
+    const textW = right - tx;
+    while (ns > 30 && width(`700 ${ns}px ${KHAND}`, author) > textW) ns -= 2;
+    while (rs > 16 && width(`600 ${rs}px ${HIND}`, role) > textW) rs -= 1;
+    LOGO = span();
+    tx = left + LOGO + 18;
+  }
+  const HS = Math.round(18 * fk);
+  const blockH = ns * 0.95 + (role ? rs + 10 : 0) + (hs.length ? HS + 20 : 0);
+  let y = cy - blockH / 2;
+  // The lotus in a saffron ring on a cream disc, beside the name.
+  if (logo) {
+    const lcx = left + LOGO / 2;
+    const lcy = y + ns * 0.05 + LOGO / 2;
+    ctx.beginPath(); ctx.arc(lcx, lcy, LOGO / 2, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+    const lw = LOGO * 0.74; const lh = (logo.height / logo.width) * lw;
+    const lotus = tinted(logo, lw, lh, '#d9530f');
+    for (let k = 0; k < 8; k += 1) ctx.drawImage(lotus, lcx - lw / 2 + Math.cos((k * Math.PI) / 4) * 0.9, lcy - lh / 2 + 2 + Math.sin((k * Math.PI) / 4) * 0.9, lw, lh);
+  }
+  ctx.textAlign = 'left';
+  if (author) {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${ns}px ${KHAND}`;
+    ctx.fillText(author, tx, y + ns * 0.82);
+  }
+  y += ns * 0.95;
+  if (role) {
+    ctx.fillStyle = '#fff3e0';
+    ctx.font = `600 ${rs}px ${HIND}`;
+    ctx.fillText(role, tx, y + rs);
+    y += rs + 10;
+  }
+  if (hs.length) {
+    // Each handle after a small round platform mark; a second line when
+    // they do not fit on one.
+    // One line if it can be: the size comes down (to 15 px) before wrapping.
+    let HSz = HS;
+    const lineW = (sz) => hs.reduce((w, [, v]) => w + sz * 1.2 + 6 + width(`600 ${sz}px ${POPPINS}`, v), 0) + 14 * (hs.length - 1);
+    while (HSz > 15 && lineW(HSz) > right - tx) HSz -= 1;
+    const D = Math.round(HSz * 1.2);
+    // The handles in a white pill, as on a party poster.
     {
-      const x0 = Math.max(0, (meBox?.standing ? meBox.x + meBox.w * 0.55 : 0));
-      const g = ctx.createLinearGradient(0, footY, 0, HT);
-      g.addColorStop(0, '#f58a2a'); g.addColorStop(1, '#e2611c');
-      ctx.fillStyle = T.foot;
-      ctx.fillRect(0, footY, SIZE, footH);
-      ctx.beginPath();
-      ctx.moveTo(x0 + 46, footY - 14);
-      ctx.lineTo(SIZE, footY - 14);
-      ctx.lineTo(SIZE, HT);
-      ctx.lineTo(x0, HT);
-      ctx.closePath();
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = -2;
-      ctx.fillStyle = g; ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = '#b8470c';
-      ctx.fillRect(x0 + 46, footY - 14, SIZE - x0 - 46, 5);
+      const rows = lineW(HSz) > right - tx ? 2 : 1;
+      const pw = Math.min(right - tx + 12, lineW(HSz) + 28);
+      roundRect(ctx, tx - 12, y + 4, rows === 1 ? pw : right - tx + 12, rows * (D + 8) + 6, (D + 14) / 2);
+      ctx.fillStyle = '#ffffff'; ctx.fill();
     }
-    if (me && meBox?.standing) {
-      const gx = meBox.x + meBox.w / 2;
-      const gy = meBox.y + meBox.h * 0.4;
-      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, meBox.w * 0.8);
-      g.addColorStop(0, light ? 'rgba(255,170,80,0.55)' : 'rgba(255,140,40,0.5)');
-      g.addColorStop(1, 'rgba(255,140,40,0)');
-      ctx.save();
-      ctx.beginPath(); ctx.rect(0, 0, SIZE, footY); ctx.clip();
-      ctx.fillStyle = g;
-      ctx.fillRect(meBox.x - meBox.w * 0.4, meBox.y - meBox.h * 0.2, meBox.w * 1.8, meBox.h * 1.2);
-      ctx.restore();
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
-      ctx.drawImage(me, meBox.x, meBox.y, meBox.w, meBox.h);
-      ctx.restore();
-      if (photoLabel && meImg) drawPhotoTag(ctx, { meBox, label: photoLabel, light });
-    }
-    // As a party poster: the lotus, the name large and the role under it, then
-    // the writer's social handles; no RSS-GPT brand on the BJP's card.
-    const left = meBox?.standing ? meBox.x + meBox.w + 18 : 40;
-    const right = SIZE - 36;
-    const hs = [['x', handles?.x], ['facebook', handles?.facebook], ['instagram', handles?.instagram]]
-      .map(([k, v]) => [k, String(v || '').trim().replace(/^@?/, '@')]).filter(([, v]) => v.length > 1);
-    // The lotus is as tall as the name and the role together: its top level
-    // with the top of the name, its foot with the foot of the role. Sized
-    // twice: the text's width depends on the logo's, and the logo on the text.
-    let ns = Math.round(64 * fk);
-    let rs = Math.round(26 * fk);
-    const span = () => Math.round(role ? ns * 0.86 + 10 + rs * 1.02 : ns * 0.8);
-    let LOGO = span();
-    let tx = left + LOGO + 18;
-    for (let pass = 0; pass < 2; pass += 1) {
-      const textW = right - tx;
-      while (ns > 30 && width(`700 ${ns}px ${KHAND}`, author) > textW) ns -= 2;
-      while (rs > 16 && width(`600 ${rs}px ${HIND}`, role) > textW) rs -= 1;
-      LOGO = span();
-      tx = left + LOGO + 18;
-    }
-    const HS = Math.round(18 * fk);
-    const blockH = ns * 0.95 + (role ? rs + 10 : 0) + (hs.length ? HS + 20 : 0);
-    let y = cy - blockH / 2;
-    // The lotus in a saffron ring on a cream disc, beside the name.
-    if (logo) {
-      const lcx = left + LOGO / 2;
-      const lcy = y + ns * 0.05 + LOGO / 2;
-      ctx.beginPath(); ctx.arc(lcx, lcy, LOGO / 2, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
-      const lw = LOGO * 0.74; const lh = (logo.height / logo.width) * lw;
-      const lotus = tinted(logo, lw, lh, '#d9530f');
-      for (let k = 0; k < 8; k += 1) ctx.drawImage(lotus, lcx - lw / 2 + Math.cos((k * Math.PI) / 4) * 0.9, lcy - lh / 2 + 2 + Math.sin((k * Math.PI) / 4) * 0.9, lw, lh);
-    }
-    ctx.textAlign = 'left';
-    if (author) {
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `700 ${ns}px ${KHAND}`;
-      ctx.fillText(author, tx, y + ns * 0.82);
-    }
-    y += ns * 0.95;
-    if (role) {
-      ctx.fillStyle = '#fff3e0';
-      ctx.font = `600 ${rs}px ${HIND}`;
-      ctx.fillText(role, tx, y + rs);
-      y += rs + 10;
-    }
-    if (hs.length) {
-      // Each handle after a small round platform mark; a second line when
-      // they do not fit on one.
-      // One line if it can be: the size comes down (to 15 px) before wrapping.
-      let HSz = HS;
-      const lineW = (sz) => hs.reduce((w, [, v]) => w + sz * 1.2 + 6 + width(`600 ${sz}px ${POPPINS}`, v), 0) + 14 * (hs.length - 1);
-      while (HSz > 15 && lineW(HSz) > right - tx) HSz -= 1;
-      const D = Math.round(HSz * 1.2);
-      // The handles in a white pill, as on a party poster.
-      {
-        const rows = lineW(HSz) > right - tx ? 2 : 1;
-        const pw = Math.min(right - tx + 12, lineW(HSz) + 28);
-        roundRect(ctx, tx - 12, y + 4, rows === 1 ? pw : right - tx + 12, rows * (D + 8) + 6, (D + 14) / 2);
-        ctx.fillStyle = '#ffffff'; ctx.fill();
-      }
-      let hx = tx + 2;
-      let hy = y + 10;
-      for (const [k, v] of hs) {
-        ctx.font = `600 ${HSz}px ${POPPINS}`;
-        const w = D + 6 + ctx.measureText(v).width;
-        if (hx + w > right && hx > tx + 2) { hx = tx + 2; hy += D + 8; }
-        const c = { x: '#000000', facebook: '#1877f2', instagram: '#d6249f' }[k];
-        ctx.beginPath(); ctx.arc(hx + D / 2, hy + D / 2, D / 2, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-        ctx.font = `700 ${Math.round(D * 0.6)}px ${POPPINS}`;
-        ctx.fillText({ x: 'X', facebook: 'f', instagram: '◎' }[k], hx + D / 2, hy + D * 0.72);
-        ctx.textAlign = 'left';
-        ctx.font = `600 ${HSz}px ${POPPINS}`;
-        ctx.fillStyle = '#2a1a10';
-        ctx.fillText(v, hx + D + 6, hy + D * 0.76);
-        hx += w + 14;
-      }
+    let hx = tx + 2;
+    let hy = y + 10;
+    for (const [k, v] of hs) {
+      ctx.font = `600 ${HSz}px ${POPPINS}`;
+      const w = D + 6 + ctx.measureText(v).width;
+      if (hx + w > right && hx > tx + 2) { hx = tx + 2; hy += D + 8; }
+      drawHandleIcon(ctx, k, hx, hy, D);
+      ctx.textAlign = 'left';
+      ctx.font = `600 ${HSz}px ${POPPINS}`;
+      ctx.fillStyle = '#2a1a10';
+      ctx.fillText(v, hx + D + 6, hy + D * 0.76);
+      hx += w + 14;
     }
   }
   ctx.textAlign = 'left';

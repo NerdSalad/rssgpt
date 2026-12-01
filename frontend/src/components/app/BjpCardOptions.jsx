@@ -1,12 +1,15 @@
 import { useTranslation } from 'react-i18next'
-import { Dropdown, Icons } from '../sb'
-import { BJP_LEADERS, BJP_REGIONS, bjpLeader, bjpLeaderName, MAX_TEAM } from '../../data/bjpLeaders'
+import { cx, Dropdown, Icons } from '../sb'
+import { BJP_LEADERS, BJP_PICKABLE, BJP_REGIONS, bjpLeader, bjpLeaderName, maxTeam, STAGE_MIDDLE, STAGE_SET } from '../../data/bjpLeaders'
 
 /**
- * The BJP card's choices, above the look and the share buttons: the two
- * leaders in front (both required) and the round photos (none to four). The
- * layout is one: the words on the left, the leaders on the right. Nobody appears twice: a leader put in front leaves the round photos.
- * `bjp` is { value: {front, team}, set }.
+ * The BJP card's choices, above the look and the share buttons: the layout
+ * ('classic': the words left, the leaders in circles right; 'banner': a rally
+ * poster, four leaders in square tiles on top and one large on the right;
+ * 'stage': the founders and six leaders on top, the lotus over a cream card),
+ * the leaders in front and the small photos (none to four). Nobody appears
+ * twice: a leader put in front leaves the small photos.
+ * `bjp` is { value: {template, front, team}, set }.
  */
 
 function LeaderSelect({ value, onChange, exclude = [], placeholder, label, lang, disabled = false, noneLabel = '' }) {
@@ -30,7 +33,14 @@ function LeaderSelect({ value, onChange, exclude = [], placeholder, label, lang,
 export default function BjpCardOptions({ bjp }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'en' ? 'en' : 'hi'
-  const { front, team } = bjp.value
+  const { front, team: saved } = bjp.value
+  const tpl = bjp.value.template
+  const banner = tpl === 'banner'
+  const stage = tpl === 'stage'
+  const MAX = maxTeam(tpl)
+  // On the stage card the five set leaders are not the writer's to count or remove:
+  // a list saved before (or on another card) may hold them, and they are left out here.
+  const team = stage ? saved.filter((s) => !STAGE_SET.includes(s)).slice(0, MAX) : saved
   const set = (patch) => bjp.set({ ...bjp.value, ...patch })
 
   const setFront = (i, slug) => {
@@ -40,16 +50,65 @@ export default function BjpCardOptions({ bjp }) {
     if (slug && next[1 - i] === slug) next[1 - i] = front[i]
     set({ front: next, team: team.filter((s) => !next.includes(s)) })
   }
-  const addTeam = (slug) => team.length < MAX_TEAM && !team.includes(slug) && set({ team: [...team, slug] })
+  const addTeam = (slug) => team.length < MAX && !team.includes(slug) && set({ team: [...team, slug] })
   const removeTeam = (slug) => set({ team: team.filter((s) => s !== slug) })
 
   return (
     <div className="flex flex-col gap-4 rounded-[14px] bg-paper-2 p-3">
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="mb-2 p-0 text-[14px] font-bold text-ink">{t('app.image.bjp.template')}</legend>
+        <div role="radiogroup" aria-label={t('app.image.bjp.template')} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {BJP_PICKABLE.map((id) => {
+            const on = (BJP_PICKABLE.includes(tpl) ? tpl : 'classic') === id
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => set({ template: id, team: team.filter((s) => id !== 'stage' || !STAGE_SET.includes(s)).slice(0, maxTeam(id)) })}
+                className={cx(
+                  'flex min-h-12 items-center justify-center gap-2.5 rounded-[12px] border-[1.5px] px-2 py-2 text-[14px] font-semibold transition-colors',
+                  on ? 'border-saffron-deep bg-saffron-tint text-ink' : 'border-ink/30 bg-card text-ink-2 hover:border-ink',
+                )}
+              >
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-ink">
+                  {id === 'stage' ? (
+                    <svg width="26" height="26" viewBox="0 0 26 26">
+                      {[1, 5.2, 9.4, 13.6, 17.8, 22].map((x) => <rect key={x} x={x} y="2" width="3.4" height="3.4" fill="#F07A1A" />)}
+                      <rect x="5" y="11" width="16" height="11" rx="1.5" fill="#fff" />
+                      <circle cx="13" cy="10" r="4" fill="#fff" stroke="#F07A1A" strokeWidth="1.6" />
+                      <circle cx="4" cy="17" r="2.4" fill="#fbac1b" />
+                      <circle cx="22" cy="17" r="2.4" fill="#fbac1b" />
+                    </svg>
+                  ) : id === 'banner' ? (
+                    <svg width="26" height="26" viewBox="0 0 26 26">
+                      {[1, 7, 13].map((x) => <rect key={x} x={x} y="3" width="5" height="5" rx="1" fill="#F07A1A" />)}
+                      <circle cx="20" cy="11" r="3.2" fill="#fff" />
+                      <path d="M14.5 21c0-4 2.5-6 5.5-6s5 2 5 6z" fill="#fff" />
+                      <rect x="1" y="21" width="24" height="4" rx="1" fill="#F07A1A" />
+                    </svg>
+                  ) : (
+                    <svg width="26" height="26" viewBox="0 0 26 26">
+                      <rect x="2" y="6" width="10" height="3" rx="1" fill="#fff" />
+                      <rect x="2" y="11" width="8" height="3" rx="1" fill="#fff" />
+                      <circle cx="19" cy="9" r="5" fill="#F07A1A" />
+                      <circle cx="17" cy="19" r="4" fill="#F07A1A" />
+                    </svg>
+                  )}
+                </span>
+                {t(`app.image.bjp.templates.${id}`)}
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-2 flex w-full items-baseline justify-between p-0 text-[14px] font-bold text-ink">
-          {t('app.image.bjp.team')}
-          <span className="text-[13px] font-semibold text-muted">{team.length}/{MAX_TEAM}</span>
+          {t(stage ? 'app.image.bjp.teamStage' : banner ? 'app.image.bjp.teamBanner' : 'app.image.bjp.team')}
+          <span className="text-[13px] font-semibold text-muted">{team.length}/{MAX}</span>
         </legend>
+        {stage && <p className="m-0 text-[13px] text-muted">{t('app.image.bjp.stageMiddle', { name: bjpLeaderName(bjpLeader(STAGE_MIDDLE), lang), others: STAGE_SET.slice(1).map((s) => bjpLeaderName(bjpLeader(s), lang)).join(', ') })}</p>}
         {team.length > 0 && (
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {team.map((s) => (
@@ -66,24 +125,27 @@ export default function BjpCardOptions({ bjp }) {
         <LeaderSelect
           value=""
           onChange={addTeam}
-          exclude={[...front, ...team]}
-          placeholder={team.length >= MAX_TEAM ? t('app.image.bjp.teamFull') : t('app.image.bjp.teamAdd')}
+          exclude={stage ? [...STAGE_SET, ...team] : [...front, ...team]}
+          placeholder={team.length >= MAX ? t('app.image.bjp.teamFull', { count: MAX }) : t('app.image.bjp.teamAdd')}
           label={t('app.image.bjp.teamAdd')}
           lang={lang}
-          disabled={team.length >= MAX_TEAM}
+          disabled={team.length >= MAX}
         />
       </fieldset>
+      {/* The stage card has no leader in front: its lotus is there. */}
+      {!stage && (
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-[14px] font-bold text-ink">{t('app.image.bjp.front')}</legend>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {[0, 1].map((i) => (
+        <legend className="mb-2 p-0 text-[14px] font-bold text-ink">{t(banner ? 'app.image.bjp.frontBanner' : 'app.image.bjp.front')}</legend>
+        <div className={cx('grid grid-cols-1 gap-2', !banner && 'sm:grid-cols-2')}>
+          {(banner ? [0] : [0, 1]).map((i) => (
             <label key={i} className="flex min-w-0 flex-col gap-1">
-              <span className="text-[13px] text-muted">{t(`app.image.bjp.front${i + 1}`)}</span>
+              {!banner && <span className="text-[13px] text-muted">{t(`app.image.bjp.front${i + 1}`)}</span>}
               <LeaderSelect value={front[i] || ''} onChange={(s) => setFront(i, s)} label={t(`app.image.bjp.front${i + 1}`)} lang={lang} noneLabel={t('app.image.bjp.none')} />
             </label>
           ))}
         </div>
       </fieldset>
+      )}
 
     </div>
   )

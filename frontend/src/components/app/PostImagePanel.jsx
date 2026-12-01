@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { canShareFile, downloadFile, SHARE_PLATFORMS, shareImage } from '../../utils/shareImage'
 import { cx, Icons, PLATFORM_BRAND, PlatformLogo } from '../sb'
 import BjpCardOptions from './BjpCardOptions.jsx'
+import { ONE_LOOK } from '../../data/bjpLeaders'
 
 /**
  * Below the post while it is shown as an image: the dark / light switch, a
@@ -172,6 +173,8 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
       {sangh && <SanghTemplates sangh={sangh} />}
       {who && <WhoFields who={who} />}
       {photo && <PhotoPicker photo={photo} />}
+      {/* The banner and the stage card have one look: no dark / light switch for them. */}
+      {!ONE_LOOK.includes(bjp?.value?.template) && (
       <div role="radiogroup" aria-label={t('app.image.look')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">
         {['dark', 'light'].map((id) => (
           <button
@@ -186,6 +189,7 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
           </button>
         ))}
       </div>
+      )}
 
       {slides && (
         <div role="radiogroup" aria-label={t('app.image.slides')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">

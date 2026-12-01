@@ -54,10 +54,17 @@ export function bjpLeaderName(l, lang = 'hi') {
   return l.late ? `${lang === 'en' ? 'Late' : 'स्व.'} ${n}` : n
 }
 
-export const BJP_TEMPLATES = ['classic', 'mirror', 'poster']
+// The writer picks 'classic', 'banner' or 'stage'; 'mirror' and 'poster' are kept for saved choices.
+export const BJP_TEMPLATES = ['classic', 'banner', 'stage', 'mirror', 'poster']
+export const BJP_PICKABLE = ['classic', 'banner', 'stage']
+// The templates with one look (the light one): no dark / light switch.
+export const ONE_LOOK = ['banner', 'stage']
 export const DEFAULT_FRONT = ['modi', 'shah']
 export const DEFAULT_TEAM = ['yogi', 'vajpayee', 'rajnath']
 export const MAX_TEAM = 4
+// The stage card: its leaders are set (STAGE_FIXED); the writer adds up to two.
+export const MAX_TEAM_STAGE = 2
+export const maxTeam = (template) => (template === 'stage' ? MAX_TEAM_STAGE : MAX_TEAM)
 
 // The photo in a big circle: the same face-centred square as the small ones
 // (public/post-card/leaders, framed like a profile picture).
@@ -74,6 +81,34 @@ export function cardLeaders(front, team) {
     front: chosen.map(bigPhoto),
     team: (team || DEFAULT_TEAM).filter((s) => BY_SLUG[s] && !chosen.includes(s)).slice(0, MAX_TEAM).map((s) => `/post-card/leaders/${s}.webp`),
   }
+}
+
+/**
+ * The banner's leaders: one large (the first front slot; none leaves it out) and up to
+ * four in square tiles, each a waist-up cut-out (public/leaders), so a head can
+ * rise out of its tile.
+ */
+export function bannerLeaders(front, team) {
+  const main = [(Array.isArray(front) ? front : DEFAULT_FRONT)[0]].find((s) => BY_SLUG[s]) || ''
+  return {
+    front: main ? [`/leaders/${main}.webp`] : [],
+    team: (team || DEFAULT_TEAM).filter((s) => BY_SLUG[s] && s !== main).slice(0, MAX_TEAM).map((s) => `/leaders/${s}.webp`),
+  }
+}
+
+/**
+ * The stage card's leaders: Modi ji in the middle tile (STAGE_MIDDLE), Yogi ji
+ * and Amit Shah ji on his left, Rajnath Singh ji and Nitin Gadkari ji on his
+ * right, always; the writer's own two (if any) at the two ends. Each a
+ * waist-up cut-out (public/leaders).
+ */
+export const STAGE_MIDDLE = 'modi'
+export const STAGE_FIXED = ['yogi', 'shah', 'rajnath', 'gadkari']
+export const STAGE_SET = [STAGE_MIDDLE, ...STAGE_FIXED]
+export function stageLeaders(team) {
+  const own = (team || []).filter((s) => BY_SLUG[s] && !STAGE_SET.includes(s)).slice(0, MAX_TEAM_STAGE)
+  const row = [own[0], ...STAGE_FIXED, own[1]].filter(Boolean)
+  return { front: [`/leaders/${STAGE_MIDDLE}.webp`], team: row.map((s) => `/leaders/${s}.webp`) }
 }
 
 /** The writer's choice, kept on this device. */
