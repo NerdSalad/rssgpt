@@ -162,6 +162,42 @@ def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
     return None
 
 
+# ---------------------------------------------------------------- one video's headlines, told apart
+
+# Each topic of a video gets its own card, written on its own; five topics of one
+# speech on delimitation came back as five headlines that all opened with "परिसीमन".
+DISTINCT_SYSTEM = """You are given the headlines and summaries of several news cards made from ONE video (Hindi, for a political narrative feed).
+Side by side in a feed they look like the same story repeated. Rewrite the headlines so each one is plainly its own story:
+- each stays a sharp narrative headline with the card's own angle and punch (its charge, claim or promise), the way the old one was, not a dry fact;
+- each must make sense read alone in a feed: say what it is about (the subject, e.g. परिसीमन, may stay, just not at the start of every one);
+- lead each with what is particular to its own summary; no two headlines may begin with the same word, and no two may share a phrase of three or more words;
+- keep each card's meaning, tone and side; add nothing that is not in its summary;
+- a headline that is already distinct from the others may stay as it is;
+- Hindi in Devanagari, 5 to 10 words each, no quotation marks, no dashes, no question marks unless the old one had one.
+Return only one JSON object: {"headlines": ["...", "..."]} with exactly one headline per card, in the order given."""
+
+
+def distinct_headlines(*, client, model: str, cards: list[dict]) -> list[str] | None:
+    """New headlines, one per card in order, so a video's cards do not read alike; None if the answer is unusable."""
+    if len(cards) < 2:
+        return None
+    user_msg = json.dumps([{"headline": c.get("headline", ""), "summary": str(c.get("summary", ""))[:500]} for c in cards], ensure_ascii=False, indent=1)
+    for _ in range(2):
+        resp = client.chat.completions.create(
+            model=model,
+            messages=[{"role": "system", "content": DISTINCT_SYSTEM}, {"role": "user", "content": user_msg}],
+            temperature=0.6,
+            max_tokens=800,
+            response_format={"type": "json_object"},
+        )
+        data = _json(resp.choices[0].message.content or "")
+        heads = [_clean(h).replace("—", ",").replace("–", ",").strip(" \"'") for h in (data or {}).get("headlines", [])] if isinstance(data, dict) else []
+        firsts = [h.split()[0] for h in heads if h.split()]
+        if len(heads) == len(cards) and all(heads) and all(is_hindi(h) for h in heads) and len(set(firsts)) == len(firsts):
+            return heads
+    return None
+
+
 # ---------------------------------------------------------------- the speaker
 
 SPEAKER_SYSTEM = """You are given an Indian political party's YouTube channel, the title of one of its videos, the opening of its transcript and lines from its topics.

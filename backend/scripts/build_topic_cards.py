@@ -107,6 +107,7 @@ def main() -> int:
     if not todo:
         add_speakers(cards, docs)
         apply_channel_speakers(cards, docs)
+        tell_apart(cards, docs)
         add_scopes(cards, docs)
         build_snapshot()
         return 0
@@ -136,6 +137,7 @@ def main() -> int:
     print(f"done: {ok} cards written, {failed} failed", flush=True)
     add_speakers(cards, docs, client if todo else None)
     apply_channel_speakers(cards, docs)
+    tell_apart(cards, docs, client)
     add_scopes(cards, docs)
     build_snapshot()
     return 0 if not failed or ok else 1
@@ -213,6 +215,45 @@ def apply_channel_speakers(cards, docs: list[dict]) -> None:
         named += r.modified_count
     if named:
         print(f"speakers: {named} cards named from their personal channel", flush=True)
+
+
+def tell_apart(cards, docs: list[dict], client=None) -> None:
+    """A video with several cards gets their headlines rewritten once, together, so they do not read alike."""
+    per_video: dict[str, list] = {}
+    for d in docs:
+        if video_id(d):
+            per_video.setdefault(video_id(d), []).append(d["_id"])
+    groups = []
+    for vid, oids in per_video.items():
+        if len(oids) < 2:
+            continue
+        group = list(cards.find({"news_oid": {"$in": oids}}, {"news_oid": 1, "headline": 1, "headline_orig": 1, "summary": 1, "headline_v": 1}).sort("news_oid", 1))
+        if len(group) >= 2 and any(int(c.get("headline_v") or 0) < 2 for c in group):
+            groups.append((vid, group))
+    if not groups:
+        return
+    client = client or OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
+
+    def one(vid, group):
+        return vid, group, tf.distinct_headlines(client=client, model=CARD_MODEL, cards=group)
+
+    redone = 0
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for fut in as_completed([pool.submit(one, v, g) for v, g in groups]):
+            try:
+                vid, group, heads = fut.result()
+            except Exception as exc:  # noqa: BLE001 - the old headlines stay
+                print(f"  headlines failed: {exc}", flush=True)
+                continue
+            for c, h in zip(group, heads or [None] * len(group)):
+                upd = {"headline_v": 2}
+                if h:
+                    upd.update(headline=h, headline_orig=c.get("headline_orig") or c["headline"])
+                cards.update_one({"_id": c["_id"]}, {"$set": upd})
+            redone += bool(heads)
+            if heads:
+                print(f"  headlines {vid}: " + " | ".join(heads), flush=True)
+    print(f"headlines: {redone} of {len(groups)} videos told apart", flush=True)
 
 
 def add_scopes(cards, docs: list[dict]) -> None:
