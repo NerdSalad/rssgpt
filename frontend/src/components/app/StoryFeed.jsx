@@ -330,17 +330,23 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   // The states with state-unit stories, most first. The writer's own state is
   // the default when it has any; otherwise every state.
   const stateStories = useMemo(() => stories.filter((s) => s.scope === 'state' && s.region), [stories])
+  // On the opposition tab with one party chosen, only that party's stories count.
+  const inParty = (s) => tab !== 'opposition' || !oppositionTenant || s.tenant === oppositionTenant
   const regionList = useMemo(() => {
     const by = {}
-    for (const s of stateStories) if (s.category === tab) by[s.region] = (by[s.region] || 0) + 1
-    // A state with stories only on the other tab still gets its chip (at 0).
-    for (const s of stateStories) by[s.region] ??= 0
-    // Keep the BJP's Madhya Pradesh feed selectable during quiet news cycles.
-    if (tab === 'own') by['Madhya Pradesh'] ??= 0
+    for (const s of stateStories) if (s.category === tab && inParty(s)) by[s.region] = (by[s.region] || 0) + 1
+    if (tab !== 'opposition') {
+      // A state with stories only on the other tab still gets its chip (at 0).
+      for (const s of stateStories) by[s.region] ??= 0
+      // Keep the BJP's Madhya Pradesh feed selectable during quiet news cycles.
+      if (tab === 'own') by['Madhya Pradesh'] ??= 0
+    }
+    // The opposition tab lists only the states where the party in view has stories
+    // (no Madhya Pradesh chip for the Congress while it has none there).
     return Object.entries(by).map(([r, count]) => ({ region: r, count })).sort((a, b) => b.count - a.count || a.region.localeCompare(b.region))
-  }, [stateStories, tab])
-  const ownStateListed = stateStories.some((s) => s.region === userState)
-  const region = regionParam && (regionParam === 'all' || stateStories.some((s) => s.region === regionParam))
+  }, [stateStories, tab, oppositionTenant]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ownStateListed = regionList.some((r) => r.region === userState)
+  const region = regionParam && (regionParam === 'all' || regionList.some((r) => r.region === regionParam))
     ? regionParam
     : ownStateListed ? userState : 'all'
   const inLevel = (s) => (s.scope || 'national') === level && (level === 'national' || region === 'all' || s.region === region)
@@ -362,15 +368,15 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   // The switch's counts are for the tab in view, across every state.
   const levelCounts = useMemo(() => {
     const c = { national: 0, state: 0 }
-    for (const s of stories) if (s.category === tab && inWhen(s)) c[s.scope === 'state' ? 'state' : 'national'] += 1
+    for (const s of stories) if (s.category === tab && inParty(s) && inWhen(s)) c[s.scope === 'state' ? 'state' : 'national'] += 1
     return c
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stories, tab, when, todayKey, yesterdayKey])
+  }, [stories, tab, oppositionTenant, when, todayKey, yesterdayKey])
   const regionsShown = useMemo(() => regionList.map((r) => ({
     ...r,
-    count: stateStories.filter((s) => s.region === r.region && s.category === tab && inWhen(s)).length,
+    count: stateStories.filter((s) => s.region === r.region && s.category === tab && inParty(s) && inWhen(s)).length,
   })), // eslint-disable-next-line react-hooks/exhaustive-deps
-  [regionList, stateStories, tab, when, todayKey, yesterdayKey])
+  [regionList, stateStories, tab, oppositionTenant, when, todayKey, yesterdayKey])
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()

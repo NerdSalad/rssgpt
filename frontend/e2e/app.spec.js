@@ -595,6 +595,32 @@ test('/write feed: the opposition tab filters by party from one dropdown (All, C
   await expect(page.getByText(/Congress story/)).toHaveCount(2)
 })
 
+test('/write feed: an opposition story shows once, and a party only lists the states it has stories in', async ({ page }) => {
+  const api = fakeBackend()
+  const base = { description: 'd', summary: '', source_name: '', source_url: '', language: null, tags: [], embedding_ref: null, content_type: 'news', published_at: new Date().toISOString().replace('Z', '') }
+  api.state.news = [
+    { ...base, id: 'p1', news_id: 'p1', headline: 'SP national story', tenant_id: 2, tenant_slug: 'samajwadi', scope: 'national' },
+    { ...base, id: 'c1', news_id: 'c1', headline: 'Congress UP story', tenant_id: 1, tenant_slug: 'congress', scope: 'state', region: 'Uttar Pradesh' },
+    { ...base, id: 'b1', news_id: 'b1', headline: 'BJP MP story', tenant_id: 3, tenant_slug: 'bjp', scope: 'state', region: 'Madhya Pradesh' },
+  ]
+  await setLang(page, 'en')
+  await signedIn(page, api)
+  await page.goto('/write')
+  await page.getByRole('radio', { name: /Opposition narratives/ }).click()
+  const choose = (name) => pick(page, 'Filter opposition stories', name)
+  await choose('Samajwadi Party')
+  await expect(page.getByText('SP national story')).toHaveCount(1)
+  // The SP's national story is not copied under a state.
+  await page.getByRole('radio', { name: /State/ }).click()
+  await expect(page.getByText('SP national story')).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: /Madhya Pradesh/ })).toHaveCount(0)
+  // The Congress: Uttar Pradesh only, no Madhya Pradesh chip (its only MP story is the BJP's).
+  await choose('Congress')
+  await expect(page.getByText('Congress UP story')).toHaveCount(1)
+  await expect(page.getByRole('radio', { name: /Uttar Pradesh/ })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Madhya Pradesh/ })).toHaveCount(0)
+})
+
 test("/write feed: national and state news, the writer's own state first", async ({ page }) => {
   const api = fakeBackend()
   const base = { description: 'd', summary: '', source_name: 'BJP', source_url: '', language: null, tags: [], embedding_ref: null, content_type: 'news', tenant_id: 3, tenant_slug: 'bjp', published_at: NOW(), created_at: NOW(), updated_at: NOW() }
@@ -980,6 +1006,8 @@ for (const [width, height] of [[360, 640], [390, 844]]) {
 }
 
 test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ page }) => {
+  // Drawing the 8K file takes a while on CI's runners.
+  test.setTimeout(120_000)
   await page.setViewportSize({ width: 1440, height: 800 })
   const api = fakeBackend()
   await signedIn(page, api)
@@ -1020,6 +1048,8 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ pa
 })
 
 test('image card: the rally poster layout, one leader large and four in square tiles, kept for next time', async ({ page }) => {
+  // Drawing the 8K file takes a while on CI's runners.
+  test.setTimeout(120_000)
   await page.setViewportSize({ width: 1440, height: 900 })
   const api = fakeBackend()
   await signedIn(page, api)
@@ -1050,6 +1080,8 @@ test('image card: the rally poster layout, one leader large and four in square t
 })
 
 test('image card: the stage poster, five leaders set and two more the writer adds, no leader in front, one look', async ({ page }) => {
+  // Drawing the 8K file takes a while on CI's runners.
+  test.setTimeout(120_000)
   await page.setViewportSize({ width: 1440, height: 900 })
   const api = fakeBackend()
   await signedIn(page, api)

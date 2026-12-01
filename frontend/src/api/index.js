@@ -360,8 +360,9 @@ const real = {
         .filter(({ s }) => !category || category === 'all' || s.category === category)
         .filter(({ n }) => !issue || matchesIssue(n, issue))
         .map(({ s }) => s)
-      // The SP's national narratives also under Madhya Pradesh (it has no MP channel of its own).
-      return [...list, ...list.filter((s) => s.tenant === 'samajwadi' && s.scope === 'national').map((s) => ({ ...s, scope: 'state', region: 'Madhya Pradesh' }))]
+      // Each story once: the SP's national narratives are no longer copied under Madhya Pradesh
+      // (the same stories showed under National and State).
+      return list
     }
     const rows = await cachedRows('news', 60_000, () => request('/news/', { query: { limit: 400, include_summary: true } }))
     return toStories(rows)
