@@ -41,27 +41,33 @@ function paginate(paragraphs, tags, boxH) {
   const build = (size) => {
     ctx.font = `500 ${size}px ${HIND}`
     const measure = (s) => ctx.measureText(s).width
-    const items = []
-    paragraphs.forEach((p) => {
-      wrap(p, WIDTH, measure).forEach((text) => items.push({ text }))
-      items.push({ gap: true })
-    })
-    if (tags) wrap(tags, WIDTH, measure).forEach((text) => items.push({ text, tags: true }))
-    while (items.at(-1)?.gap) items.pop()
     const lineH = size * LH
     const gapH = size * 0.55
+    // Each paragraph a block of lines; the tags one more.
+    const blocks = paragraphs.map((p) => wrap(p, WIDTH, measure).map((text) => ({ text })))
+    if (tags) blocks.push(wrap(tags, WIDTH, measure).map((text) => ({ text, tags: true })))
     const pages = [[]]
     let y = 0
-    for (const it of items) {
-      const h = it.gap ? gapH : lineH
-      if (y + h > boxH && pages.at(-1).length) {
+    blocks.forEach((lines, b) => {
+      const gap = b > 0 && pages.at(-1).length ? gapH : 0
+      // A paragraph that would run over onto the next slide starts on it instead,
+      // so no slide ends mid-sentence (unless the paragraph is longer than a slide).
+      if (pages.at(-1).length && y + gap + lines.length * lineH > boxH && lines.length * lineH <= boxH) {
         pages.push([])
         y = 0
+      } else if (gap) {
+        pages.at(-1).push({ gap: true })
+        y += gap
       }
-      if (it.gap && !pages.at(-1).length) continue
-      pages.at(-1).push(it)
-      y += h
-    }
+      for (const it of lines) {
+        if (y + lineH > boxH && pages.at(-1).length) {
+          pages.push([])
+          y = 0
+        }
+        pages.at(-1).push(it)
+        y += lineH
+      }
+    })
     return { size, pages }
   }
   for (let size = 52; size >= 30; size -= 2) {
