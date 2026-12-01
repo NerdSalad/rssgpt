@@ -763,7 +763,9 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.goto('/write')
   await expect(page.getByRole('button', { name: /Story number/ }).first()).toBeVisible()
-  const cols = await page.locator('#feed-h').locator('xpath=ancestor::section[1]//ul').first().evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  // The grid has 12 tracks (a day's last row stretches to fill them); a full row holds four cards.
+  // The second card (beside the lead) is one ordinary column wide; offsetWidth ignores the rise animation.
+  const cols = await page.locator('#feed-h').locator('xpath=ancestor::section[1]//ul').first().evaluate((el) => Math.round(el.offsetWidth / el.children[1].offsetWidth))
   expect(cols).toBe(4)
   // Arrow keys move between the categories; the heading and count follow.
   const party = page.getByRole('radio', { name: /Party narratives/ })
@@ -1023,4 +1025,36 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ pa
   await page.getByRole('button', { name: '← Back to the text narrative' }).click()
   await expect(preview).toHaveCount(0)
   await expect(page.getByRole('button', { name: '← All narratives' })).toBeVisible()
+})
+
+test('/write feed: a day with fewer stories than a row stretches them, so no row ends in a hole', async ({ page }) => {
+  const api = fakeBackend()
+  const day = (n) => new Date(Date.now() - n * 864e5).toISOString()
+  const counts = [4, 2, 1, 5]
+  let k = 0
+  api.state.news = counts.flatMap((c, d) => Array.from({ length: c }, () => {
+    k += 1
+    const at = day(d)
+    return { id: `s${k}`, news_id: `news_s${k}`, headline: `Story number ${k}`, description: 'd', summary: 's', source_name: 'BJP', source_url: null,
+      published_at: at, language: null, tags: [], embedding_ref: null, tenant_id: 3, tenant_slug: 'bjp', content_type: 'news', created_at: at, updated_at: at }
+  }))
+  for (const width of [1440, 1100, 1800]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await signedIn(page, api)
+    await page.goto('/write')
+    await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(12)
+    await page.waitForTimeout(900)
+    const gaps = await page.evaluate(() => [...document.querySelectorAll('ul.grid-cols-12')].map((ul) => {
+      const right = ul.getBoundingClientRect().right
+      const rows = new Map()
+      for (const li of ul.children) {
+        const r = li.getBoundingClientRect()
+        rows.set(Math.round(r.top), Math.max(rows.get(Math.round(r.top)) || 0, r.right))
+      }
+      return [...rows.values()].map((r) => Math.round(right - r))
+    }))
+    expect(gaps.length, `${width}px: one grid a day`).toBe(4)
+    for (const g of gaps) for (const hole of g) expect(hole, `${width}px: a row ends ${hole}px short`).toBeLessThan(2)
+    if (width === 1440) await page.screenshot({ path: process.env.SHOT || 'e2e/screenshots/feed-rows.png', fullPage: true })
+  }
 })

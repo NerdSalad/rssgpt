@@ -97,15 +97,37 @@ function Written({ big = false }) {
   )
 }
 
+/**
+ * Column spans, out of 12 tracks, for one day's cards when the grid shows `cols` cards a row.
+ * A card is one unit (the lead card two). The last row of a day is stretched so its cards
+ * fill the width: two stories on a three-across row become two halves, not two thirds and a hole.
+ */
+function rowSpans(units, cols) {
+  const rows = []
+  let row = []
+  let used = 0
+  for (const u of units) {
+    const w = Math.min(u, cols)
+    if (used + w > cols) { rows.push(row); row = []; used = 0 }
+    row.push(w)
+    used += w
+  }
+  if (row.length) rows.push(row)
+  return rows.flatMap((r) => {
+    const total = r.reduce((a, b) => a + b, 0)
+    return r.map((w) => (w * 12) / total)
+  })
+}
+
 /** A grid card; the first story of the first page is the ink lead card. */
-function GridCard({ story, lead, written, onSelect, i }) {
+function GridCard({ story, lead, written, onSelect, i, span }) {
   const { t } = useTranslation()
   const cat = catFor(story)
   if (lead) {
     return (
       <li
-        className="feed-rise feed-card feed-lead relative col-span-2 flex flex-col overflow-hidden rounded-[22px] bg-ink text-paper"
-        style={{ '--i': i, '--cat': cat.c, backgroundImage: `radial-gradient(520px 280px at 100% 0%, ${cat.c}66, transparent 70%)` }}
+        className="feed-rise feed-card feed-lead relative flex flex-col overflow-hidden rounded-[22px] bg-ink text-paper"
+        style={{ '--i': i, '--cat': cat.c, gridColumn: `span ${span} / span ${span}`, backgroundImage: `radial-gradient(520px 280px at 100% 0%, ${cat.c}66, transparent 70%)` }}
       >
         <span aria-hidden="true" className="feed-bar h-1.5 shrink-0" style={{ background: `linear-gradient(90deg, ${cat.c}, ${cat.lead})` }} />
         <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
@@ -124,7 +146,7 @@ function GridCard({ story, lead, written, onSelect, i }) {
     )
   }
   return (
-    <li className="feed-rise feed-card relative flex flex-col overflow-hidden rounded-[22px] border border-line bg-card" style={{ '--i': i, '--cat': cat.c, '--cat-deep': cat.deep }}>
+    <li className="feed-rise feed-card relative flex flex-col overflow-hidden rounded-[22px] border border-line bg-card" style={{ '--i': i, '--cat': cat.c, '--cat-deep': cat.deep, gridColumn: `span ${span} / span ${span}` }}>
       <span aria-hidden="true" className="feed-bar h-1.5 shrink-0" style={{ background: cat.c }} />
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
         <span className="flex items-center gap-2">
@@ -276,6 +298,9 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const isDesktop = useMediaQuery('(min-width: 1024px)')
+  const wide = useMediaQuery('(min-width: 1280px)')
+  const wider = useMediaQuery('(min-width: 1680px)')
+  const cols = wider ? 4 : wide ? 3 : 2
   const topRef = useRef(null)
   const [query, setQuery] = useState('')
   const [type, setType] = useState('all')
@@ -561,11 +586,14 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
                 {g.items.map((s) => <ListRow key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} />)}
               </ul>
             ) : isDesktop ? (
-              <ul className="m-0 grid list-none auto-rows-[minmax(236px,auto)] grid-cols-2 gap-3.5 p-0 min-[1280px]:grid-cols-3 min-[1680px]:grid-cols-4">
-                {g.items.map((s) => <GridCard key={s.id} story={s} lead={s.id === leadId} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} />)}
+              <ul className="m-0 grid list-none auto-rows-[minmax(236px,auto)] grid-cols-12 gap-3.5 p-0">
+                {(() => {
+                  const spans = rowSpans(g.items.map((s) => (s.id === leadId ? 2 : 1)), cols)
+                  return g.items.map((s, k) => <GridCard key={s.id} story={s} lead={s.id === leadId} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} span={spans[k]} />)
+                })()}
               </ul>
             ) : (
-              <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2')}>
+              <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2')}>
                 {g.items.map((s) => <PhoneCard key={s.id} story={s} lead={s.id === leadId} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} />)}
               </ul>
             )}
