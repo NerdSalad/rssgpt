@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { canShareFile, downloadFile, SHARE_PLATFORMS, shareImage } from '../../utils/shareImage'
 import { cx, Icons, PLATFORM_BRAND, PlatformLogo } from '../sb'
 import BjpCardOptions from './BjpCardOptions.jsx'
+import { zipFiles } from '../../utils/zipFiles'
 import { ONE_LOOK } from '../../data/bjpLeaders'
 
 /**
@@ -127,12 +128,20 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
   const { t } = useTranslation()
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
+  // The download's size: Instagram's 1080 (quick, the default) or 8K (heavy on a phone), kept on this device.
+  const [size, setSizeState] = useState(() => {
+    try { return localStorage.getItem('rssgpt.dlSize') === 'k8' ? 'k8' : 'insta' } catch { return 'insta' }
+  })
+  const setSize = (v) => {
+    try { localStorage.setItem('rssgpt.dlSize', v) } catch { /* this visit only */ }
+    setSizeState(v)
+  }
   const multi = Boolean(slides?.on && pages.length)
   const files = multi ? [file, ...pages.map((p) => p.file)] : null
   const ready = Boolean(file) && !(slides?.on && pagesBusy)
   const sheet = file ? canShareFile(files || file) : false
 
-  // The 8K file is drawn when asked for (it takes a moment and a lot of memory).
+  // The file is drawn when asked for, at the size chosen (8K takes a moment and a lot of memory).
   const save = async () => {
     if (!ready || saving) return
     setNote('')
@@ -140,16 +149,18 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
     setSaving(true)
     try {
       if (multi && downloadAll) {
-        const all = await downloadAll()
+        const all = await downloadAll(size)
         if (!all.length) { setNote(t('app.image.downloadFailed')); return }
-        all.forEach((f, i) => setTimeout(() => downloadFile(f), i * 600))
-        onTrack?.('download', { size: /-(8k|4k|hd)\.jpg$/.exec(all[0].name)?.[1] || '' })
+        // One click may start one download: the card and its slides go together in one .zip.
+        if (all.length > 1) downloadFile(await zipFiles(all, all[0].name.replace(/\.jpg$/, '.zip')))
+        else downloadFile(all[0])
+        onTrack?.('download', { size: /-(8k|4k|insta)\.jpg$/.exec(all[0].name)?.[1] || '' })
         return
       }
-      const big = await download()
+      const big = await download(size)
       if (big) {
         downloadFile(big)
-        onTrack?.('download', { size: /-(8k|4k|hd)\.jpg$/.exec(big.name)?.[1] || '' })
+        onTrack?.('download', { size: /-(8k|4k|insta)\.jpg$/.exec(big.name)?.[1] || '' })
       } else setNote(t('app.image.downloadFailed'))
     } catch {
       setNote(t('app.image.downloadFailed'))
@@ -225,6 +236,23 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
       </div>
       <p className="m-0 text-[13px] leading-relaxed text-muted">{sheet ? t('app.image.sheet') : t('app.image.how')}</p>
       {note && <p role="status" className="m-0 text-[14px] font-semibold text-ink">{note}</p>}
+
+      {download && (
+        <div role="radiogroup" aria-label={t('app.image.size')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">
+          {['insta', 'k8'].map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={size === id}
+              onClick={() => setSize(id)}
+              className={cx('h-10 rounded-full px-2 text-[14px] font-semibold transition-colors sm:text-[15px]', size === id ? 'bg-ink text-paper' : 'text-ink hover:bg-paper-2')}
+            >
+              {t(`app.image.sizes.${id}`)}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2.5">
         <button

@@ -137,14 +137,15 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
     }
   }, [active, slides, detailBody, headline, tags, card, look, author, role, id, sangh])
 
-  // The card at 8K (7680 wide), or the largest this device can draw, as a JPEG
-  // (an 8K PNG runs to 30-50 MB; at quality 0.95 the JPEG is a few MB and
+  // The card as a JPEG at Instagram's own size (1080 wide, `size` 'insta', the
+  // default: quick) or at 8K (7680 wide, 'k8'), or the largest this device can
+  // draw (an 8K PNG runs to 30-50 MB; at quality 0.95 the JPEG is a few MB and
   // reads the same). Resolves to a File, or null.
-  const download = useCallback(async () => {
+  const download = useCallback(async (size = 'insta') => {
     const opts = lastOpts.current
     if (!opts) return null
     const tall = opts.format === 'portrait' ? PORTRAIT_H / SIZE : 1
-    for (const w of WIDTHS) {
+    for (const w of size === 'k8' ? WIDTHS : [SIZE]) {
       const width = isIOS ? Math.min(w, Math.floor(Math.sqrt(IOS_MAX_PIXELS / tall))) : w
       const c = document.createElement('canvas')
       try {
@@ -160,20 +161,20 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
       const blob = await toBlob(c, 'image/jpeg', 0.95)
       c.width = 0; c.height = 0 // let the memory go now
       if (blob && blob.size > 10_000) {
-        const label = width >= 7000 ? '8k' : width >= 3800 ? '4k' : 'hd'
+        const label = width >= 7000 ? '8k' : width >= 3800 ? '4k' : 'insta'
         return new File([blob], `rssgpt-post-${id || 'new'}-${opts.look}-${label}.jpg`, { type: 'image/jpeg' })
       }
     }
     return null
   }, [id])
 
-  // The headline card and every detail slide at 8K (or the largest this device can), as Files.
-  const downloadAll = useCallback(async () => {
-    const first = await download()
+  // The headline card and every detail slide at the size chosen (as `download`), as Files.
+  const downloadAll = useCallback(async (size = 'insta') => {
+    const first = await download(size)
     if (!first) return []
     const base = detailOpts.current
-    const label = /-(8k|4k|hd)\.jpg$/.exec(first.name)?.[1] || 'hd'
-    const width = { '8k': 7680, '4k': 4096, hd: SIZE }[label]
+    const label = /-(8k|4k|insta)\.jpg$/.exec(first.name)?.[1] || 'insta'
+    const width = { '8k': 7680, '4k': 4096, insta: SIZE }[label]
     const out = [first]
     if (!base) return out
     try {
