@@ -202,7 +202,7 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
       </div>
       )}
 
-      {slides && (
+      {slides && !slides.fixed && (
         <div role="radiogroup" aria-label={t('app.image.slides')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">
           {[[false, 'slidesOne'], [true, 'slidesMore']].map(([on, key]) => (
             <button

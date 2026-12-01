@@ -1045,19 +1045,20 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ pa
   }
   await fits(1.25)
   await page.screenshot({ path: `${SHOTS}/image-portrait.png` })
-  // The BJP's card goes out as one image: no switch for detail slides, and none made.
+  // The BJP's post goes out as two images, the card and one slide of its words (Shri Ram Mandir behind them): no switch.
   await expect(page.getByRole('radio', { name: 'Headline + details' })).toHaveCount(0)
   await expect(page.getByRole('radio', { name: '1 image' })).toHaveCount(0)
-  await expect(page.getByRole('img', { name: /Slide 2/ })).toHaveCount(0)
-  // Instagram's size by default (quick); 8K when chosen, and the choice is kept.
+  await expect(page.getByRole('img', { name: /Slide 2/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /Slide 3/ })).toHaveCount(0)
+  // Instagram's size by default (quick), both in one zip; 8K when chosen, and the choice is kept.
   await expect(page.getByRole('radio', { name: 'Instagram (1080)' })).toHaveAttribute('aria-checked', 'true')
   const dl = page.waitForEvent('download', { timeout: 60000 })
-  await page.getByRole('button', { name: 'Download image' }).click()
-  expect((await dl).suggestedFilename()).toMatch(/-insta\.jpg$/)
+  await page.getByRole('button', { name: 'Download all 2 images (zip)' }).click()
+  expect((await dl).suggestedFilename()).toMatch(/-insta\.zip$/)
   await page.getByRole('radio', { name: '8K (large)' }).click()
-  const dl8 = page.waitForEvent('download', { timeout: 90000 })
-  await page.getByRole('button', { name: 'Download image' }).click()
-  expect((await dl8).suggestedFilename()).toMatch(/-8k\.jpg$/)
+  const dl8 = page.waitForEvent('download', { timeout: 110000 })
+  await page.getByRole('button', { name: 'Download all 2 images (zip)' }).click()
+  expect((await dl8).suggestedFilename()).toMatch(/-8k\.zip$/)
   expect(await page.evaluate(() => localStorage.getItem('rssgpt.dlSize'))).toBe('k8')
   // Several images go out as one zip (one click starts one download): two files, both inside.
   const zip = await page.evaluate(async () => {
@@ -1096,12 +1097,12 @@ test('image card: the rally poster layout, one leader large and four in square t
   await expect(page.getByText('Leaders in the square photos on top (0 to 4)')).toBeVisible()
   // One look only: no dark / light switch; back on the circles, it returns.
   await expect(page.getByRole('radio', { name: 'Dark' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Download image' })).toBeEnabled({ timeout: 15_000 })
+  await expect(page.getByRole('button', { name: 'Download all 2 images (zip)' })).toBeEnabled({ timeout: 15_000 })
   await preview.scrollIntoViewIfNeeded()
   await page.screenshot({ path: `${SHOTS}/image-banner.png` })
   const dl = page.waitForEvent('download', { timeout: 60000 })
-  await page.getByRole('button', { name: 'Download image' }).click()
-  expect((await dl).suggestedFilename()).toMatch(/-insta\.jpg$/)
+  await page.getByRole('button', { name: 'Download all 2 images (zip)' }).click()
+  expect((await dl).suggestedFilename()).toMatch(/-insta\.zip$/)
   // Kept on this device.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rssgpt.bjpCard')).template)).toBe('banner')
   await page.getByRole('radio', { name: 'Leaders in circles' }).click()
@@ -1140,12 +1141,12 @@ test('image card: the stage poster, five leaders set and two more the writer add
   await page.getByRole('combobox', { name: '+ Add a leader' }).click()
   await page.getByRole('option', { name: 'J. P. Nadda' }).click()
   await expect(page.getByText('1/2')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Download image' })).toBeEnabled({ timeout: 15_000 })
+  await expect(page.getByRole('button', { name: 'Download all 2 images (zip)' })).toBeEnabled({ timeout: 15_000 })
   await preview.scrollIntoViewIfNeeded()
   await page.screenshot({ path: `${SHOTS}/image-stage.png` })
   const dl = page.waitForEvent('download', { timeout: 60000 })
-  await page.getByRole('button', { name: 'Download image' }).click()
-  expect((await dl).suggestedFilename()).toMatch(/-insta\.jpg$/)
+  await page.getByRole('button', { name: 'Download all 2 images (zip)' }).click()
+  expect((await dl).suggestedFilename()).toMatch(/-insta\.zip$/)
   // Back on the circles, the writer's own leaders are kept.
   await page.getByRole('radio', { name: 'Leaders in circles' }).click()
   await expect(page.getByText('1/4')).toBeVisible()

@@ -105,6 +105,8 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
     const base = {
       headline: headline || '', body: detailBody, hashtags: tags ? tags.split(' ') : [], party: sangh ? 'sangh' : 'bjp',
       look, card: card || {}, author: author || '', role: role || '', format: 'portrait',
+      // The BJP's words on one slide (two images in all); the Sangh's on up to three.
+      ...(sangh ? {} : { maxPages: 1 }),
     }
     detailOpts.current = base
     ;(async () => {

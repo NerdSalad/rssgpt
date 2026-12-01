@@ -36,7 +36,7 @@ function paragraphsOf(body) {
 }
 
 /** The text cut into pages of lines at the largest size (52 px down to 30) that fits MAX_PAGES. */
-function paginate(paragraphs, tags, boxH) {
+function paginate(paragraphs, tags, boxH, maxPages = MAX_PAGES) {
   const ctx = measurer()
   const build = (size) => {
     ctx.font = `500 ${size}px ${HIND}`
@@ -72,10 +72,10 @@ function paginate(paragraphs, tags, boxH) {
   }
   for (let size = 52; size >= 30; size -= 2) {
     const r = build(size)
-    if (r.pages.length <= MAX_PAGES) return r
+    if (r.pages.length <= maxPages) return r
   }
   const r = build(30)
-  r.pages = r.pages.slice(0, MAX_PAGES)
+  r.pages = r.pages.slice(0, maxPages)
   const last = r.pages.at(-1)
   const end = [...last].reverse().find((l) => l.text)
   if (end) {
@@ -99,12 +99,27 @@ function headlineLayout(headline) {
   return { ...hl, bodyY: Math.round(bottom + 96) }
 }
 
-function plan({ headline, body, hashtags, format }) {
+// `maxPages`: how many slides the words may take; the BJP's post takes one
+// (the headline card and one slide), the words smaller first, then cut.
+function plan({ headline, body, hashtags, format, maxPages = MAX_PAGES }) {
   const HT = format === 'square' ? SIZE : PORTRAIT_H
   const hl = headlineLayout(headline)
   const boxH = HT - FOOT_H - 40 - hl.bodyY
   const tags = (hashtags || []).filter(Boolean).join(' ')
-  return { HT, boxH, hl, ...paginate(paragraphsOf(body), tags, boxH) }
+  return { HT, boxH, hl, ...paginate(paragraphsOf(body), tags, boxH, maxPages) }
+}
+
+/** A silhouette (black on clear) in one colour, at w x h layout units, drawn at `scale`. */
+function tintedAt(img, w, h, color, scale) {
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(w * scale))
+  c.height = Math.max(1, Math.round(h * scale))
+  const g = c.getContext('2d')
+  g.drawImage(img, 0, 0, c.width, c.height)
+  g.globalCompositeOperation = 'source-in'
+  g.fillStyle = color
+  g.fillRect(0, 0, c.width, c.height)
+  return c
 }
 
 const light = (look) => look === 'light'
@@ -166,7 +181,13 @@ export async function drawDetailPage(canvas, opts, index = 0) {
   const total = pages.length
   const P = PARTIES[party] || PARTIES.bjp
   const T = (LOOKS[look] || LOOKS.dark)[party] || LOOKS.dark.bjp
-  const [logo, flag] = await Promise.all([P.mirror ? null : loadImage(P.logo), loadImage(PARTIES.sangh.flag)])
+  // Behind the words: the bhagwa dhwaj on the Sangh's slides, Shri Ram Mandir's silhouette on the BJP's.
+  const bjpSlide = !P.mirror
+  const [logo, flag, mandir] = await Promise.all([
+    P.mirror ? null : loadImage(P.logo),
+    bjpSlide ? null : loadImage(PARTIES.sangh.flag),
+    bjpSlide ? loadImage('/post-card/ram-mandir-silhouette.svg') : null,
+  ])
 
   canvas.width = Math.round(SIZE * scale)
   canvas.height = Math.round(HT * scale)
@@ -186,6 +207,15 @@ export async function drawDetailPage(canvas, opts, index = 0) {
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, SIZE, HT)
 
+  // Shri Ram Mandir, wide and faint, standing on the footer (the landing page's drawing).
+  if (mandir) {
+    const mw = SIZE - 40
+    const mh = (mandir.height / mandir.width) * mw
+    ctx.save()
+    ctx.globalAlpha = light(look) ? 0.18 : 0.15
+    ctx.drawImage(tintedAt(mandir, mw, mh, T.bar, scale), (SIZE - mw) / 2, HT - FOOT_H - mh, mw, mh)
+    ctx.restore()
+  }
   // The bhagwa dhwaj, large and faint behind the words.
   if (flag) {
     const fw = 780
