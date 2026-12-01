@@ -34,6 +34,7 @@ def test_one_card_needs_nothing():
 def test_a_watch_page_description_is_read_whole():
     from backend.scripts.build_topic_cards import _description_of
 
-    html = 'x "shortDescription":"हम सदन की गरिमा\n- प्रधानमंत्री श्री नरेन्द्र मोदी \\"जी\\"","isCrawlable":true'
+    # As on the page: the description is a JSON string, its newline and quotes escaped.
+    html = r'x "shortDescription":"हम सदन की गरिमा\n- प्रधानमंत्री श्री नरेन्द्र मोदी \"जी\"","isCrawlable":true'
     assert _description_of(html) == 'हम सदन की गरिमा\n- प्रधानमंत्री श्री नरेन्द्र मोदी "जी"'
     assert _description_of("<html>consent</html>") is None
