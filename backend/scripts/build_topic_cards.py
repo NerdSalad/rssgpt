@@ -353,12 +353,20 @@ def tell_apart(cards, docs: list[dict], client=None) -> None:
     print(f"headlines: {redone} of {len(groups)} videos told apart", flush=True)
 
 
+# State channels whose every video stays under its state, Parliament speeches
+# included: Akhilesh Yadav's own channel (the SP's Uttar Pradesh feed).
+STATE_ALWAYS = {"samajwadi"}
+
+
 def add_scopes(cards, docs: list[dict]) -> None:
     """A state channel's video that is national news (New Delhi, the central office, another state) is shown as national."""
     titles = video_titles()
     moved = 0
     for d in docs:
         if str(d.get("scope") or "").lower() != "state":
+            continue
+        if str(d.get("tenant_slug") or "") in STATE_ALWAYS:
+            cards.update_many({"news_oid": d["_id"], "scope": "national"}, {"$unset": {"scope": ""}})
             continue
         title = titles.get(video_id(d), "") or str(d.get("video_title") or "")
         national = tf.national_on_state_channel(title, d.get("region"))
