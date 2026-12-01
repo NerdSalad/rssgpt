@@ -596,6 +596,7 @@ test('/write feed: the opposition tab filters by party from one dropdown (All, C
 })
 
 test('/write feed: an opposition story shows once, and a party only lists the states it has stories in', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   const api = fakeBackend()
   const base = { description: 'd', summary: '', source_name: '', source_url: '', language: null, tags: [], embedding_ref: null, content_type: 'news', published_at: new Date().toISOString().replace('Z', '') }
   api.state.news = [
@@ -619,6 +620,8 @@ test('/write feed: an opposition story shows once, and a party only lists the st
   await expect(page.getByText('Congress UP story')).toHaveCount(1)
   await expect(page.getByRole('radio', { name: /Uttar Pradesh/ })).toBeVisible()
   await expect(page.getByRole('radio', { name: /Madhya Pradesh/ })).toHaveCount(0)
+  await page.waitForTimeout(900) // the chips' entrance
+  await page.screenshot({ path: `${SHOTS}/feed-filter-bar.png`, clip: { x: 350, y: 70, width: 1090, height: 220 } })
 })
 
 test("/write feed: national and state news, the writer's own state first", async ({ page }) => {

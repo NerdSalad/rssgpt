@@ -514,12 +514,9 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
       <span className="feed-cat rounded-full px-2.5 py-0.5 font-mono text-[13px] font-semibold" style={{ background: cat.tint, color: cat.deep }}>
         {countText}
       </span>
-      {isDesktop && <span className="text-[15px] text-muted">{t('app.feed.hint')}</span>}
-      {isDesktop ? (
-        <span className="ml-auto"><LevelBar {...levelProps} small part="switch" /></span>
-      ) : (
-        <span className="ml-auto font-mono text-[13px] text-muted">{dateline}</span>
-      )}
+      {isDesktop && <span className="hidden text-[15px] text-muted min-[1440px]:inline">{t('app.feed.hint')}</span>}
+      {/* On a desktop the National / State switch sits in the filter bar under this row. */}
+      {!isDesktop && <span className="ml-auto font-mono text-[13px] text-muted">{dateline}</span>}
       <span className="sr-only-sb" aria-live="polite">{loading ? '' : countText}</span>
     </div>
   )
@@ -536,7 +533,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
         { value: 'samajwadi', label: t('app.feed.oppositionFilter.samajwadi') },
       ]}
       fit
-      className="self-start"
+      className="shrink-0"
       buttonClassName="h-11 border-[1.5px] border-line font-semibold"
     />
   )
@@ -664,9 +661,16 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
               ))}
             </div>
           </div>
-          {headlines}
-          {oppositionFilter}
-          <LevelBar {...levelProps} part="regions" />
+          {/* The heading, then one filter bar close under it, left to right: the level, the party (opposition), the state. */}
+          <div className="flex flex-col gap-2">
+            {headlines}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+              <LevelBar {...levelProps} small part="switch" />
+              {(oppositionFilter || level === 'state') && <span aria-hidden="true" className="h-7 w-px bg-line" />}
+              {oppositionFilter}
+              <LevelBar {...levelProps} part="regions" />
+            </div>
+          </div>
           {body}
         </section>
       </div>
