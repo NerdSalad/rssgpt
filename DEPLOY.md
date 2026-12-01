@@ -45,8 +45,13 @@ git push -u origin main      # the first workflow run fails until steps 2-5 are 
 ```bash
 REGION=ap-south-1; ACCOUNT=<id>; BUCKET=<ambedkargpt bucket>
 
-# Image registry
+# Image registry. Every deploy pushes a full image (dependencies + backend/data),
+# and ECR bills for every one it keeps, so keep only the 5 newest: the live
+# image plus 4 to roll back to. Without it the account's registries reached
+# ~114 GB in Nov 2026 (~$11/month) before being cleaned by hand.
 aws ecr create-repository --repository-name rssgpt-api --region $REGION
+aws ecr put-lifecycle-policy --repository-name rssgpt-api --region $REGION \
+  --lifecycle-policy-text file://deploy/ecr-lifecycle-policy.json
 
 # The Lambda's own role: CloudWatch logs + read AmbedkarGPT's channel transcripts
 aws iam create-role --role-name rssgpt-api-role --assume-role-policy-document '{
@@ -181,12 +186,15 @@ Look for the `[generate]`, `[retrieval] tenant=bjp using its own corpus`, `[rese
 - **Code:** `git push` to `main`. The API redeploys if `backend/` changed, and the frontend redeploys if `frontend/` changed.
 - **Data:** `aws s3 sync` (step 3), then re-run Deploy Lambda.
 - **A secret:** edit `backend/.env`, then repeat step 6.
-- **Rollback:** `aws lambda update-function-code --function-name rssgpt-api --image-uri <ECR_REGISTRY>/rssgpt-api:<older sha>`.
+- **Rollback:** `aws lambda update-function-code --function-name rssgpt-api --image-uri <ECR_REGISTRY>/rssgpt-api:<older sha>`. Only the 5 newest images exist (`deploy/ecr-lifecycle-policy.json`), so roll back to one of those.
 
 ## Notes
 
 - **Cold starts:** the first request on a new Lambda instance loads the BJP corpus (a few seconds). The `/write` page calls `GET /api/v1/posts/warm` when it opens, so the post itself doesn't pay for it.
 - **News** comes from AmbedkarGPT's worker (EventBridge → Batch). If that stops, RSS-GPT's feed stops too. The feed shows the last `RSSGPT_NEWS_DAYS` days (default 3).
+  - The job is the EventBridge Scheduler schedule `ambedkargpt-research-hourly` (`cron(20 * * * ? *)`), which submits job definition `ambedkargpt-research` to queue `ambedkargpt-worker-queue`. **Keep it enabled even when AmbedkarGPT itself is switched off:** it was disabled on 24 Nov 2026 to save cost and RSS-GPT's party feed went empty three days later. The radio schedules (`ambedkargpt-radio-*`) are not used by RSS-GPT and can stay disabled.
+  - `ambedkargpt-research` pins an older `ambedkargpt-worker` image than `ambedkargpt-worker` does, so a count-based ECR lifecycle policy on that repository would delete the image the news job runs on. Do not add one until the research job definition follows the newest image.
+  - The queue runs on Fargate Spot first (`ambedkargpt-compute-env-spot`, about 70% cheaper) with the on-demand `ambedkargpt-compute-env` second. If jobs sit in `RUNNABLE`, go back to on-demand: `aws batch update-job-queue --job-queue ambedkargpt-worker-queue --compute-environment-order order=1,computeEnvironment=ambedkargpt-compute-env`.
 - **Source transcripts** come from AmbedkarGPT's S3 state (`state/channels/*/master.txt`). The Lambda refreshes them into `/tmp`, so new stories have their speaker's words.
 - **Web search** uses DuckDuckGo with no key, but it may rate-limit AWS IPs. If the logs show `[history] 0 search(es)` or empty results, set `GOOGLE_CSE_API_KEY` + `GOOGLE_CSE_CX` (step 6), or point `SEARXNG_URL` at a SearXNG instance.
-- **Cost:** Lambda is billed per request (2 GB × ~60 s a post ≈ ₹0.15 a post at list price, with a free tier). Vercel Hobby is free. ECR and S3 add a few rupees a month.
+- **Cost:** Lambda is billed per request (2 GB × ~60 s a post ≈ ₹0.15 a post at list price, with a free tier). Vercel Hobby is free. ECR and S3 add a few rupees a month. Most of the AWS bill is the news worker above (Fargate), not this API: November 2026 was $31.94, about $11 of it Fargate and $9 ECR images that had piled up to ~114 GB.
