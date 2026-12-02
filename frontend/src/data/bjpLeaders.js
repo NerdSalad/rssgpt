@@ -58,7 +58,10 @@ export function bjpLeaderName(l, lang = 'hi') {
 export const BJP_TEMPLATES = ['classic', 'banner', 'stage', 'mirror', 'poster']
 export const BJP_PICKABLE = ['classic', 'banner', 'stage']
 // The templates with one look (the light one): no dark / light switch.
-export const ONE_LOOK = ['banner', 'stage']
+// 'attack' is the card for a story about the opposition (utils/postImage.js drawAttack): never
+// picked or saved, it takes the place of the writer's choice on such a story.
+export const ONE_LOOK = ['banner', 'stage', 'attack']
+export const OPPOSITION_PARTIES = ['congress', 'samajwadi']
 export const DEFAULT_FRONT = ['modi', 'shah']
 export const DEFAULT_TEAM = ['yogi', 'vajpayee', 'rajnath']
 export const MAX_TEAM = 4

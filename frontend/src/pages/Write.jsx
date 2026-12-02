@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useOutletContext, useSearchParams } from 'react-router'
 import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { OPPOSITION_PARTIES } from '../data/bjpLeaders'
 import { ISSUE_SLUGS } from '../data/issues'
 import { roleLabel } from '../data/partyRoles'
 import { cx, PLATFORMS, RollButton } from '../components/sb'
@@ -434,6 +435,11 @@ export default function Write() {
     <StoryDetail story={detail || selected} loading={!detail} compact={Boolean(post) || generating} />
   ) : null
 
+  // A story about the Congress or the Samajwadi Party gets the card made for the opposition; a post
+  // of the opposition stance whose story is not at hand gets the Congress's.
+  const storyTenant = (detail || selected)?.tenant
+  const againstParty = post?.sangh ? '' : OPPOSITION_PARTIES.includes(storyTenant) ? storyTenant : post?.stance === 'oppose' ? 'congress' : ''
+
   const preview = (
     <PreviewPanel
       post={post}
@@ -444,6 +450,7 @@ export default function Write() {
       notice={notice}
       animateKey={animateKey}
       name={user?.isGuest ? t('app.guest.name') : user?.name}
+      against={againstParty}
       canPublish={canPublish}
       publishLimitText={t('app.write.publishLimit', { limit: quota?.limit ?? 5 })}
       onShared={markShared}

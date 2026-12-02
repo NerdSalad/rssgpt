@@ -33,6 +33,16 @@ function LeaderSelect({ value, onChange, exclude = [], placeholder, label, lang,
 export default function BjpCardOptions({ bjp }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'en' ? 'en' : 'hi'
+  // A story about the opposition has one card of its own (no layout or leaders to choose):
+  // blue for the Congress, red for the Samajwadi Party, the writer's own photo large.
+  if (bjp.against) {
+    return (
+      <div className="flex flex-col gap-1 rounded-[14px] bg-paper-2 p-3">
+        <span className="text-[14px] font-bold text-ink">{t('app.image.bjp.attackTitle')}</span>
+        <p className="m-0 text-[13.5px] leading-snug text-muted">{t(`app.image.bjp.attackNote.${bjp.against}`)}</p>
+      </div>
+    )
+  }
   const { front, team: saved } = bjp.value
   const tpl = bjp.value.template
   const banner = tpl === 'banner'

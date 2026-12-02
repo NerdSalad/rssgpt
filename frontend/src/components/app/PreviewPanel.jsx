@@ -44,6 +44,8 @@ const iconBtn =
  */
 export default function PreviewPanel({
   post, platform, generating, refining, error, notice, animateKey, name,
+  // The opposition party the story is about ('congress' or 'samajwadi'), or '' for the party's own news.
+  against = '',
   canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion,
   onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '', onImageMode, actionsEl = null,
   // Bumped by the page's back button to leave the image for the text.
@@ -107,6 +109,8 @@ export default function PreviewPanel({
     setBjpState(v)
   }
   const sanghPost = Boolean(post?.sangh)
+  // A story about the opposition has its own card (the writer's template choice is kept for the party's news).
+  const bjpCard = against ? { ...bjpChoice, template: 'attack' } : bjpChoice
   // The Sangh card's layout: Akhand Bharat and the dhwaj, or Shri Ram before the sun.
   const [sanghTpl, setSanghTplState] = useState(() => {
     try { return ['ram', 'symbols'].includes(localStorage.getItem('rssgpt.sanghCard')) ? 'ram' : 'classic' } catch { return 'classic' }
@@ -133,14 +137,15 @@ export default function PreviewPanel({
     handles: sanghPost ? null : { x: who.x || '', facebook: who.facebook || '', instagram: who.instagram || '' },
     // No photo by default: the card shows where one goes until it is added.
     photo,
-    bjp: sanghPost ? null : bjpChoice,
+    bjp: sanghPost ? null : bjpCard,
+    against,
     sanghTemplate: sanghTpl,
     format,
     slides: slidesOn,
   })
   // What the writer does with the card goes to the team's activity log.
   const trackImage = (action, extra = {}) => api.trackImage({
-    action, postId: post?.id, look, party: sanghPost ? 'sangh' : 'bjp', template: sanghPost ? sanghTpl : ['banner', 'stage'].includes(bjpChoice.template) ? `bjp-${bjpChoice.template}` : 'bjp', ...extra,
+    action, postId: post?.id, look, party: sanghPost ? 'sangh' : 'bjp', template: sanghPost ? sanghTpl : ['banner', 'stage', 'attack'].includes(bjpCard.template) ? `bjp-${bjpCard.template}` : 'bjp', ...extra,
   })
   // The card in view when it opens: the page scrolls to it.
   const previewRef = useRef(null)
@@ -248,7 +253,7 @@ export default function PreviewPanel({
           slides={sanghPost ? { on: slides, set: setSlides } : { on: true, fixed: true }} pages={image.pages} pagesBusy={image.pagesBusy} downloadAll={image.downloadAll}
           photo={{ value: photo, set: setPhoto }}
           who={{ name: cardName, role: cardRole, x: who.x, facebook: who.facebook, instagram: who.instagram, handles: !post.sangh, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
-          bjp={post.sangh ? null : { value: bjpChoice, set: setBjpChoice }}
+          bjp={post.sangh ? null : { value: bjpCard, set: setBjpChoice, against }}
           sangh={post.sangh ? { value: sanghTpl, set: setSanghTpl } : null}
         />
       )}

@@ -39,6 +39,11 @@ export default {
     bjp: {
       template: 'Layout',
       templates: { classic: 'Leaders in circles', banner: 'Rally poster', stage: 'Stage poster', mirror: 'Leaders left', poster: 'Poster' },
+      attackTitle: 'Card for a story about the opposition',
+      attackNote: {
+        congress: 'This story is about the Congress, so the card is blue: your photo large, the headline on bars, the hand crossed out behind.',
+        samajwadi: 'This story is about the Samajwadi Party, so the card is red: your photo large, the headline on bars, the cycle crossed out behind.',
+      },
       frontBanner: 'The leader in the large photo, right',
       teamBanner: 'Leaders in the square photos on top (0 to 4)',
       teamStage: 'Add more leaders (0 to 2)',
@@ -212,6 +217,8 @@ export default {
     rail: 'Party, narratives and filters',
     welcome: 'Welcome, {{name}}',
     welcomeAnon: 'Welcome',
+    hello: 'Welcome,',
+    helloName: '{{name}}',
     pick: 'Choose narratives',
     head: { own: 'Party narratives', opposition: 'Opposition narratives', general: 'General narratives' },
     levels: {

@@ -813,7 +813,9 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   await expect(page.getByRole('radio', { name: /Opposition narratives/ })).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Opposition narratives' })).toBeVisible()
   // The rail greets the user by name, with their post in the party.
-  await expect(page.getByText('Welcome, Ramesh')).toBeVisible()
+  // On three lines: "Welcome,", the full name (never cut after the greeting), the post.
+  await expect(page.getByText('Welcome,', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(/^Ramesh/).first()).toBeVisible()
   await expect(page.getByText('Mandal Adhyaksh').first()).toBeVisible()
   // The quota sits in the rail on this page.
   await expect(page.getByRole('group', { name: '5 of 5 narratives left to publish today' })).toBeVisible()
@@ -1107,6 +1109,55 @@ test('image card: the rally poster layout, one leader large and four in square t
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rssgpt.bjpCard')).template)).toBe('banner')
   await page.getByRole('radio', { name: 'Leaders in circles' }).click()
   await expect(page.getByRole('radio', { name: 'Dark' })).toBeVisible()
+})
+
+test('image card: a story about the opposition has its own card, no layout or look to pick', async ({ page }) => {
+  // Drawing the card takes a while on CI's runners.
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const api = fakeBackend()
+  await signedIn(page, api)
+  await page.goto('/write')
+  await page.getByRole('radio', { name: /Opposition narratives/ }).click()
+  await page.getByRole('button', { name: /कांग्रेस का केंद्र पर हमला/ }).click()
+  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
+  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  const preview = page.getByLabel('The narrative as an image')
+  await expect(preview).toBeVisible()
+  // The Congress's: blue, its hand crossed out; the writer's layout choice for the party's news is not offered.
+  await expect(page.getByText('Card for a story about the opposition')).toBeVisible()
+  await expect(page.getByText(/so the card is blue/)).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Rally poster' })).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: 'Dark' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Download all 2 images (zip)' })).toBeEnabled({ timeout: 15_000 })
+  await preview.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `${SHOTS}/image-opposition.png` })
+  expect(await page.evaluate(() => localStorage.getItem('rssgpt.bjpCard'))).toBeNull()
+})
+
+test('the rail greets on three lines, the whole name on its own, the badge as tall as the three', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const api = fakeBackend()
+  await signedIn(page, api)
+  // After signedIn, which sets its own user.
+  api.state.user = { party_position: 'rashtriya_pravakta', party_level: 'national', state: 'Uttar Pradesh', city: 'Ayodhya', full_name: 'Vikram Aryavardhan Singh', email: 'v@example.com' }
+  await page.goto('/write')
+  const lines = page.locator('aside span[aria-hidden="true"]', { hasText: /^V$/ }).locator('xpath=following-sibling::span[1]/span')
+  await expect(lines).toHaveCount(3)
+  await expect(lines.nth(0)).toHaveText('Welcome,')
+  await expect(lines.nth(1)).toHaveText('Vikram Aryavardhan Singh')
+  // Not cut: the name's own line shows all of it.
+  expect(await lines.nth(1).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const badge = await page.locator('aside span[aria-hidden="true"]', { hasText: /^V$/ }).boundingBox()
+  const block = await lines.first().locator('xpath=..').boundingBox()
+  expect(Math.abs(badge.height - block.height)).toBeLessThanOrEqual(3)
+  await page.locator('aside').first().screenshot({ path: `${SHOTS}/rail-greeting.png` })
+  // Phone: the same three lines in the compact greeting.
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.reload()
+  const phone = page.locator('section[aria-labelledby="feed-h"] .write-rail').first()
+  await expect(phone.getByText('Vikram Aryavardhan Singh')).toBeVisible()
+  await phone.screenshot({ path: `${SHOTS}/rail-greeting-phone.png` })
 })
 
 test('image card: the stage poster, five leaders set and two more the writer adds, no leader in front, one look', async ({ page }) => {

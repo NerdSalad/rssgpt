@@ -7,7 +7,7 @@
  * footer), none of its art. A long post is paged (at most MAX_PAGES slides); beyond that the last
  * line ends in an ellipsis.
  */
-import { HIND, KHAND, LOOKS, PARTIES, PORTRAIT_H, SIZE, loadFonts, loadImage, noDashes, fit, wrap } from './postImage'
+import { HIND, KHAND, LOOKS, PARTIES, PORTRAIT_H, SIZE, dropHeadlineEcho, loadFonts, loadImage, noDashes, fit, wrap } from './postImage'
 
 const PAD = 60
 const WIDTH = SIZE - 2 * PAD
@@ -106,7 +106,8 @@ function plan({ headline, body, hashtags, format, maxPages = MAX_PAGES }) {
   const hl = headlineLayout(headline)
   const boxH = HT - FOOT_H - 40 - hl.bodyY
   const tags = (hashtags || []).filter(Boolean).join(' ')
-  return { HT, boxH, hl, ...paginate(paragraphsOf(body), tags, boxH, maxPages) }
+  // The headline sits right above the words: a body that opens by repeating it loses that sentence.
+  return { HT, boxH, hl, ...paginate(paragraphsOf(dropHeadlineEcho(body, headline)), tags, boxH, maxPages) }
 }
 
 /** A silhouette (black on clear) in one colour, at w x h layout units, drawn at `scale`. */

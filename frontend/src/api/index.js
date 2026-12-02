@@ -243,6 +243,8 @@ function toPost(p, references) {
     // phrase to colour), when the post's generation gave them.
     imageCard: meta.post_parts?.card || null,
     sangh: Boolean(meta.sangh),
+    // 'oppose' on a post about the opposition (sir's topic flow).
+    stance: meta.stance || '',
   }
 }
 
