@@ -365,7 +365,7 @@ const real = {
       // (the same stories showed under National and State).
       return list
     }
-    const rows = await cachedRows('news', 60_000, () => request('/news/', { query: { limit: 400, include_summary: true } }))
+    const rows = await cachedRows('news', 60_000, () => request('/news/', { query: { limit: 1000, include_summary: true } }))
     return toStories(rows)
   },
   // One image event for the team's activity log; never throws, never waits.
