@@ -20,7 +20,7 @@ from backend.db.mongo import db
 COLLECTION = "feed_snapshot"
 MAX_AGE = timedelta(minutes=45)
 # The one call the app makes for the feed (frontend/src/api/index.js _getStories).
-FEED_QUERY = {"limit": 400, "skip": 0, "include_summary": True, "language": None, "tenant": "bjp",
+FEED_QUERY = {"limit": 1000, "skip": 0, "include_summary": True, "language": None, "tenant": "bjp",
               "include_general": True, "include_opposition": True}
 _cache: dict = {"at": None, "rows": None}
 

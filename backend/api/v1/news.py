@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 
 @router.get("/", response_model=list[NewsResponse])
 def list_news(
-    limit: int = Query(default=100, ge=1, le=500),
+    limit: int = Query(default=100, ge=1, le=1000),
     skip: int = Query(default=0, ge=0),
     include_summary: bool = Query(default=True),
     language: str | None = Query(default=None),
