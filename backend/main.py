@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from backend.api.v1.analytics import router as analytics_router
 from backend.api.v1.auth import router as auth_router
 from backend.api.v1.contact import router as contact_router
 from backend.api.v1.health import router as health_router
@@ -92,3 +93,4 @@ app.include_router(questions_router, prefix="/api/v1")
 app.include_router(posts_router, prefix="/api/v1")
 app.include_router(contact_router, prefix="/api/v1")
 app.include_router(track_router, prefix="/api/v1")
+app.include_router(analytics_router, prefix="/api/v1")

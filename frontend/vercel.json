@@ -4,7 +4,7 @@
   ],
   "headers": [
     {
-      "source": "/(write|posts|settings|welcome|start)(.*)",
+      "source": "/(write|posts|settings|welcome|start|analytics)(.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {

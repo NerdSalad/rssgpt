@@ -160,10 +160,17 @@ function AccountMenu({ onAudience }) {
               {t('app.guest.signUp')}
             </button>
           ) : (
-            <Link role="menuitem" to="/settings" onClick={close} className={menuItemCls}>
-              <Icons.Gear size={18} />
-              {t('app.nav.settings')}
-            </Link>
+            <>
+              <Link role="menuitem" to="/settings" onClick={close} className={menuItemCls}>
+                <Icons.Gear size={18} />
+                {t('app.nav.settings')}
+              </Link>
+              {/* Everyone sees their own data and privacy choice; admins and viewers, the dashboard. */}
+              <Link role="menuitem" to="/analytics" onClick={close} className={menuItemCls}>
+                <Icons.List size={18} />
+                {t('analytics.nav')}
+              </Link>
+            </>
           )}
           <button
             type="button"

@@ -12,6 +12,9 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL || 'http://localhost:5173',
     trace: 'retain-on-failure',
+    // Every test starts with the tracking choice already made (no consent banner over the page);
+    // e2e/analytics.spec.js clears it to test the banner itself.
+    storageState: 'e2e/consent-decided.json',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {

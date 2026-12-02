@@ -4,6 +4,7 @@
 
 import { getRefreshToken, request, setToken, USE_MOCK } from './client'
 import * as mock from './mock'
+import { track } from '../analytics/tracker.js'
 import { LEADERS } from '../data/leaders'
 import { regionName } from '../data/regions'
 import { newFeedSeed } from '../utils/feedSeed'
@@ -469,7 +470,25 @@ const real = {
     return Object.fromEntries(rows.map((r) => [r.question_id, r.answer]))
   },
   // Contact, Join, Donate and the role-change request: emailed to the team.
-  sendContact: (body) => request('/contact', { method: 'POST', body }),
+  sendContact: async (body) => {
+    const r = await request('/contact', { method: 'POST', body })
+    // A contact or join form is a lead; a donation form, a donation intent. A role change is neither.
+    if (body?.kind === 'donate') track('donate_intent')
+    else if (body?.kind === 'contact' || body?.kind === 'join') track('lead', { form: body.kind })
+    return r
+  },
+  // Analytics (src/analytics, backend services/analytics_service.py).
+  analyticsMe: () => request('/analytics/me'),
+  analyticsPrivacy: (optOut) => request('/analytics/me/privacy', { method: 'PUT', body: { opt_out: optOut } }),
+  analyticsSummary: (days, group) => request('/analytics/summary', { query: { days, group } }),
+  analyticsConfig: () => request('/analytics/config'),
+  analyticsSaveConfig: (patch) => request('/analytics/config', { method: 'PUT', body: patch }),
+  analyticsVerifyMeta: () => request('/analytics/meta/verify', { method: 'POST' }),
+  analyticsTestMeta: () => request('/analytics/meta/test', { method: 'POST' }),
+  analyticsAccess: () => request('/analytics/access'),
+  analyticsGrant: (identifier, role) => request('/analytics/access', { method: 'POST', body: { identifier, role } }),
+  analyticsRevoke: (userId) => request(`/analytics/access/${userId}`, { method: 'DELETE' }),
+  analyticsAudit: () => request('/analytics/audit'),
   saveAnswers: (userId, answers) =>
     request('/profile/answers', { method: 'PUT', body: { user_id: userId, answers, source: 'profile_update' } }),
   // Loads the retrieval stack ahead of a generate (see backend posts.warm).
@@ -577,7 +596,24 @@ export function trackImage({ action, postId = '', look = '', template = '', part
   try {
     impl.trackImage?.({ action, post_id: String(postId || ''), look, template, party, size, platform })
   } catch { /* a lost event is not worth an error */ }
+  // The site's own analytics: how the image card is used (no post id, no text).
+  if (action === 'open') track('image_open', { template })
+  else if (action === 'download') track('image_download', { template, size })
+  else if (action === 'share') track('image_share', { platform })
 }
+
+// ─── Analytics (dashboard, Meta settings, access, privacy) ──────────────
+export const analyticsMe = () => real.analyticsMe()
+export const analyticsPrivacy = (optOut) => real.analyticsPrivacy(optOut)
+export const analyticsSummary = (days, group) => real.analyticsSummary(days, group)
+export const analyticsConfig = () => real.analyticsConfig()
+export const analyticsSaveConfig = (patch) => real.analyticsSaveConfig(patch)
+export const analyticsVerifyMeta = () => real.analyticsVerifyMeta()
+export const analyticsTestMeta = () => real.analyticsTestMeta()
+export const analyticsAccess = () => real.analyticsAccess()
+export const analyticsGrant = (identifier, role) => real.analyticsGrant(identifier, role)
+export const analyticsRevoke = (userId) => real.analyticsRevoke(userId)
+export const analyticsAudit = () => real.analyticsAudit()
 
 /** Stories from the Sarsanghchalak's speeches, last three days, newest first. */
 export const getSanghStories = (query) => (impl.getSanghStories ? impl.getSanghStories(query) : Promise.resolve([]))

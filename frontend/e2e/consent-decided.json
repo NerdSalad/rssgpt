@@ -1,0 +1,9 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:5173",
+      "localStorage": [{ "name": "rssgpt.consent", "value": "{\"analytics\":false,\"ads\":false,\"at\":\"2026-12-01T00:00:00Z\"}" }]
+    }
+  ]
+}

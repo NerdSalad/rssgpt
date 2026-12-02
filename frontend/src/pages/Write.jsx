@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { track } from '../analytics/tracker.js'
 import { useTranslation } from 'react-i18next'
 import { useOutletContext, useSearchParams } from 'react-router'
 import * as api from '../api'
@@ -69,6 +70,7 @@ export default function Write() {
     })
   }, [setParams])
   const openStory = useCallback((s) => {
+    track('story_open', { category: s?.category || '', level: s?.scope || 'national' })
     setParams((p) => {
       const next = new URLSearchParams(p)
       next.set('story', s.id)

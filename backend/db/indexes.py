@@ -108,8 +108,23 @@ def ensure_activity_indexes() -> None:
     _safe_create_index(activity, [("type", ASCENDING), ("created_at", DESCENDING)], name="idx_activity_type_created")
 
 
+def ensure_analytics_indexes() -> None:
+    """Product analytics and the Meta Conversions API (services/analytics_service.py)."""
+    from backend.services.analytics_service import ANALYTICS_RETENTION_DAYS, META_ERROR_RETENTION_DAYS
+
+    events = db["analytics_events"]
+    _safe_create_index(events, [("event_id", ASCENDING)], unique=True, name="uq_analytics_event_id")
+    _safe_create_index(events, [("at", ASCENDING)], expireAfterSeconds=ANALYTICS_RETENTION_DAYS * 86400, name="ttl_analytics_at")
+    _safe_create_index(events, [("user_id", ASCENDING), ("at", DESCENDING)], name="idx_analytics_user_at")
+    _safe_create_index(db["analytics_access"], [("user_id", ASCENDING)], unique=True, name="uq_analytics_access_user")
+    _safe_create_index(db["analytics_audit"], [("at", DESCENDING)], name="idx_analytics_audit_at")
+    _safe_create_index(db["meta_errors"], [("at", ASCENDING)], expireAfterSeconds=META_ERROR_RETENTION_DAYS * 86400, name="ttl_meta_errors_at")
+    _safe_create_index(db["meta_sent"], [("at", ASCENDING)], expireAfterSeconds=7 * 86400, name="ttl_meta_sent_at")
+
+
 def ensure_phase3_indexes() -> None:
     ensure_activity_indexes()
+    ensure_analytics_indexes()
     posts = db["posts"]
     _safe_create_index(posts, [("user_id", ASCENDING), ("created_at", DESCENDING)], name="idx_posts_user_created")
     _safe_create_index(posts, [("news_id", ASCENDING), ("created_at", DESCENDING)], name="idx_posts_news_created")

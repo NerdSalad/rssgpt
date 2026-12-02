@@ -5,13 +5,20 @@
  * address and, from it, the city and state.
  *
  * Sent with navigator.sendBeacon as text/plain, which needs no CORS preflight
- * and survives the page navigating away. Never throws.
+ * and survives the page navigating away. Never throws. Only with the visitor's
+ * consent to usage numbers (src/analytics/consent.js): before a choice, it waits.
  */
+import { getConsent, onConsent } from './consent.js'
+
 const BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 const SENT_KEY = 'rg_visit_sent'
 
 export function sendVisitBeacon() {
   if (import.meta.env.VITE_API_MOCK === 'true') return
+  if (!getConsent().analytics) {
+    const stop = onConsent((c) => { if (c.analytics) { stop(); sendVisitBeacon() } })
+    return
+  }
   try {
     if (sessionStorage.getItem(SENT_KEY)) return
     sessionStorage.setItem(SENT_KEY, '1')
