@@ -96,8 +96,6 @@ export default {
 
     voice: 'Voice',
     platform: 'Which platform is it for? (pick one)',
-    tone: 'Tone',
-    tones: { informative: 'Informative', inspiring: 'Inspiring', assertive: 'Assertive', conversational: 'Conversational' },
     styleOf: 'Speak in the style of',
     noVoice: 'My own voice',
     options: 'Tone, voice and language',
@@ -158,22 +156,6 @@ export default {
     thisPostOnly: 'this narrative only',
     reset: 'Back to my saved answers',
     allPrefs: 'All preferences',
-  },
-
-  roleVoice: {
-    yours: 'Your voice',
-    setByRole: 'set by your role in the party',
-    noRole: 'Role not set',
-    intro: 'Your narratives follow these answers. Change any of them for this narrative only.',
-    parts: {
-      opens: 'Opens with',
-      body: 'Body carries',
-      opposition: 'Takes on the opposition',
-      criticism: 'Answers criticism',
-      voice: 'Voice',
-      ends: 'Ends with',
-    },
-    more: 'Party stance for this narrative',
   },
 
   feed: {

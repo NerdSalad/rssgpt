@@ -463,34 +463,22 @@ test('settings → preferences: defaults pre-selected, saved as English options'
   expect(errors).toEqual([])
 })
 
-test('/write: the voice comes from the role, and its answers change for one post only', async ({ page }) => {
+test('/write: no voice questions and no tone picker; the language is the only choice left', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const api = fakeBackend()
   await signedIn(page, api)
   await page.goto('/write')
   await page.getByRole('button', { name: /राम मंदिर परिसर/ }).click()
-  // No leader picker: the role sets the voice.
-  await expect(page.getByText('Your voice', { exact: true })).toBeVisible()
-  await expect(page.getByText('Speak in the style of')).toHaveCount(0)
-  // The five role answers are open, under short labels.
-  await expect(page.getByLabel('Opens with')).toBeVisible()
-  await expect(page.getByLabel('Ends with')).toBeVisible()
-  await page.screenshot({ path: `${SHOTS}/write-role-voice.png` })
-  // Party stance sits behind its own toggle.
-  await page.getByRole('button', { name: 'Party stance for this narrative' }).click()
-  const select = page.getByLabel('Question party_bjp_q10')
-  await expect(select).toHaveAttribute('data-value', 'party_bjp_q10 first')
-  await select.click()
-  await page.getByRole('option', { name: 'party_bjp_q10 second' }).click()
-  await expect(page.getByText('this narrative only', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Party stance for this narrative\s*1/ })).toBeVisible()
-  await expect(page.getByRole('combobox')).toHaveCount(8) // 5 role + 3 party (the topic filter is on the feed)
+  await expect(page.getByText('Your voice', { exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('Opens with')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Party stance for this narrative' })).toHaveCount(0)
+  await expect(page.getByText('Tone', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: 'Inspiring' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Write the narrative' }).first().click()
   await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
   const body = api.state.generateBodies.at(-1)
-  expect(body.profile_overrides).toEqual({ party_bjp_q10: 'party_bjp_q10 second' })
+  expect(body.profile_overrides).toBeUndefined()
   expect(body.voice).toBeUndefined()
-  expect(api.state.answerPuts).toHaveLength(0) // nothing saved
 })
 
 test('after creating the account the questionnaire comes next; no fine-tune link on sign-up', async ({ page }) => {

@@ -10,12 +10,10 @@ import { roleLabel } from '../data/partyRoles'
 import { cx, PLATFORMS, RollButton } from '../components/sb'
 import StoryFeed, { TABS } from '../components/app/StoryFeed.jsx'
 import { LEVELS } from '../components/app/feedShared.jsx'
-import { TONES, VoiceOptions } from '../components/app/VoicePanel.jsx'
+import { VoiceOptions } from '../components/app/VoicePanel.jsx'
 import PreviewPanel from '../components/app/PreviewPanel.jsx'
-import RoleVoice from '../components/app/RoleVoice.jsx'
 import StoryDetail from '../components/app/StoryDetail.jsx'
 import SanghFeed from '../components/app/SanghFeed.jsx'
-import usePreferences from '../components/app/usePreferences.js'
 import useMediaQuery from '../components/app/useMediaQuery.js'
 import './app.css'
 
@@ -93,7 +91,8 @@ export default function Write() {
 
   const [platform, setPlatform] = useState(initialPlatform)
   // The master account writes assertive by default; everyone else, inspiring.
-  const [tone, setTone] = useState(() => (user?.preset === 'master' ? 'assertive' : 'inspiring'))
+  // There is no tone picker: the master account writes assertive, everyone else inspiring.
+  const tone = user?.preset === 'master' ? 'assertive' : 'inspiring'
   // Posts are written in Hindi unless the user picks English for this one.
   const [chosenLang, setChosenLang] = useState(null)
   const language = chosenLang || 'hi'
@@ -115,11 +114,6 @@ export default function Write() {
     if (p.day === api.todayKey()) setTodays((m) => ({ ...m, [p.storyId]: p }))
     setRecent((r) => [p, ...r.filter((x) => x.id !== p.id)].slice(0, 3))
   }, [])
-
-  // Per-post answers to the preference questions (profile_overrides).
-  const prefs = usePreferences(user)
-  const [overrides, setOverrides] = useState({})
-  const profileOverrides = Object.keys(overrides).length ? overrides : undefined
 
   const [optionsOpen, setOptionsOpen] = useState(false)
 
@@ -248,7 +242,7 @@ export default function Write() {
     setNotice('')
     setGenerating(true)
     try {
-      const res = await api.generatePost({ storyId: selectedId, platform, tone, language, issue: issue || undefined, profileOverrides })
+      const res = await api.generatePost({ storyId: selectedId, platform, tone, language, issue: issue || undefined })
       if (postParam) {
         setParams((p) => {
           const next = new URLSearchParams(p)
@@ -275,14 +269,14 @@ export default function Write() {
     } finally {
       setGenerating(false)
     }
-  }, [selectedId, platform, tone, language, issue, profileOverrides, remember, t, postParam, setParams])
+  }, [selectedId, platform, tone, language, issue, remember, t, postParam, setParams])
 
   const refine = useCallback(async (instruction) => {
     if (!post) return
     setError('')
     setRefining(true)
     try {
-      const res = await api.refinePost({ postId: post.id, instruction, language: post.language, profileOverrides })
+      const res = await api.refinePost({ postId: post.id, instruction, language: post.language })
       setPost(res)
       remember(res)
       setNotice('')
@@ -292,7 +286,7 @@ export default function Write() {
     } finally {
       setRefining(false)
     }
-  }, [post, profileOverrides, remember, t])
+  }, [post, remember, t])
 
   // Regenerating the same story the same day isn't allowed; the one refinement
   // a post gets is how a fresh version is asked for.
@@ -354,30 +348,24 @@ export default function Write() {
   // The daily limit counts published posts, so sharing is what it gates.
   const canPublish = !quota || quota.unlimited || quota.remaining > 0
 
-  // A story can be written again with other options (platform, tone, language,
-  // answers): each press is a new post. Earlier drafts stay in My posts.
+  // A story can be written again with other options (platform, language): each press is a new post. Earlier drafts stay in My posts.
   const writeOrRefine = generate
 
   const myRole = isSangh ? t('app.audience.sangh') : roleLabel(user?.role, uiLang, user?.morchaPost)
   const summary = useMemo(
     () => [
-      t(`app.write.tones.${TONES.includes(tone) ? tone : 'inspiring'}`),
       myRole || t('app.write.noVoice'),
       language === 'hi' ? 'हिंदी' : 'English',
     ],
-    [t, tone, myRole, language],
+    [t, myRole, language],
   )
   // Once a post exists, describe the post, not the current picker settings.
   const shownLang = post?.language || language
-  const previewMeta = [summary[0], shownLang === 'hi' ? 'हिंदी' : 'English'].join(' · ')
+  const previewMeta = shownLang === 'hi' ? 'हिंदी' : 'English'
   const dateline = new Intl.DateTimeFormat(uiLang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())
-
-  const roleVoice = isSangh ? null : <RoleVoice user={user} prefs={prefs} overrides={overrides} onChange={setOverrides} />
 
   const options = (
     <VoiceOptions
-      tone={tone}
-      onTone={setTone}
       language={language}
       onLanguage={setChosenLang}
     />
@@ -546,7 +534,6 @@ export default function Write() {
           ) : (
             <section aria-labelledby="voice-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-[26px]">
               <ZoneHeading id="voice-h">{t('app.write.voice')}</ZoneHeading>
-              {roleVoice}
               {options}
             </section>
           )}
@@ -580,7 +567,6 @@ export default function Write() {
             </button>
             {optionsOpen && (
               <div id="write-options" className="flex flex-col gap-6 rounded-[24px] border-[1.5px] border-ink bg-card p-5">
-                {roleVoice}
                 {options}
               </div>
             )}

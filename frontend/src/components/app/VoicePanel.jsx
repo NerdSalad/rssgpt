@@ -4,7 +4,6 @@ import { cx, Icons, PillGroup, PlatformLogo, PLATFORMS } from '../sb'
 // Each mark in its own colour; X's follows the text, so it shows on the dark selected pill too.
 const LOGO_COLOUR = { whatsapp: '#25D366', facebook: '#1877F2', reddit: '#FF4500' }
 
-export const TONES = ['informative', 'inspiring', 'assertive', 'conversational']
 
 function Legend({ children }) {
   return <legend className="mb-3 p-0 text-[16px] font-semibold text-ink-2">{children}</legend>
@@ -45,35 +44,11 @@ export function PlatformPicker({ value, onChange, scroll = false }) {
   )
 }
 
-/** Tone chips and post language. Platform and the role voice are rendered separately. */
-export function VoiceOptions({ tone, onTone, language, onLanguage }) {
+/** The post's language. The platform is rendered separately. */
+export function VoiceOptions({ language, onLanguage }) {
   const { t } = useTranslation()
   return (
     <>
-      <fieldset className="m-0 border-0 p-0">
-        <Legend>{t('app.write.tone')}</Legend>
-        <div role="radiogroup" aria-label={t('app.write.tone')} className="flex flex-wrap gap-2">
-          {TONES.map((k) => {
-            const on = tone === k
-            return (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => onTone(k)}
-                className={cx(
-                  'min-h-11 rounded-full border px-4 text-[16px] transition-colors duration-300',
-                  on ? 'border-saffron bg-saffron font-semibold text-ink' : 'border-line bg-transparent font-medium text-ink-2 hover:border-ink',
-                )}
-              >
-                {t(`app.write.tones.${k}`)}
-              </button>
-            )
-          })}
-        </div>
-      </fieldset>
-
       <fieldset className="m-0 border-0 p-0">
         <Legend>{t('app.write.language')}</Legend>
         <PillGroup
