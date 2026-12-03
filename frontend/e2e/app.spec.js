@@ -83,6 +83,8 @@ function fakeBackend() {
       profile_used: { target_platform: 'X', post_language: 'hi', voice: 'Write in the speaking style of Narendra Modi, Prime Minister.' },
       retrieval_snapshot: { chunks: [{ video_title: 'BJP press briefing', video_link: 'https://youtu.be/v' }] },
       research: { claims: [{ sources: ['https://pib.gov.in/release/1'] }] },
+      // A BJP topic post of sir's Prompt 2 (two pages), when the test sets state.topicParts.
+      ...(p.parts ? { topic_flow: true, stance: 'support', post_parts: p.parts } : {}),
     },
     translations: {},
     published_at: null,
@@ -159,6 +161,7 @@ function fakeBackend() {
         content: 'राम मंदिर में सेवा का नया अध्याय\n\nआज अयोध्या में सेवा केंद्र खुला। यह हमारी संस्कृति और सेवा का संकल्प है।\n\n#जय_श्री_राम #अयोध्या',
         status: 'draft',
         created_at: NOW(),
+        ...(state.topicParts ? { content: state.topicParts.text, parts: state.topicParts.parts } : {}),
       }
       state.posts.unshift(p)
       return json({ post: postResponse(p), references: [], retrieval_snapshot_id: 'rs_1', retrieval_reused: false })
@@ -1133,6 +1136,38 @@ test('image card: a story about the opposition has its own card, no layout or lo
   await preview.scrollIntoViewIfNeeded()
   await page.screenshot({ path: `${SHOTS}/image-opposition.png` })
   expect(await page.evaluate(() => localStorage.getItem('rssgpt.bjpCard'))).toBeNull()
+})
+
+test('a BJP post of two pages: the couplet and the hook on the card, the title and four pointers on the slide', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const api = fakeBackend()
+  api.state.topicParts = {
+    parts: {
+      couplet: 'सेवा सौ साल\nराष्ट्र खुशहाल',
+      hook: 'सौ वर्षों की साधना, आज देश की ताकत।',
+      hashtags: ['#शताब्दी_वर्ष', '#RSS100', '#राष्ट्र_प्रथम'],
+      pages: {
+        title: 'सेवा का शताब्दी वर्ष',
+        pointers: ['सौ वर्ष, निरंतर सेवा।', 'हर आपदा में सबसे आगे।', 'समाज को जोड़ने वाली शाखाएँ।', 'राष्ट्र पहले, सदा पहले।'],
+        conclusion: ['मोदी जी का नेतृत्व।', 'विकसित भारत का संकल्प।'],
+      },
+      card: { kicker: '', sub: 'सौ वर्षों की साधना, आज देश की ताकत।', hook: 'सौ वर्षों की साधना, आज देश की ताकत।', chips: [], highlight: '' },
+      suggested_hashtags: ['#शताब्दी_वर्ष'],
+    },
+    text: 'सेवा सौ साल\nराष्ट्र खुशहाल\n\nसौ वर्षों की साधना, आज देश की ताकत।\n\nसेवा का शताब्दी वर्ष\n• सौ वर्ष, निरंतर सेवा।\n• हर आपदा में सबसे आगे।\n• समाज को जोड़ने वाली शाखाएँ।\n• राष्ट्र पहले, सदा पहले।\n\nमोदी जी का नेतृत्व।\nविकसित भारत का संकल्प।\n\n#शताब्दी_वर्ष #RSS100 #राष्ट्र_प्रथम',
+  }
+  await signedIn(page, api)
+  await page.goto('/write')
+  await page.getByRole('button', { name: /राम मंदिर परिसर में नए सेवा केंद्र/ }).click()
+  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
+  // The post's words, with no labels: the pointers are there, and the hashtags are editable.
+  await expect(page.getByText('हर आपदा में सबसे आगे।').first()).toBeVisible()
+  await expect(page.getByText('सेवा का शताब्दी वर्ष').first()).toBeVisible()
+  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  await expect(page.getByLabel('The narrative as an image')).toBeVisible()
+  // Two images: page 1 (the card) and page 2 (the slide).
+  await expect(page.getByRole('button', { name: 'Download all 2 images (zip)' })).toBeEnabled({ timeout: 15_000 })
 })
 
 test('the rail greets on three lines, the whole name on its own, the badge as tall as the three', async ({ page }) => {

@@ -79,6 +79,8 @@ export default function PreviewPanel({
   // A post from sir's topic flow: the next post is written from the story's
   // next narrative frame, and its hashtags can be edited.
   const frame = post?.topicFrame
+  // A topic post: written from narrative frames, or (the BJP's, sir's Prompt 2) from its card's note in two pages.
+  const topic = Boolean(frame || post?.pages)
 
   // "Make an image": the post shown as its image card in place of the text,
   // with the image's options below it. A Sangh post gets the Sangh's card.
@@ -299,7 +301,7 @@ export default function PreviewPanel({
               {copied ? <Icons.Check size={20} /> : <Icons.Copy size={20} />}
               {copied ? t('app.write.copied') : t('app.write.copy')}
             </button>
-            <button type="button" aria-label={t('app.write.regen')} title={t('app.write.regen')} onClick={frame ? onNextAngle : onRegenerate} disabled={busy || (!frame && !canRefine)} className={iconBtn}>
+            <button type="button" aria-label={t('app.write.regen')} title={t('app.write.regen')} onClick={topic ? onNextAngle : onRegenerate} disabled={busy || (!topic && !canRefine)} className={iconBtn}>
               <Icons.Refresh size={20} />
             </button>
             <span className="sr-only-sb" aria-live="polite">{copied ? t('app.write.copied') : ''}</span>
@@ -328,7 +330,7 @@ export default function PreviewPanel({
             </div>
           ) : null}
 
-          {(frame || sanghPost) && !showing && !posted && (
+          {(topic || sanghPost) && !showing && !posted && (
             <HashtagEditor tags={post.tags || []} onChange={onHashtags} suggestions={post.tagSuggestions} saving={tagsSaving} error={tagsError} />
           )}
 
@@ -346,7 +348,7 @@ export default function PreviewPanel({
           )}
 
           <form
-            hidden={!canRefine || Boolean(frame)}
+            hidden={!canRefine || topic}
             onSubmit={submitRefine}
             className="flex min-h-14 items-center gap-2.5 rounded-full border-[1.5px] border-ink bg-card py-1.5 pr-1.5 pl-5 focus-within:border-saffron focus-within:shadow-[0_0_0_4px_var(--color-saffron-tint)]"
           >

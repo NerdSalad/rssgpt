@@ -252,6 +252,8 @@ function toPost(p, references) {
     // The image card's extra words (kicker, supporting line, chips, the
     // phrase to colour), when the post's generation gave them.
     imageCard: meta.post_parts?.card || null,
+    // A BJP post's two pages (sir's Prompt 2): the hook under the couplet, then {title, pointers, conclusion}.
+    pages: meta.post_parts?.pages ? { hook: meta.post_parts.hook || '', ...meta.post_parts.pages } : null,
     sangh: Boolean(meta.sangh),
     // 'oppose' on a post about the opposition (sir's topic flow).
     stance: meta.stance || '',

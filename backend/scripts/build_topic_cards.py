@@ -9,6 +9,7 @@ Run it on a schedule next to the watcher:
 
     python -m backend.scripts.build_topic_cards            # the feed's window, plus a day
     python -m backend.scripts.build_topic_cards --days 7
+    python -m backend.scripts.build_topic_cards --rebuild-support    # BJP cards from before sir's Prompt 1, again
 
 Reads AmbedkarGPT's news database, writes only RSS-GPT's ``topic_cards``.
 """
@@ -86,6 +87,8 @@ def main() -> int:
     ap.add_argument("--days", type=int, default=int(os.getenv("RSSGPT_NEWS_DAYS") or 3) + 1)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--limit", type=int, default=0, help="at most this many cards (0: all)")
+    ap.add_argument("--rebuild-support", action="store_true",
+                    help="write the BJP cards that have no detailed note again, from sir's Prompt 1 (their speaker and scope stay)")
     args = ap.parse_args()
 
     cards = db[tf.COLLECTION]
@@ -101,6 +104,10 @@ def main() -> int:
     docs = list(news_db["news"].find(query, {"research": 0}))
     done = {c["news_oid"] for c in cards.find({"news_oid": {"$in": [d["_id"] for d in docs]}}, {"news_oid": 1})}
     todo = [d for d in docs if d["_id"] not in done and tf.topic_lines(d)]
+    if args.rebuild_support:
+        old = {c["news_oid"] for c in cards.find(
+            {"news_oid": {"$in": [d["_id"] for d in docs]}, "stance": "support", "note": {"$exists": False}}, {"news_oid": 1})}
+        todo = [d for d in docs if d["_id"] in old and tf.topic_lines(d)]
     if args.limit:
         todo = todo[: args.limit]
     print(f"topic stories {len(docs)}, with a card {len(done)}, to write {len(todo)}", flush=True)
@@ -132,7 +139,12 @@ def main() -> int:
                 failed += 1
                 print(f"  no card: {doc['_id']}", flush=True)
                 continue
-            cards.update_one({"news_oid": doc["_id"]}, {"$setOnInsert": card}, upsert=True)
+            if args.rebuild_support:
+                # The card stays (its speaker, scope and place in the feed); its words and note are new.
+                fresh = {k: card[k] for k in ("headline", "summary", "note", "hashtags", "version", "created_at")}
+                cards.update_one({"news_oid": doc["_id"]}, {"$set": fresh, "$unset": {"narrative_frames": "", "headline_v": "", "headline_orig": ""}})
+            else:
+                cards.update_one({"news_oid": doc["_id"]}, {"$setOnInsert": card}, upsert=True)
             ok += 1
             print(f"  [{card['stance']}] {doc.get('tenant_slug')}: {card['headline']}", flush=True)
     print(f"done: {ok} cards written, {failed} failed", flush=True)

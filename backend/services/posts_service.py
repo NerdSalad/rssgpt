@@ -1154,7 +1154,11 @@ class PostsService:
         card = news_doc.get("rss_card") or {}
         lines = tf.topic_lines(news_doc)
         frames = [str(x) for x in card.get("narrative_frames") or [] if str(x).strip()]
-        if not lines or not frames:
+        # A BJP card from sir's Prompt 1 holds a detailed note: its post is two pages (Prompt 2),
+        # written from the note and the hashtags, with no frames.
+        note = str(card.get("note") or "").strip()
+        pages_post = bool(note) and (card.get("stance") or tf.stance_for(news_doc.get("tenant_slug"))) == "support"
+        if not pages_post and (not lines or not frames):
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="This story has no material to write from. Please pick another story.",
@@ -1163,7 +1167,7 @@ class PostsService:
             raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="DEEPSEEK_API_KEY is not set for post generation.")
         unrestricted = self._is_test_account(user_id)
         written = self.repo.collection.count_documents({"user_id": ObjectId(user_id), "news_id": ObjectId(news_id)})
-        frame_index, frame = tf.frame_for(frames, written)
+        frame_index, frame = tf.frame_for(frames, written) if frames else (0, "")
         stance = card.get("stance") or tf.stance_for(news_doc.get("tenant_slug"))
 
         model = self._current_generation_model()
@@ -1171,8 +1175,12 @@ class PostsService:
         parts = None
         try:
             for _ in range(2):  # one retry for an answer that is not the JSON asked for
-                parts = tf.write_post(client=client, model=model, lines=lines, frame=frame,
-                                      stance=stance, tenant_slug=news_doc.get("tenant_slug"))
+                if pages_post:
+                    parts = tf.write_post_pages(client=client, model=model, note=note,
+                                                hashtags=card.get("hashtags") or [], tenant_slug=news_doc.get("tenant_slug"))
+                else:
+                    parts = tf.write_post(client=client, model=model, lines=lines, frame=frame,
+                                          stance=stance, tenant_slug=news_doc.get("tenant_slug"))
                 if parts:
                     break
         except OpenAIRateLimitError as exc:
@@ -1186,14 +1194,15 @@ class PostsService:
         parts["suggested_hashtags"] = tf.suggested_hashtags(parts, stance)
         snapshot_id = f"rs_{uuid4().hex}"
         generation_meta = {
-            "pipeline_version": tf.POST_VERSION,
+            "pipeline_version": tf.POST_VERSION_PAGES if pages_post else tf.POST_VERSION,
             "topic_flow": True,
             "model": model,
-            "prompt_version": tf.POST_PROMPTS.get(stance, tf.POST_PROMPTS["support"]),
+            "prompt_version": tf.POST_PROMPTS["support"] if pages_post else tf.POST_PROMPTS.get("support_frames" if stance == "support" else stance),
             # The platform is read from here by the client and the reports;
             # nothing else from the profile is used.
             "profile_used": {"target_platform": self._platform_label(platform), "post_language": "hi"},
-            "narrative_frame": {"index": frame_index + 1, "of": len(frames), "text": frame},
+            # A two page post has no narrative frame: its next draft is written from the same note.
+            **({} if pages_post else {"narrative_frame": {"index": frame_index + 1, "of": len(frames), "text": frame}}),
             "stance": stance,
             "post_parts": parts,
             "generated_at": datetime.now(timezone.utc).isoformat(),

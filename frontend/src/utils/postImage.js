@@ -2147,7 +2147,8 @@ export async function drawPostImage(canvas, {
   const h1Start = h1;
   let punchSize = 37;
   let chips = [];
-  let sub = '';
+  // A two page post's hook (sir's Prompt 2) is the line under its couplet; other cards have none here.
+  let sub = noDashes(card.hook || '');
   let laid = layout({ h1, h2, punchSize, chips, sub });
   // Too tall: a smaller post, then a smaller headline, then fewer extras.
   // With the writer's photo the headline may go smaller still, to stay above it.

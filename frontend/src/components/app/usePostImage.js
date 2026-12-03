@@ -41,10 +41,21 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
   const bjpKey = bjp ? JSON.stringify(bjp) : ''
   const handlesKey = handles ? JSON.stringify(handles) : ''
   // The post's own words, for the detail slides that follow the headline card.
+  // A two page post (sir's Prompt 2): page 1 is the card (the couplet, the hook under it), page 2 the
+  // slide: its title, the four pointers and the conclusion.
+  const twoPage = post?.pages || null
+  const pagesKey = twoPage ? JSON.stringify(twoPage) : ''
   const detailBody = useMemo(() => {
+    if (twoPage) {
+      const bullets = (twoPage.pointers || []).map((p) => `• ${p}`)
+      const end = (twoPage.conclusion || []).join(' ')
+      return [...bullets, ...(end ? [end] : [])].join('\n')
+    }
     const paras = text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)
     return (headline ? paras : paras.slice(1)).join('\n')
-  }, [text, headline])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- twoPage is read through pagesKey
+  }, [text, headline, pagesKey])
+  const detailHeadline = twoPage?.title || headline || ''
   // The detail slides: [{ file, url }], made when the headline card is, and kept while it is shown.
   const [pages, setPages] = useState([])
   const [pagesBusy, setPagesBusy] = useState(false)
@@ -58,7 +69,8 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
     const rest = headline ? paras : paras.slice(1)
     // The Sangh's card carries the headline (the couplet) alone, and the
     // writer's photo when there is one.
-    const body = sangh ? '' : rest.join('\n')
+    // A two page post's card carries the hook under its couplet; the rest is on the slide.
+    const body = sangh ? '' : twoPage ? twoPage.hook || '' : rest.join('\n')
     const opts = {
       headline: headline || paras[0] || '',
       body,
@@ -92,7 +104,7 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
       live = false
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- bjp is read through bjpKey
-  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey, against, split, speaker, sanghTemplate, format, handlesKey])
+  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey, against, split, speaker, sanghTemplate, format, handlesKey, pagesKey])
 
   useEffect(() => {
     if (!active || !slides || !detailBody) {
@@ -103,7 +115,7 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
     let live = true
     setPagesBusy(true)
     const base = {
-      headline: headline || '', body: detailBody, hashtags: tags ? tags.split(' ') : [], party: sangh ? 'sangh' : 'bjp',
+      headline: detailHeadline, body: detailBody, hashtags: tags ? tags.split(' ') : [], party: sangh ? 'sangh' : 'bjp',
       look, card: card || {}, author: author || '', role: role || '', format: 'portrait',
       // The BJP's words on one slide (two images in all); the Sangh's on up to three.
       ...(sangh ? {} : { maxPages: 1 }),
@@ -137,7 +149,7 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
     return () => {
       live = false
     }
-  }, [active, slides, detailBody, headline, tags, card, look, author, role, id, sangh])
+  }, [active, slides, detailBody, detailHeadline, headline, tags, card, look, author, role, id, sangh])
 
   // The card as a JPEG at Instagram's own size (1080 wide, `size` 'insta', the
   // default: quick) or at 8K (7680 wide, 'k8'), or the largest this device can

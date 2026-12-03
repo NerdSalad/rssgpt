@@ -12,15 +12,21 @@ own card for each of them and keeps it in its own database (``topic_cards``):
   a Congress or SP -> stance "oppose":  the card and posts answer and criticize
                       that party, from the BJP's side
 
-Step 1, the card (``build_card``): from the topic's original lines only, a
-4-8 word title, about 80 words, and 3 to 6 narrative frames. Run in the
-background by backend/scripts/build_topic_cards.py; a topic-flow story without
+Step 1, the card (``build_card``): from the topic's original lines only.
+  - A BJP video (sir's Prompt 1): a title, a detailed note, a 70 word caption and three
+    hashtags. The title, the caption and the hashtags show on the card; the note and the
+    hashtags are what Prompt 2 reads.
+  - Another party's video: a 4-8 word title, about 80 words, and 3 to 6 narrative frames.
+Run in the background by backend/scripts/build_topic_cards.py; a topic-flow story without
 an RSS-GPT card is never shown in the feed.
 
-Step 2, a post (``write_post``): on Generate, the topic's lines and the next
-frame (in order, looping back to the first). A rhyming couplet, at most 40
-words, the event's hashtag and three to suggest. The post goes out with the
-event's hashtag, then #भाजपा and #नरेंद्र_मोदी.
+Step 2, a post, on Generate:
+  - BJP card with a note (``write_post_pages``, sir's Prompt 2): from the note and the
+    hashtags, two pages. Page 1: a couplet, a hook, three hashtags. Page 2: a title, four
+    pointers, a conclusion, the same hashtags. The two pages are the post's two images.
+  - BJP card with narrative frames (built before Prompt 1 and 2), and the opposition's
+    (``write_post``): the topic's lines and the next frame (in order, looping back to the
+    first). A rhyming couplet, at most 40 words, the event's hashtag and three to suggest.
 """
 from __future__ import annotations
 
@@ -33,8 +39,17 @@ from typing import Any
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 CARD_VERSION = "rss_topic_card_v1"
 POST_VERSION = "rss_topic_post_v1"
+# The BJP's own videos follow sir's two prompts (Prompt 1: title, detailed note, caption and hashtags
+# per topic; Prompt 2: a two page post from the note and hashtags), their words unchanged.
+CARD_VERSION_PAGES = "rss_topic_card_v2"
+POST_VERSION_PAGES = "rss_topic_post_v2"
 CARD_PROMPTS = {"support": "topic_card_support_system.txt", "oppose": "topic_card_oppose_system.txt"}
-POST_PROMPTS = {"support": "topic_post_support_system.txt", "oppose": "topic_post_oppose_system.txt"}
+# "support_frames" writes a BJP card built before the two prompts (it has narrative frames, no note).
+POST_PROMPTS = {
+    "support": "topic_post_support_system.txt",
+    "support_frames": "topic_post_support_frames_system.txt",
+    "oppose": "topic_post_oppose_system.txt",
+}
 OPPONENTS = {"congress": "Indian National Congress (Congress)", "samajwadi": "Samajwadi Party (SP)"}
 
 DEFAULT_HASHTAGS = ["#भाजपा", "#नरेंद्र_मोदी"]
@@ -85,7 +100,24 @@ def _clean(text: Any) -> str:
 
 # ---------------------------------------------------------------- step 1: the card
 
-def parse_card(raw: str) -> dict[str, Any] | None:
+def parse_card_support(raw: str) -> dict[str, Any] | None:
+    """The BJP card from sir's Prompt 1: the title and the caption show on the card; the note and the hashtags go to Prompt 2."""
+    data = _json(raw)
+    if not isinstance(data, dict):
+        return None
+    title = _clean(data.get("title"))
+    caption = _clean(data.get("caption"))
+    note = _clean(data.get("note"))
+    tags = data.get("hashtags") if isinstance(data.get("hashtags"), list) else []
+    hashtags = _unique([t for t in (clean_hashtag(x) for x in tags) if t])[:3]
+    if not title or not caption or not note:
+        return None
+    return {"headline": title, "summary": caption, "note": note, "hashtags": hashtags}
+
+
+def parse_card(raw: str, stance: str = "oppose") -> dict[str, Any] | None:
+    if stance == "support":
+        return parse_card_support(raw)
     data = _json(raw)
     if not isinstance(data, dict):
         return None
@@ -133,17 +165,20 @@ def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
         return None
     slug = news_doc.get("tenant_slug")
     stance = stance_for(slug)
-    user_msg = "INPUT - (JSON_3):\n" + json.dumps({"JSON_3": lines}, ensure_ascii=False, indent=1)
+    if stance == "support":
+        user_msg = "TRANSCRIPT (the lines of this topic):\n" + json.dumps({"transcript_lines": lines}, ensure_ascii=False, indent=1)
+    else:
+        user_msg = "INPUT - (JSON_3):\n" + json.dumps({"JSON_3": lines}, ensure_ascii=False, indent=1)
     for _ in range(3):  # retries for an answer not the JSON asked for, or not in Hindi
         resp = client.chat.completions.create(
             model=model,
             messages=[{"role": "system", "content": _prompt(CARD_PROMPTS, stance, slug)},
                       {"role": "user", "content": user_msg}],
             temperature=0.5,
-            max_tokens=2000,
+            max_tokens=4000 if stance == "support" else 2000,
             response_format={"type": "json_object"},
         )
-        card = parse_card(resp.choices[0].message.content or "")
+        card = parse_card(resp.choices[0].message.content or "", stance)
         if card and not (is_hindi(card["headline"]) and is_hindi(card["summary"])):
             # Punjabi, English or Roman-script Hindi: once more, reminded.
             user_msg += "\n\nWrite the whole answer in Hindi, in the Devanagari script."
@@ -155,7 +190,7 @@ def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
                 "news_oid": news_doc["_id"],
                 "tenant_slug": slug,
                 "stance": stance,
-                "version": CARD_VERSION,
+                "version": CARD_VERSION_PAGES if stance == "support" else CARD_VERSION,
                 "published_at": news_doc.get("published_at") or news_doc.get("created_at"),
                 "created_at": now,
             }
@@ -263,8 +298,48 @@ def _unique(tags: list[str]) -> list[str]:
     return out
 
 
+def _lines_of(value: Any) -> list[str]:
+    """One or two lines, from a list or from text with line breaks."""
+    items = value if isinstance(value, list) else str(value or "").split("\n")
+    return [s for s in (_clean(x) for x in items) if s]
+
+
+def parse_post_pages(raw: str) -> dict[str, Any] | None:
+    """
+    A BJP post from sir's Prompt 2: page 1 (the opening couplet, the hook, three hashtags) and
+    page 2 (the title, four pointers, the conclusion). None when a part is missing, so the
+    caller asks again.
+    """
+    data = _json(raw)
+    if not isinstance(data, dict):
+        return None
+    p1 = data.get("page1") if isinstance(data.get("page1"), dict) else {}
+    p2 = data.get("page2") if isinstance(data.get("page2"), dict) else {}
+    couplet = _lines_of(p1.get("couplet"))[:2]
+    hook = _clean(p1.get("hook"))
+    title = _clean(p2.get("title"))
+    pointers = _lines_of(p2.get("pointers"))[:4]
+    conclusion = _lines_of(p2.get("conclusion"))[:2]
+    as_list = lambda v: v if isinstance(v, list) else []  # noqa: E731
+    raw_tags = [*as_list(p1.get("hashtags")), *as_list(p2.get("hashtags"))]
+    hashtags = _unique([t for t in (clean_hashtag(x) for x in raw_tags) if t])[:3]
+    if not couplet or not hook or not title or len(pointers) < 3 or not conclusion:
+        return None
+    return {
+        "couplet": "\n".join(couplet),
+        "hook": hook,
+        "hashtags": hashtags,
+        "more_hashtags": hashtags,
+        "pages": {"title": title, "pointers": pointers, "conclusion": conclusion},
+        # The first page's card: the hook is its supporting line.
+        "card": {"kicker": "", "sub": hook[:80], "hook": hook, "chips": [], "highlight": ""},
+    }
+
+
 def parse_post(raw: str) -> dict[str, Any] | None:
     data = _json(raw)
+    if isinstance(data, dict) and isinstance(data.get("page1"), dict):
+        return parse_post_pages(raw)
     if isinstance(data, dict) and isinstance(data.get("JSON_5"), dict):
         data = data["JSON_5"]
     if not isinstance(data, dict):
@@ -307,7 +382,9 @@ def parse_image_card(raw: Any, post: str) -> dict[str, Any]:
 
 
 def starting_hashtags(parts: dict[str, Any]) -> list[str]:
-    """The event's hashtag, then the BJP's two."""
+    """The event's hashtag, then the BJP's two. A two page post has its own three (sir's Prompt 2)."""
+    if parts.get("pages"):
+        return list(parts.get("hashtags") or [])
     return _unique([parts.get("hashtag") or "", *DEFAULT_HASHTAGS])
 
 
@@ -316,8 +393,29 @@ def suggested_hashtags(parts: dict[str, Any], stance: str) -> list[str]:
     return _unique([*(parts.get("more_hashtags") or []), *DEFAULT_HASHTAGS, *SUGGEST.get(stance, SUGGEST["support"])])[:_MAX_SUGGESTIONS]
 
 
+def compose_pages(parts: dict[str, Any], hashtags: list[str] | None = None) -> str:
+    """
+    A two page post as shown and shared, with no labels: the couplet and the hook (page 1), then the
+    title, the four pointers and the conclusion (page 2), the hashtags once at the end.
+    """
+    pg = parts.get("pages") or {}
+    tags = hashtags if hashtags is not None else list(parts.get("hashtags") or [])
+    blocks = [
+        parts.get("couplet") or "",
+        parts.get("hook") or "",
+        "\n".join([pg.get("title") or "", *(f"• {p}" for p in pg.get("pointers") or [])]).strip(),
+        "\n".join(pg.get("conclusion") or []),
+    ]
+    blocks = [b for b in blocks if b]
+    if tags:
+        blocks.append(" ".join(tags))
+    return "\n\n".join(blocks)
+
+
 def compose(parts: dict[str, Any], hashtags: list[str] | None = None) -> str:
     """The post as shown and shared: couplet, post, hashtags."""
+    if parts.get("pages"):
+        return compose_pages(parts, hashtags)
     tags = hashtags if hashtags is not None else ([parts["hashtag"]] if parts.get("hashtag") else [])
     blocks = [b for b in (parts.get("couplet"), parts.get("post")) if b]
     if tags:
@@ -325,11 +423,34 @@ def compose(parts: dict[str, Any], hashtags: list[str] | None = None) -> str:
     return "\n\n".join(blocks)
 
 
-def write_post(*, client, model: str, lines: list[str], frame: str, stance: str, tenant_slug: str | None) -> dict[str, Any] | None:
-    user_msg = "INPUTS - (JSON_3) + (JSON_4):\n" + json.dumps({"JSON_3": lines[:_MAX_LINES], "JSON_4": frame}, ensure_ascii=False, indent=1)
+def write_post_pages(*, client, model: str, note: str, hashtags: list[str], tenant_slug: str | None) -> dict[str, Any] | None:
+    """A BJP post from its card's detailed note and hashtags (sir's Prompt 2): two pages."""
+    user_msg = "INPUT (stage 1 output):\n" + json.dumps({"detailed_note": note, "hashtags": list(hashtags or [])}, ensure_ascii=False, indent=1)
     resp = client.chat.completions.create(
         model=model,
-        messages=[{"role": "system", "content": _prompt(POST_PROMPTS, stance, tenant_slug)},
+        messages=[{"role": "system", "content": _prompt(POST_PROMPTS, "support", tenant_slug)},
+                  {"role": "user", "content": user_msg}],
+        temperature=0.8,
+        max_tokens=1500,
+        response_format={"type": "json_object"},
+    )
+    parts = parse_post_pages(resp.choices[0].message.content or "")
+    if parts and not hashtags:
+        return parts
+    if parts and hashtags and not parts["hashtags"]:
+        # The model returned no hashtags: the card's own (sir's Prompt 2 uses those of stage 1).
+        parts["hashtags"] = _unique([clean_hashtag(h) for h in hashtags if clean_hashtag(h)])[:3]
+        parts["more_hashtags"] = list(parts["hashtags"])
+    return parts
+
+
+def write_post(*, client, model: str, lines: list[str], frame: str, stance: str, tenant_slug: str | None) -> dict[str, Any] | None:
+    user_msg = "INPUTS - (JSON_3) + (JSON_4):\n" + json.dumps({"JSON_3": lines[:_MAX_LINES], "JSON_4": frame}, ensure_ascii=False, indent=1)
+    # A BJP card from before the two prompts (it has frames) is written by the frames prompt.
+    kind = "support_frames" if stance == "support" else stance
+    resp = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "system", "content": _prompt(POST_PROMPTS, kind, tenant_slug)},
                   {"role": "user", "content": user_msg}],
         temperature=0.8,
         max_tokens=1500,
