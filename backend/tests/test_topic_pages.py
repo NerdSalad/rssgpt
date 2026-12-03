@@ -92,3 +92,29 @@ def test_prompts_carry_sirs_words_unchanged():
     assert "Title - 5- 8 words" in card and "Caption - Write a brief description of that topic (70 words only)" in card
     assert "Opening" in post and "3 words in each line" in post
     assert "Pointers - 4 items" in post and "Each line: 6 words" in post
+
+
+def test_hashtags_must_be_in_hindi():
+    assert tf.tags_in_hindi(["#महिला_आरक्षण", "#भाजपा"])
+    assert tf.tags_in_hindi([])
+    assert not tf.tags_in_hindi(["#महिला_आरक्षण", "#WomenReservation"])
+
+
+def test_a_post_with_english_hashtags_takes_the_cards_hindi_ones():
+    class Fake:
+        class chat:
+            class completions:
+                @staticmethod
+                def create(**_):
+                    class R:
+                        choices = [type("C", (), {"message": type("M", (), {"content": json.dumps(POST_ENGLISH_TAGS, ensure_ascii=False)})()})()]
+                    return R()
+
+    parts = tf.write_post_pages(client=Fake, model="m", note="नोट", hashtags=["#एक", "#दो", "#तीन"], tenant_slug="bjp")
+    assert parts["hashtags"] == ["#एक", "#दो", "#तीन"]
+
+
+POST_ENGLISH_TAGS = {
+    "page1": {"couplet": ["एक", "दो"], "hook": "हुक", "hashtags": ["#BJP", "#NDA", "#Modi"]},
+    "page2": {"title": "शीर्षक", "pointers": ["क", "ख", "ग", "घ"], "conclusion": ["अ", "ब"], "hashtags": ["#BJP", "#NDA", "#Modi"]},
+}

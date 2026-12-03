@@ -54,8 +54,8 @@ OPPONENTS = {"congress": "Indian National Congress (Congress)", "samajwadi": "Sa
 
 DEFAULT_HASHTAGS = ["#भाजपा", "#नरेंद्र_मोदी"]
 SUGGEST = {
-    "support": ["#BJP", "#मोदी_सरकार", "#विकसित_भारत", "#राष्ट्र_प्रथम", "#सबका_साथ_सबका_विकास"],
-    "oppose": ["#BJP", "#मोदी_सरकार", "#कांग्रेस_का_सच", "#राष्ट्र_प्रथम", "#विकसित_भारत"],
+    "support": ["#भारतीय_जनता_पार्टी", "#मोदी_सरकार", "#विकसित_भारत", "#राष्ट्र_प्रथम", "#सबका_साथ_सबका_विकास"],
+    "oppose": ["#भारतीय_जनता_पार्टी", "#मोदी_सरकार", "#कांग्रेस_का_सच", "#राष्ट्र_प्रथम", "#विकसित_भारत"],
 }
 _MAX_FRAMES = 6
 _MAX_SUGGESTIONS = 10
@@ -179,9 +179,9 @@ def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
             response_format={"type": "json_object"},
         )
         card = parse_card(resp.choices[0].message.content or "", stance)
-        if card and not (is_hindi(card["headline"]) and is_hindi(card["summary"])):
-            # Punjabi, English or Roman-script Hindi: once more, reminded.
-            user_msg += "\n\nWrite the whole answer in Hindi, in the Devanagari script."
+        if card and not (is_hindi(card["headline"]) and is_hindi(card["summary"]) and tags_in_hindi(card.get("hashtags"))):
+            # Punjabi, English or Roman-script Hindi, or a hashtag in English: once more, reminded.
+            user_msg += "\n\nWrite the whole answer in Hindi, in the Devanagari script, the three hashtags too."
             continue
         if card:
             now = datetime.now(timezone.utc)
@@ -280,6 +280,11 @@ def frame_for(frames: list[str], written_before: int) -> tuple[int, str]:
     """The frame for the next post: in order, looping back to the first."""
     index = written_before % len(frames)
     return index, frames[index]
+
+
+def tags_in_hindi(tags: list[str] | None) -> bool:
+    """True when every hashtag has Devanagari in it (no tags at all is fine: the oppose card has none)."""
+    return all(any("ऀ" <= ch <= "ॿ" for ch in t) for t in tags or [])
 
 
 def clean_hashtag(raw: str) -> str:
@@ -435,6 +440,9 @@ def write_post_pages(*, client, model: str, note: str, hashtags: list[str], tena
         response_format={"type": "json_object"},
     )
     parts = parse_post_pages(resp.choices[0].message.content or "")
+    if parts and not tags_in_hindi(parts["hashtags"]):
+        # An English hashtag from the model: the card's own (they are Hindi) take its place.
+        parts["hashtags"] = []
     if parts and not hashtags:
         return parts
     if parts and hashtags and not parts["hashtags"]:
