@@ -119,6 +119,8 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
       look, card: card || {}, author: author || '', role: role || '', format: 'portrait',
       // The BJP's words on one slide (two images in all); the Sangh's on up to three.
       ...(sangh ? {} : { maxPages: 1 }),
+      // A story about the opposition: the slide wears the opposition card's colours.
+      ...(!sangh && bjp?.template === 'attack' ? { against } : {}),
     }
     detailOpts.current = base
     ;(async () => {
@@ -149,7 +151,8 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
     return () => {
       live = false
     }
-  }, [active, slides, detailBody, detailHeadline, headline, tags, card, look, author, role, id, sangh])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- bjp is read through bjpKey
+  }, [active, slides, detailBody, detailHeadline, headline, tags, card, look, author, role, id, sangh, bjpKey, against])
 
   // The card as a JPEG at Instagram's own size (1080 wide, `size` 'insta', the
   // default: quick) or at 8K (7680 wide, 'k8'), or the largest this device can

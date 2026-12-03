@@ -7,7 +7,7 @@
  * footer), none of its art. A long post is paged (at most MAX_PAGES slides); beyond that the last
  * line ends in an ellipsis.
  */
-import { HIND, KHAND, LOOKS, PARTIES, PORTRAIT_H, SIZE, dropHeadlineEcho, loadFonts, loadImage, noDashes, fit, wrap } from './postImage'
+import { AGAINST, HIND, KHAND, LOOKS, PARTIES, PORTRAIT_H, SIZE, dropHeadlineEcho, loadFonts, loadImage, noDashes, fit, wrap } from './postImage'
 
 const PAD = 60
 const WIDTH = SIZE - 2 * PAD
@@ -176,18 +176,28 @@ export async function detailPageCount(opts) {
  * { headline, body, hashtags, party, look, card, author, role, format, scale }.
  */
 export async function drawDetailPage(canvas, opts, index = 0) {
-  const { party = 'bjp', look = 'dark', card = {}, author = '', role = '', scale = 1 } = opts
+  const { party = 'bjp', look = 'dark', card = {}, author = '', role = '', scale = 1, against = '' } = opts
   await loadFonts()
   const { HT, size, pages, hl } = plan(opts)
   const total = pages.length
   const P = PARTIES[party] || PARTIES.bjp
-  const T = (LOOKS[look] || LOOKS.dark)[party] || LOOKS.dark.bjp
+  // A story about the opposition: the slide wears the opposition card's ground (blue for the Congress,
+  // red for the Samajwadi Party), the party's symbol crossed out faintly behind, a saffron band at the foot.
+  const A = against && party === 'bjp' ? AGAINST[against] || AGAINST.congress : null
+  const T = A
+    ? {
+        bg: A.ground, glow: `${A.glow}0.5)`, l1: '#ffffff', ink: '#ffffff', muted: 'rgba(255,255,255,0.82)', strong: '#ffd60a',
+        kickerBg: A.bars[0].bg, kickerInk: A.bars[0].ink, bar: '#ffd60a', tags: '#ffd60a', brand: '#ffffff',
+        foot: '#ee7424', footLine: '#b8470c', footLineW: 6,
+      }
+    : (LOOKS[look] || LOOKS.dark)[party] || LOOKS.dark.bjp
   // Behind the words: the bhagwa dhwaj on the Sangh's slides, Shri Ram Mandir's silhouette on the BJP's.
   const bjpSlide = !P.mirror
-  const [logo, flag, mandir] = await Promise.all([
+  const [logo, flag, mandir, sym] = await Promise.all([
     P.mirror ? null : loadImage(P.logo),
     bjpSlide ? null : loadImage(PARTIES.sangh.flag),
-    bjpSlide ? loadImage('/post-card/ram-mandir-silhouette.svg') : null,
+    bjpSlide && !A ? loadImage('/post-card/ram-mandir-silhouette.svg') : null,
+    A ? loadImage(A.symbol) : null,
   ])
 
   canvas.width = Math.round(SIZE * scale)
@@ -226,15 +236,40 @@ export async function drawDetailPage(canvas, opts, index = 0) {
     ctx.drawImage(flag, (SIZE - fw) / 2 + 60, TOP_H + (HT - FOOT_H - TOP_H - fh) / 2, fw, fh)
     ctx.restore()
   }
-  // A mandala-like ornament top right, and its mirror bottom left.
-  ornament(ctx, SIZE, TOP_H + 7, -1, 1, T.bar)
-  ornament(ctx, 0, HT - FOOT_H, 1, -1, T.bar)
+  // The opposition's symbol, large and faint, crossed out (as on its card).
+  if (sym) {
+    const boxW = 760
+    const boxH = HT - FOOT_H - TOP_H - 40
+    const k = Math.min(boxW / sym.width, boxH / sym.height)
+    const w = sym.width * k
+    const h = sym.height * k
+    const cx = SIZE / 2
+    const cy = TOP_H + 20 + boxH / 2
+    ctx.save()
+    ctx.globalAlpha = A.symbolAlpha * 0.7
+    ctx.drawImage(tintedAt(sym, w, h, '#ffffff', scale), cx - w / 2, cy - h / 2, w, h)
+    ctx.restore()
+    ctx.save()
+    ctx.globalAlpha = A.crossAlpha * 0.8
+    ctx.strokeStyle = A.cross
+    ctx.lineCap = 'round'
+    ctx.lineWidth = Math.min(w, h) * 0.12
+    ctx.beginPath()
+    ctx.moveTo(cx - w * 0.46, cy - h * 0.46); ctx.lineTo(cx + w * 0.46, cy + h * 0.46)
+    ctx.moveTo(cx + w * 0.46, cy - h * 0.46); ctx.lineTo(cx - w * 0.46, cy + h * 0.46)
+    ctx.stroke()
+    ctx.restore()
+  } else {
+    // A mandala-like ornament top right, and its mirror bottom left.
+    ornament(ctx, SIZE, TOP_H + 7, -1, 1, T.bar)
+    ornament(ctx, 0, HT - FOOT_H, 1, -1, T.bar)
+  }
 
   // Header: the party's mark and name, "in detail" and the page on the right.
   const nameX = logo ? PAD + 84 : PAD
   if (logo) {
     // The mark is white: on the light look it stands on a dark disc.
-    if (look === 'light') {
+    if (look === 'light' && !A) {
       ctx.fillStyle = T.l1
       ctx.beginPath()
       ctx.arc(PAD + 34, 64, 40, 0, Math.PI * 2)
@@ -248,6 +283,15 @@ export async function drawDetailPage(canvas, opts, index = 0) {
   ctx.fillStyle = T.strong
   ctx.font = `600 27px ${HIND}`
   ctx.fillText(P.line, nameX, 106)
+  // "In detail" (and the page) at the top right, across from the party's mark at the top left.
+  {
+    const label = total > 1 ? `विस्तार से  ${index + 1}/${total}` : 'विस्तार से'
+    ctx.font = `700 32px ${HIND}`
+    ctx.fillStyle = T.strong
+    ctx.textAlign = 'right'
+    ctx.fillText(label, SIZE - PAD, 76)
+    ctx.textAlign = 'left'
+  }
   const stripe = ctx.createLinearGradient(0, 0, SIZE, 0)
   P.stripe.forEach((c, i) => stripe.addColorStop(i / (P.stripe.length - 1), c))
   ctx.fillStyle = stripe
@@ -273,13 +317,6 @@ export async function drawDetailPage(canvas, opts, index = 0) {
   ctx.fill()
   ctx.fillStyle = T.kickerInk
   ctx.fillText(kicker, PAD + 26, 208)
-  const label = total > 1 ? `विस्तार से  ${index + 1}/${total}` : 'विस्तार से'
-  ctx.font = `600 28px ${HIND}`
-  ctx.fillStyle = T.muted
-  ctx.textAlign = 'right'
-  ctx.fillText(label, SIZE - PAD, 208)
-  ctx.textAlign = 'left'
-
   ctx.fillStyle = T.l1
   ctx.font = `700 ${hl.size}px ${KHAND}`
   hl.lines.forEach((line, i) => ctx.fillText(line, PAD, 292 + i * hl.size * 1.2))
