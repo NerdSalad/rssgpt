@@ -111,6 +111,15 @@ export default function PreviewPanel({
   const sanghPost = Boolean(post?.sangh)
   // A story about the opposition has its own card (the writer's template choice is kept for the party's news).
   const bjpCard = against ? { ...bjpChoice, template: 'attack' } : bjpChoice
+  // That card can show the other party's claim over the BJP's answer; on by default, when the post gave the claim.
+  const [claimOn, setClaimOnState] = useState(() => {
+    try { return localStorage.getItem('rssgpt.claimCard') !== 'off' } catch { return true }
+  })
+  const setClaimOn = (v) => {
+    try { localStorage.setItem('rssgpt.claimCard', v ? 'on' : 'off') } catch { /* this visit only */ }
+    setClaimOnState(v)
+  }
+  const hasClaim = Boolean(against && shown?.imageCard?.claim)
   // The Sangh card's layout: Akhand Bharat and the dhwaj, or Shri Ram before the sun.
   const [sanghTpl, setSanghTplState] = useState(() => {
     try { return ['ram', 'symbols'].includes(localStorage.getItem('rssgpt.sanghCard')) ? 'ram' : 'classic' } catch { return 'classic' }
@@ -139,6 +148,7 @@ export default function PreviewPanel({
     photo,
     bjp: sanghPost ? null : bjpCard,
     against,
+    split: hasClaim && claimOn,
     sanghTemplate: sanghTpl,
     format,
     slides: slidesOn,
@@ -253,7 +263,7 @@ export default function PreviewPanel({
           slides={sanghPost ? { on: slides, set: setSlides } : { on: true, fixed: true }} pages={image.pages} pagesBusy={image.pagesBusy} downloadAll={image.downloadAll}
           photo={{ value: photo, set: setPhoto }}
           who={{ name: cardName, role: cardRole, x: who.x, facebook: who.facebook, instagram: who.instagram, handles: !post.sangh, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
-          bjp={post.sangh ? null : { value: bjpCard, set: setBjpChoice, against }}
+          bjp={post.sangh ? null : { value: bjpCard, set: setBjpChoice, against, claim: hasClaim ? { on: claimOn, set: setClaimOn } : null }}
           sangh={post.sangh ? { value: sanghTpl, set: setSanghTpl } : null}
         />
       )}

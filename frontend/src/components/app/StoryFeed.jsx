@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { storyMatchesIssue } from '../../api'
-import { ISSUES } from '../../data/issues'
+import { TOPIC_FILTERS } from '../../data/issues'
 import { PARTY } from '../../data/partyRoles'
 import { cx, Dropdown, Icons } from '../sb'
 import useMediaQuery from './useMediaQuery.js'
@@ -801,7 +801,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           <fieldset className="m-0 border-0 p-0">
             <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.feed.topic')}</legend>
             <div className="flex flex-wrap gap-2">
-              {ISSUES.map((i) => (
+              {TOPIC_FILTERS.map((i) => (
                 <Chip
                   key={i.slug}
                   role="button"

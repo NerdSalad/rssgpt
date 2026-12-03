@@ -22,6 +22,8 @@ Also give the words for the post's image card, in the language of the post:
 - sub: one supporting line of at most 30 characters.
 - chips: 0 to 2 pairs of short facts from the original lines shown as "A → B" (places, dates, numbers, before and after); an empty list when nothing fits.
 - highlight: the 2–5 word phrase of the post to set in colour, copied exactly from the post.
+- claim: what the {party_name} claimed on this topic, in at most 14 words, in plain Hindi (Devanagari) and its own words as far as the original lines give them, with no quotation marks. It is shown on the card as "their claim", above the BJP's answer. Empty string when the lines hold no clear claim.
+If the narrative frame is a light touch (witty, conversational), let the couplet and the post be light too: a smile, never a sneer. For every other frame keep the sharp, serious tone.
 You have to provide one post at a time. Provide as a JSON file – JSON_5
 
 ---
@@ -33,4 +35,4 @@ Return only one JSON object, nothing before or after it, in exactly this shape:
             "post": "the elaboration, max 40 words",
             "hashtag": "#the_last_line_as_one_hashtag_words_joined_with_underscores",
             "more_hashtags": ["#short_hashtag", "#short_hashtag", "#short_hashtag"],
-            "card": {"kicker": "2-3 words", "sub": "one short line", "chips": [["A", "B"]], "highlight": "phrase from the post"}}}
+            "card": {"kicker": "2-3 words", "sub": "one short line", "chips": [["A", "B"]], "highlight": "phrase from the post", "claim": "their claim in at most 14 words"}}}

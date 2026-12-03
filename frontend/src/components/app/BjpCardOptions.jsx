@@ -40,6 +40,15 @@ export default function BjpCardOptions({ bjp }) {
       <div className="flex flex-col gap-1 rounded-[14px] bg-paper-2 p-3">
         <span className="text-[14px] font-bold text-ink">{t('app.image.bjp.attackTitle')}</span>
         <p className="m-0 text-[13.5px] leading-snug text-muted">{t(`app.image.bjp.attackNote.${bjp.against}`)}</p>
+        {bjp.claim && (
+          <label className="mt-1 flex min-h-10 cursor-pointer items-start gap-2.5 text-[14px] font-semibold text-ink">
+            <input type="checkbox" className="mt-1 size-4 accent-[#F07A1A]" checked={bjp.claim.on} onChange={(e) => bjp.claim.set(e.target.checked)} />
+            <span className="flex flex-col">
+              {t('app.image.bjp.claimSwitch')}
+              <span className="text-[13px] font-normal text-muted">{t('app.image.bjp.claimNote')}</span>
+            </span>
+          </label>
+        )}
       </div>
     )
   }

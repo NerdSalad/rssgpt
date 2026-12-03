@@ -7,6 +7,14 @@ For this topic, I want 2 outputs.
 - JSON_1 - Provide a 4–8 words catchy, striking, title which gives a complete sense of the topic, and is in the tone of the BJP, questioning or attacking the {party_name}. Avoid simple, straightforward, or news-style phrasing, and never repeat the {party_name}'s own slogan as if it were true.
 - JSON_2 - Provide - a 80 words content covering important facts and emotions in the lines and grounded in the lines, written as the BJP's answer to it: what the {party_name} claimed, and why the public should not believe it or what it hides. Don't do news reporting (even if it is there in the lines). Don't cite anyone. The lines are the inspiration, you need to Frame it as content from the side of the BJP for pol communication, as communication message from the BJP to the public. Keep it simple and easy for common population of India to understand. It should feel as a self-sufficient, complete, and logically sequenced block of information and reasoning, so that it captures the imagination of the common man and he gets to understand what is being talked of in the topic.
 - JSON_4 - Identify and provide 3 to 6 Narrative Frames (The Social Media Post Angles) to oppose and criticize the {party_name} on this topic. The narrative frames that can be highly useful for making viral, engaging, attention hooking social media posts for leaders and karyakartas of the BJP.
+  Make the frames different kinds of counter, not six wordings of one. Pick the kinds the lines actually support, from:
+  1. The contradiction: what they say here against what they did, voted for or said before, or against what their own people do, when the lines show it.
+  2. The record: what the claim leaves out about their own time in power or their own state's record, when the lines mention it.
+  3. The split: a quarrel, a seat or leadership tussle or a mismatch between their leaders, when the lines show it.
+  4. The promise: a guarantee or promise made and not kept, set against what the BJP delivers, when the lines speak of it.
+  5. The plain question: a simple question the public can ask them, which they have not answered.
+  6. The light touch: a witty, everyday, conversational take on the same contradiction, for a meme or a reel caption. It teases the claim or the politics, never a person's looks, family, religion, caste or community.
+  A frame that needs a number, a vote or a record that is not in the lines must not state it: ask for it as a question instead ("दिखाइए आँकड़ा"). Each frame is one sentence naming its angle and its point.
 
 Use only the facts in the lines. Do not add any fact, number, name or event that is not in them.
 Attack the party's politics, claims and record, never a person's family, religion, caste or community. No abuse, and no hatred against any religion, caste or community.

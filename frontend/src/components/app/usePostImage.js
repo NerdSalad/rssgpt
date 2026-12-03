@@ -24,7 +24,7 @@ function toBlob(canvas, type, quality) {
  * words, the look, the size or the writer change. `download()` draws the same
  * card at 8K (or the largest the device can) for the Download button.
  */
-export default function usePostImage({ active, post, look: chosenLook, author, role, photo = '', bjp = null, against = '', sanghTemplate = 'classic', format = 'square', handles = null, slides = false }) {
+export default function usePostImage({ active, post, look: chosenLook, author, role, photo = '', bjp = null, against = '', split = false, sanghTemplate = 'classic', format = 'square', handles = null, slides = false }) {
   // The BJP's banner and stage cards have one look, the light one, on the card and its slides alike.
   const look = ONE_LOOK.includes(bjp?.template) && !post?.sangh ? 'light' : chosenLook
   const canvasRef = useRef(null)
@@ -71,7 +71,7 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
       handles: handles || null,
       photo,
       format,
-      ...(sangh ? { template: sanghTemplate } : !bjp ? {} : bjp.template === 'attack' ? { template: 'attack', against } : bjp.template === 'stage' ? { template: 'stage', ...stageLeaders(bjp.team) } : bjp.template === 'banner' ? { template: 'banner', ...bannerLeaders(bjp.front, bjp.team) } : { template: 'classic', ...cardLeaders(bjp.front, bjp.team) }),
+      ...(sangh ? { template: sanghTemplate } : !bjp ? {} : bjp.template === 'attack' ? { template: 'attack', against, split } : bjp.template === 'stage' ? { template: 'stage', ...stageLeaders(bjp.team) } : bjp.template === 'banner' ? { template: 'banner', ...bannerLeaders(bjp.front, bjp.team) } : { template: 'classic', ...cardLeaders(bjp.front, bjp.team) }),
     }
     lastOpts.current = opts
     // On screen, with no photo yet, the card shows where it goes ("add your
@@ -92,7 +92,7 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
       live = false
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- bjp is read through bjpKey
-  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey, against, sanghTemplate, format, handlesKey])
+  }, [active, headline, text, tags, card, look, author, role, id, sangh, photo, bjpKey, against, split, sanghTemplate, format, handlesKey])
 
   useEffect(() => {
     if (!active || !slides || !detailBody) {

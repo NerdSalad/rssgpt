@@ -14,4 +14,19 @@ export const ISSUES = [
   { slug: 'foreign-funding', word: 'विदेशी पैसा', skin: 'ink' },
 ]
 
-export const ISSUE_SLUGS = ISSUES.map((i) => i.slug)
+// The opposition's lines of attack, as the feed's topic filter names them (not landing cards):
+// what a party's story is mostly about, so a writer can answer the narrative that is spreading.
+export const NARRATIVES = [
+  { slug: 'delimitation' },
+  { slug: 'womens-reservation' },
+  { slug: 'jobs-prices' },
+  { slug: 'law-order' },
+  { slug: 'civic' },
+  { slug: 'alliance' },
+  { slug: 'promises' },
+]
+
+// Every topic the feed can be filtered by.
+export const TOPIC_FILTERS = [...ISSUES, ...NARRATIVES]
+
+export const ISSUE_SLUGS = TOPIC_FILTERS.map((i) => i.slug)

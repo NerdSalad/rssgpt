@@ -9,4 +9,12 @@ export default {
   seva: { title: 'सेवा और संस्कृति', body: 'सेवा कार्य, राहत शिविर और हमारी संस्कृति।' },
   'ai-threat': { title: 'AI और डीपफ़ेक का ख़तरा', body: 'फ़र्ज़ी वीडियो, नकली आवाज़ें और उनका जवाब।' },
   'foreign-funding': { title: 'विदेशी फ़ंडिंग', body: 'विदेशी पैसा, बाहरी दख़ल और FCRA।' },
+  // Opposition narratives: the feed's topic filter only.
+  delimitation: { title: 'परिसीमन', body: '' },
+  'womens-reservation': { title: 'महिला आरक्षण', body: '' },
+  'jobs-prices': { title: 'रोज़गार और महँगाई', body: '' },
+  'law-order': { title: 'क़ानून व्यवस्था', body: '' },
+  civic: { title: 'स्थानीय मुद्दे (सड़क, बिजली, पानी)', body: '' },
+  alliance: { title: 'गठबंधन और सीट बँटवारा', body: '' },
+  promises: { title: 'वादे और गारंटी', body: '' },
 }

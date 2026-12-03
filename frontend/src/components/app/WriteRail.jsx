@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ISSUES } from '../../data/issues'
+import { TOPIC_FILTERS } from '../../data/issues'
 import { PARTY } from '../../data/partyRoles'
 import { cx, Dropdown, PLATFORM_BRAND, PlatformLogo } from '../sb'
 import { CAT, CAT_ICONS, radioKeys, TABS, WHEN } from './feedShared.jsx'
@@ -178,7 +178,7 @@ export default function WriteRail({ tab, onTab, counts, when, onWhen, issue, onI
           dark
           value={issue || ''}
           onChange={(v) => onIssue(v || null)}
-          options={[{ value: '', label: t('app.write.allTopics') }, ...ISSUES.map((i) => ({ value: i.slug, label: t(`issues.${i.slug}.title`) }))]}
+          options={[{ value: '', label: t('app.write.allTopics') }, ...TOPIC_FILTERS.map((i) => ({ value: i.slug, label: t(`issues.${i.slug}.title`) }))]}
           buttonClassName={railSelect}
         />
         <label className="sr-only-sb" htmlFor="rail-type">{t('app.feed.type')}</label>

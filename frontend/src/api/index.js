@@ -92,6 +92,14 @@ const ISSUE_WORDS = {
   seva: ['सेवा', 'राहत', 'शिविर', 'seva', 'relief', 'camp', 'संस्कृति', 'culture'],
   'ai-threat': ['डीपफ़ेक', 'डीपफेक', 'एआई', ' ai ', 'deepfake', 'फ़र्ज़ी वीडियो', 'फर्जी', 'भ्रामक', 'misinformation'],
   'foreign-funding': ['विदेशी', 'फ़ंडिंग', 'फंडिंग', 'fcra', 'एनजीओ', 'ngo', 'foreign', 'funding', 'सोरोस', 'soros'],
+  // The opposition's lines of attack (data/issues.js NARRATIVES).
+  delimitation: ['परिसीमन', 'delimitation'],
+  'womens-reservation': ['महिला आरक्षण', 'नारी शक्ति वंदन', 'महिलाओं को आरक्षण', 'महिलाओं का आरक्षण', "women's reservation", 'women reservation', '33 प्रतिशत', '33%'],
+  'jobs-prices': ['बेरोज़गार', 'बेरोजगार', 'रोज़गार', 'रोजगार', 'नौकरी', 'महँगाई', 'महंगाई', 'मंहगाई', 'मूल्यवृद्धि', 'unemployment', 'inflation', 'price rise'],
+  'law-order': ['क़ानून व्यवस्था', 'कानून व्यवस्था', 'क़ानून-व्यवस्था', 'कानून-व्यवस्था', 'अपराध', 'गुंडा', 'गुण्डा', 'माफिया', 'दुष्कर्म', 'बलात्कार', 'हत्या', 'law and order', 'crime'],
+  civic: ['सड़क', 'बिजली', 'पानी', 'नाली', 'सफ़ाई', 'सफाई', 'नगर निगम', 'नगर पालिका', 'निकाय चुनाव', 'अस्पताल', 'स्कूल', 'जलभराव', 'गड्ढ'],
+  alliance: ['गठबंधन', 'सीट बँटवारा', 'सीट बंटवारा', 'सीट-बंटवारा', 'सीटों का बंटवारा', 'सीटों का बँटवारा', 'इंडी गठबंधन', 'alliance', 'seat sharing', 'seat-sharing'],
+  promises: ['गारंटी', 'वादा', 'वादे', 'घोषणापत्र', 'घोषणा पत्र', 'संकल्प पत्र', 'झूठे वादे', 'guarantee', 'manifesto', 'promise'],
 }
 
 /** Topic filter on a mapped story (headline, summary, tag). */

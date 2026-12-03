@@ -1099,7 +1099,7 @@ export const AGAINST = {
  */
 async function drawAttack(canvas, {
   headline, body = '', card = {}, author = '', role = '', photo = '', against = 'congress',
-  placeholder = false, photoLabel = '', handles = null, format = 'square', scale = 1,
+  placeholder = false, photoLabel = '', handles = null, format = 'square', scale = 1, split = false,
 }) {
   const A = AGAINST[against] || AGAINST.congress;
   const T = LOOKS.light.bjp;
@@ -1235,9 +1235,60 @@ async function drawAttack(canvas, {
   const colR = SIZE - 30;
   const colW = colR - colL;
   const mid = colL + colW / 2;
-  const top = headerBottom + 14;
+  let top = headerBottom + 14;
   const bottom = footY - 30;
   const measure = (font) => (sz, s) => width(`700 ${sz}px ${font}`, s);
+
+  // ── Their claim over our answer (a split card) ──────────────────────────
+  // The top half is what the other party said, in a light panel, with its own label; the answer
+  // (the headline, on its bars) follows under a second label. Only when the post gave the claim.
+  const claimText = split ? noDashes(card.claim || '').trim() : '';
+  if (claimText) {
+    const pad = 20;
+    const pillH = 38;
+    const cf = fit(`“${claimText}”`, { width: colW - 2 * pad - 8, height: 150, max: 40, min: 26, lineHeight: 1.3, measureAt: measure(HIND) });
+    const cLines = balance(cf.lines, colW - 2 * pad - 8, (x) => width(`700 ${cf.size}px ${HIND}`, x)).slice(0, 4);
+    const panelH = pad + pillH + 10 + cLines.length * cf.size * 1.3 + pad;
+    const px = colL;
+    const py = top;
+    const bar0 = A.bars[0];
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+    roundRect(ctx, px, py, colW, panelH, 18);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = bar0.bg === '#ffffff' ? A.ground[2] : bar0.bg;
+    roundRect(ctx, px, py, 10, panelH, 5); ctx.fill();
+    // The label: "उनका दावा".
+    const label = 'उनका दावा';
+    ctx.font = `700 24px ${HIND}`;
+    const lw = ctx.measureText(label).width + 36;
+    ctx.fillStyle = bar0.bg === '#ffffff' ? A.ground[2] : bar0.bg;
+    roundRect(ctx, px + pad + 6, py + pad, lw, pillH, pillH / 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, px + pad + 6 + 18, py + pad + pillH * 0.7);
+    // The claim.
+    ctx.fillStyle = '#14213d';
+    ctx.font = `700 ${cf.size}px ${HIND}`;
+    cLines.forEach((l, i) => ctx.fillText(l, px + pad + 6, py + pad + pillH + 10 + cf.size * 1.3 * (i + 1) - cf.size * 0.28));
+    // The answer's label, centred over the bars.
+    const aLabel = 'हमारा जवाब';
+    const ay = py + panelH + 16;
+    ctx.font = `700 26px ${HIND}`;
+    const aw = ctx.measureText(aLabel).width + 44;
+    const ax = colL + colW / 2 - aw / 2;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5;
+    roundRect(ctx, ax, ay, aw, 42, 21);
+    ctx.fillStyle = A.strip; ctx.fill();
+    ctx.restore();
+    ctx.lineWidth = 3; ctx.strokeStyle = A.stripInk; roundRect(ctx, ax, ay, aw, 42, 21); ctx.stroke();
+    ctx.fillStyle = A.stripInk;
+    ctx.textAlign = 'center';
+    ctx.fillText(aLabel, colL + colW / 2, ay + 30);
+    top = ay + 42 + 14;
+  }
   // The closing line: the card's own, else the post's first full sentence (never a cut paragraph).
   const firstWords = noDashes(String(dropHeadlineEcho(body, headline) || '').split('\n').map((s) => s.trim()).filter(Boolean)[0] || '');
   const stripText = noDashes(card.sub || '') || (/^.*?[।.!?](?=\s|$)/.exec(firstWords)?.[0] ?? firstWords);
@@ -1670,6 +1721,8 @@ export async function drawPostImage(canvas, {
   template = 'classic', front = null, team: teamOverride = null,
   // 'attack' (a story about the opposition): the party it is about, 'congress' or 'samajwadi'.
   against = 'congress',
+  // 'attack' with the other party's claim (card.claim) in a panel over the answer.
+  split = false,
   // No photo yet: show where it goes (the on-screen preview, never the file).
   placeholder = false,
   // A showcase card (marketing): a label over the writer's photo, e.g. "add your photo".
@@ -1687,7 +1740,7 @@ export async function drawPostImage(canvas, {
   const headline = noDashes(rawHeadline);
   // The opposition's card: its own layout (drawAttack), the BJP's footer shared.
   if (!PARTIES[party]?.mirror && template === 'attack') {
-    return drawAttack(canvas, { headline, body: _body, card, author, role, photo, against, placeholder, photoLabel, handles, format, scale });
+    return drawAttack(canvas, { headline, body: _body, card, author, role, photo, against, placeholder, photoLabel, handles, format, scale, split });
   }
   // The banner: its own layout (drawBanner), the BJP's footer shared.
   if (!PARTIES[party]?.mirror && template === 'stage') {

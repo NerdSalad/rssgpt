@@ -301,6 +301,8 @@ def parse_image_card(raw: Any, post: str) -> dict[str, Any]:
         "sub": _clean(card.get("sub"))[:60],
         "chips": chips[:2],
         "highlight": highlight if highlight and highlight in post else "",
+        # What the other party claimed, for the opposition card's "their claim" half.
+        "claim": _clean(card.get("claim")).strip(" \"'“”‘’")[:110],
     }
 
 

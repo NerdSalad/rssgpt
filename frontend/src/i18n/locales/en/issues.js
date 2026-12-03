@@ -8,5 +8,13 @@ export default {
   'national-security': { title: 'National security', body: 'Our forces, our borders and their bravery.' },
   seva: { title: 'Seva & Sanskriti', body: 'Service work, relief camps and our culture.' },
   'ai-threat': { title: 'AI & deepfakes', body: 'Fake videos, cloned voices and how to answer them.' },
+  // Opposition narratives: the feed's topic filter only.
+  delimitation: { title: 'Delimitation', body: '' },
+  'womens-reservation': { title: "Women's reservation", body: '' },
+  'jobs-prices': { title: 'Jobs and prices', body: '' },
+  'law-order': { title: 'Law and order', body: '' },
+  civic: { title: 'Local issues (roads, power, water)', body: '' },
+  alliance: { title: 'Alliance and seat sharing', body: '' },
+  promises: { title: 'Promises and guarantees', body: '' },
   'foreign-funding': { title: 'Foreign funding', body: 'Foreign money, interference and the FCRA.' },
 }
