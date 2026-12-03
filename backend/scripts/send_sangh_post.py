@@ -23,27 +23,62 @@ import re
 import smtplib
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from difflib import SequenceMatcher
 from email.message import EmailMessage
 from pathlib import Path
 
 from backend.core.config import settings
 from backend.db.mongo import db
+from backend.pipeline.sangh_post import POLITICAL
 from backend.services.posts_service import PostsService
 
 LOG = "sangh_mail_log"
 RENDER = Path(__file__).with_name("render_sangh_post.mjs")
 TARGET_TAGS = 7
+FRESH_DAYS = 7  # how far back a topic may be
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 
 
-def pick_story(to: str, story_id: str | None) -> dict | None:
-    if story_id:
-        from bson import ObjectId
+def _same_topic(card: dict, sent: list[dict]) -> bool:
+    """True if a mailed story already covered this topic: a near-identical headline, or two shared hashtags."""
+    tags = set(card.get("hashtags") or [])
+    for r in sent:
+        if SequenceMatcher(None, card.get("headline", ""), r.get("headline", "")).ratio() >= 0.55:
+            return True
+        if len(tags & set(r.get("tags") or [])) >= 2:
+            return True
+    return False
 
-        return db["sangh_news"].find_one({"_id": ObjectId(story_id)})
-    sent = [r["news_oid"] for r in db[LOG].find({"to": to}, {"news_oid": 1})]
-    return db["sangh_news"].find_one({"_id": {"$nin": sent}}, sort=[("published_at", -1)])
+
+def _as_story(card: dict) -> dict:
+    """A topic card in the shape the Sangh writer reads (headline, summary, grounding text, no quote)."""
+    return {**card, "description": "", "quote": "", "context": card.get("note") or "", "src": "topic_cards"}
+
+
+def pick_story(to: str, story_id: str | None) -> dict | None:
+    """The newest topic of the last few days that has not been mailed to this address, and is not a
+    repeat of one that was (same headline or hashtags, even from another source). No party, election
+    or politician in it (the Sangh writer's own rule). With none left, the newest unsent Sangh archive story."""
+    from bson import ObjectId
+
+    if story_id:
+        for coll in ("topic_cards", "sangh_news"):
+            doc = db[coll].find_one({"_id": ObjectId(story_id)})
+            if doc:
+                return _as_story(doc) if coll == "topic_cards" else {**doc, "src": coll}
+        return None
+    sent = list(db[LOG].find({"to": to}, {"news_oid": 1, "headline": 1, "tags": 1}))
+    done = [r["news_oid"] for r in sent]
+    since = datetime.now() - timedelta(days=FRESH_DAYS)
+    cards = db["topic_cards"].find({"published_at": {"$gte": since}, "_id": {"$nin": done}}, sort=[("published_at", -1)])
+    for card in cards:
+        if POLITICAL.search(" ".join(str(card.get(k) or "") for k in ("headline", "summary", "note", "hashtags"))):
+            continue
+        if not _same_topic(card, sent):
+            return _as_story(card)
+    doc = db["sangh_news"].find_one({"_id": {"$nin": done}}, sort=[("published_at", -1)])
+    return {**doc, "src": "sangh_news"} if doc else None
 
 
 def write_post(doc: dict) -> dict:
@@ -141,7 +176,7 @@ def main() -> int:
         print(f"dry run: images and {name}.eml are in {out}; nothing was sent", flush=True)
         return 0
     deliver(msg)
-    db[LOG].insert_one({"news_oid": doc["_id"], "to": args.to, "sent_at": datetime.now(timezone.utc), "headline": doc.get("headline")})
+    db[LOG].insert_one({"news_oid": doc["_id"], "to": args.to, "sent_at": datetime.now(timezone.utc), "headline": doc.get("headline"), "tags": doc.get("hashtags") or [], "src": doc.get("src")})
     print(f"sent to {args.to}", flush=True)
     return 0
 
