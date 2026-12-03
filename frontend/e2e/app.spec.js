@@ -1138,12 +1138,12 @@ test('a BJP post of two pages: the couplet and the hook on the card, the title a
       pages: {
         title: 'सेवा का शताब्दी वर्ष',
         pointers: ['सौ वर्ष, निरंतर सेवा।', 'हर आपदा में सबसे आगे।', 'समाज को जोड़ने वाली शाखाएँ।', 'राष्ट्र पहले, सदा पहले।'],
-        conclusion: ['मोदी जी का नेतृत्व।', 'विकसित भारत का संकल्प।'],
+        conclusion: ['मोदी जी का नेतृत्व, सौ वर्षों की सेवा को राष्ट्र निर्माण की दिशा देता है और हर स्वयंसेवक को प्रेरणा देता है।', 'विकसित भारत का संकल्प।'],
       },
       card: { kicker: '', sub: 'सौ वर्षों की साधना, आज देश की ताकत।', hook: 'सौ वर्षों की साधना, आज देश की ताकत।', chips: [], highlight: '' },
       suggested_hashtags: ['#शताब्दी_वर्ष'],
     },
-    text: 'सेवा सौ साल\nराष्ट्र खुशहाल\n\nसौ वर्षों की साधना, आज देश की ताकत।\n\nसेवा का शताब्दी वर्ष\n• सौ वर्ष, निरंतर सेवा।\n• हर आपदा में सबसे आगे।\n• समाज को जोड़ने वाली शाखाएँ।\n• राष्ट्र पहले, सदा पहले।\n\nमोदी जी का नेतृत्व।\nविकसित भारत का संकल्प।\n\n#शताब्दी_वर्ष #RSS100 #राष्ट्र_प्रथम',
+    text: 'सेवा सौ साल\nराष्ट्र खुशहाल\n\nसौ वर्षों की साधना, आज देश की ताकत।\n\nसेवा का शताब्दी वर्ष\n• सौ वर्ष, निरंतर सेवा।\n• हर आपदा में सबसे आगे।\n• समाज को जोड़ने वाली शाखाएँ।\n• राष्ट्र पहले, सदा पहले।\n\nमोदी जी का नेतृत्व, सौ वर्षों की सेवा को राष्ट्र निर्माण की दिशा देता है और हर स्वयंसेवक को प्रेरणा देता है।\nविकसित भारत का संकल्प।\n\n#शताब्दी_वर्ष #RSS100 #राष्ट्र_प्रथम',
   }
   await signedIn(page, api)
   await page.goto('/write')
@@ -1152,6 +1152,14 @@ test('a BJP post of two pages: the couplet and the hook on the card, the title a
   // The post's words, with no labels: the pointers are there, and the hashtags are editable.
   await expect(page.getByText('हर आपदा में सबसे आगे।').first()).toBeVisible()
   await expect(page.getByText('सेवा का शताब्दी वर्ष').first()).toBeVisible()
+  // X takes 280: it opens with page 1 whole (the couplet, the hook, the hashtags), not a cut pointer.
+  const [popup] = await Promise.all([
+    page.context().waitForEvent('page'),
+    page.getByRole('button', { name: /^X$/ }).first().click(),
+  ])
+  const sent = decodeURIComponent(new URL(popup.url()).searchParams.get('text') || '')
+  expect(sent).toBe('सेवा सौ साल\nराष्ट्र खुशहाल\n\nसौ वर्षों की साधना, आज देश की ताकत।\n\n#शताब्दी_वर्ष #RSS100 #राष्ट्र_प्रथम')
+  await popup.close()
   await page.getByRole('button', { name: /Make an image/ }).first().click()
   await expect(page.getByLabel('The narrative as an image')).toBeVisible()
   // Two images: page 1 (the card) and page 2 (the slide).

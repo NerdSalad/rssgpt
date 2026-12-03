@@ -212,8 +212,15 @@ export default function PreviewPanel({
       // Over X's 280 its composer fails to load: it opens with the start of
       // the post, and the whole post is on the clipboard.
       copy(body)
-      const cut = [...body].slice(0, limit - 12).join('').replace(/\s+\S*$/, '')
-      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${cut}…`)}`, '_blank', 'noopener,noreferrer')
+      // A two page post opens with its first page (the couplet, the hook, the hashtags): whole, not cut
+      // in the middle of a pointer. Any other post opens with its start.
+      const pageOne = post?.pages && !showing
+        ? [viewed.headline, post.pages.hook, (viewed.tags || []).join(' ')].filter(Boolean).join('\n\n')
+        : ''
+      const cut = pageOne && charCount(pageOne) <= limit
+        ? pageOne
+        : `${[...body].slice(0, limit - 12).join('').replace(/\s+\S*$/, '')}…`
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(cut)}`, '_blank', 'noopener,noreferrer')
       setPasteMsg(t('app.write.tooLongOpened', { platform: name, limit }))
       onShared?.(post)
       return
