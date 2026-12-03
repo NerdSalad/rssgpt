@@ -142,6 +142,8 @@ function toStory(n, lang) {
     date: when ? new Date(when.endsWith('Z') ? when : when + 'Z') : null,
     // Who held the press conference or gave the speech (the main one).
     speaker: (lang === 'en' ? n.speaker?.en : n.speaker?.hi) || n.speaker?.hi || '',
+    // The same in Hindi, for the image card (always Hindi).
+    speakerHi: n.speaker?.hi || '',
   }
 }
 

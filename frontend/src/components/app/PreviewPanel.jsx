@@ -46,6 +46,8 @@ export default function PreviewPanel({
   post, platform, generating, refining, error, notice, animateKey, name,
   // The opposition party the story is about ('congress' or 'samajwadi'), or '' for the party's own news.
   against = '',
+  // Who spoke (in Hindi) on that story, named on the claim's label.
+  speaker = '',
   canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion,
   onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '', onImageMode, actionsEl = null,
   // Bumped by the page's back button to leave the image for the text.
@@ -149,6 +151,7 @@ export default function PreviewPanel({
     bjp: sanghPost ? null : bjpCard,
     against,
     split: hasClaim && claimOn,
+    speaker,
     sanghTemplate: sanghTpl,
     format,
     slides: slidesOn,

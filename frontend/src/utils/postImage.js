@@ -734,6 +734,42 @@ function drawLeaderCircle(ctx, { img, cx, cy, r, T, light }) {
   ctx.restore();
 }
 
+/**
+ * A leader's name on a dark plate, in white, in one line or two (three at the smallest size), so
+ * whoever is in a photo can be told at a glance. Centred on `cx`, within `w`; `y` is the plate's
+ * foot ('bottom') or its top ('top'). The size comes down from `max` to `min` until the name fits.
+ */
+function drawNamePlate(ctx, name, { cx, y, w, anchor = 'bottom', max = 19, min = 11 }) {
+  const label = String(name || '').trim();
+  if (!label) return;
+  ctx.save();
+  const pad = 7;
+  const room = w - 2 * pad;
+  let size = max;
+  let lines = [label];
+  for (; size >= min; size -= 1) {
+    ctx.font = `700 ${size}px ${HIND}`;
+    lines = wrap(label, room, (s) => ctx.measureText(s).width);
+    if (lines.length <= 2 && lines.every((l) => ctx.measureText(l).width <= room)) break;
+  }
+  size = Math.max(size, min);
+  ctx.font = `700 ${size}px ${HIND}`;
+  const lh = size * 1.22;
+  const h = lines.length * lh + 9;
+  const textW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  const pw = Math.min(w, textW + 2 * pad + 4);
+  const y0 = anchor === 'bottom' ? y - h : y;
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  roundRect(ctx, cx - pw / 2, y0, pw, h, 9);
+  ctx.fillStyle = 'rgba(50,15,2,0.93)'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffb347'; ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  lines.forEach((l, i) => ctx.fillText(l, cx, y0 + 4.5 + lh * (i + 1) - size * 0.27));
+  ctx.restore();
+}
+
 /** A pill across the writer's chest: for the showcase card, never the file a writer downloads. */
 function drawPhotoTag(ctx, { meBox, label, light }) {
   ctx.save();
@@ -784,6 +820,7 @@ function drawLotus(ctx, { logo, light, dy = 0 }) {
  */
 async function drawBanner(canvas, {
   headline, body = '', card = {}, look = 'light', author = '', role = '', photo = '', front = null, team: teamSrc = null,
+  frontNames = [], teamNames = [],
   placeholder = false, photoLabel = '', handles = null, format = 'square', scale = 1,
 }) {
   // The banner has one look, the poster's light one (the app offers no switch for it).
@@ -807,7 +844,10 @@ async function drawBanner(canvas, {
   const [logo, mainImg, meImg, ...tileImgs] = await Promise.all([
     loadImage(PARTIES.bjp.logo), loadHd(mainSrc, scale), loadImage(photo), ...tileSrc.map((s) => loadHd(s, scale)),
   ]);
-  const tiles = tileImgs.filter(Boolean);
+  // The tiles that loaded, each with its leader's name (a photo that failed takes its name along).
+  const tiles = [];
+  const tileNm = [];
+  tileImgs.forEach((im, i) => { if (im) { tiles.push(im); tileNm.push(teamNames[i] || ''); } });
   RES = scale;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   scaleShadows(ctx);
@@ -908,6 +948,8 @@ async function drawBanner(canvas, {
     ctx.shadowColor = 'rgba(80,25,0,0.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
     ctx.drawImage(fadedFoot(mainImg, lead.w, lead.h, 40), lead.x, lead.y, lead.w, lead.h);
     ctx.restore();
+    // His name, on the part of him that shows, above the band.
+    drawNamePlate(ctx, frontNames[0], { cx: (lead.x + SIZE) / 2, y: footY - 26, w: Math.min(340, SIZE - lead.x - 30), anchor: 'bottom', max: 28, min: 18 });
   }
 
   // ── The party, top right, level with the tiles: the lotus as tall as a
@@ -966,7 +1008,7 @@ async function drawBanner(canvas, {
   const OVER = TILE_OVER;
   const tileTop = TILE_TOP;
   let tx = TILE_L;
-  tiles.forEach((img) => {
+  tiles.forEach((img, ti) => {
     ctx.save();
     ctx.shadowColor = 'rgba(80,25,0,0.35)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
     roundRect(ctx, tx, tileTop, S, S, 10);
@@ -990,6 +1032,7 @@ async function drawBanner(canvas, {
     ctx.clip();
     ctx.drawImage(img, dx, dy, img.width * k, img.height * k);
     ctx.restore();
+    drawNamePlate(ctx, tileNm[ti], { cx: tx + S / 2, y: tileTop + S - 5, w: S - 8, anchor: 'bottom', max: 17, min: 11 });
     tx += S + GAP;
   });
 
@@ -1099,7 +1142,7 @@ export const AGAINST = {
  */
 async function drawAttack(canvas, {
   headline, body = '', card = {}, author = '', role = '', photo = '', against = 'congress',
-  placeholder = false, photoLabel = '', handles = null, format = 'square', scale = 1, split = false,
+  placeholder = false, photoLabel = '', handles = null, format = 'square', scale = 1, split = false, speaker = '',
 }) {
   const A = AGAINST[against] || AGAINST.congress;
   const T = LOOKS.light.bjp;
@@ -1259,8 +1302,10 @@ async function drawAttack(canvas, {
     ctx.restore();
     ctx.fillStyle = bar0.bg === '#ffffff' ? A.ground[2] : bar0.bg;
     roundRect(ctx, px, py, 10, panelH, 5); ctx.fill();
-    // The label: "उनका दावा".
-    const label = 'उनका दावा';
+    // The label: who said it ("राहुल गांधी का दावा"), or "उनका दावा" when the speaker is not known.
+    let label = speaker ? `${speaker} का दावा` : 'उनका दावा';
+    ctx.font = `700 24px ${HIND}`;
+    if (ctx.measureText(label).width + 36 > colW - 2 * pad - 12) label = speaker ? `${speaker.split(' ').slice(-2).join(' ')} का दावा` : label;
     ctx.font = `700 24px ${HIND}`;
     const lw = ctx.measureText(label).width + 36;
     ctx.fillStyle = bar0.bg === '#ffffff' ? A.ground[2] : bar0.bg;
@@ -1434,6 +1479,7 @@ const RAM_MANDIR = '/post-card/ram-mandir.webp';
 
 async function drawStage(canvas, {
   headline, body = '', card = {}, author = '', role = '', photo = '', front = null, team: teamSrc = null,
+  frontNames = [], teamNames = [],
   placeholder = false, photoLabel = '', handles = null, format = 'square', scale = 1,
 }) {
   const HT = format === 'portrait' ? PORTRAIT_H : SIZE;
@@ -1452,7 +1498,9 @@ async function drawStage(canvas, {
   const [logo, meImg, mandir, midImg, ...tileImgs] = await Promise.all([
     loadImage(PARTIES.bjp.logo), loadImage(photo), loadImage(RAM_MANDIR), loadHd(midSrc, scale), ...tileSrc.map((s) => loadHd(s, scale)),
   ]);
-  const tiles = tileImgs.filter(Boolean);
+  const tiles = [];
+  const tileNm = [];
+  tileImgs.forEach((im, i) => { if (im) { tiles.push(im); tileNm.push(teamNames[i] || ''); } });
   RES = scale;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   scaleShadows(ctx);
@@ -1508,11 +1556,15 @@ async function drawStage(canvas, {
     // Split as the list comes (data/bjpLeaders.stageLeaders): the writer's first
     // and two set leaders on the left, the other two set and the writer's second on the right.
     const half = Math.ceil(tiles.length / 2);
-    const row = [...tiles.slice(0, half).map((img) => [img, S]), ...(midImg ? [[midImg, B]] : []), ...tiles.slice(half).map((img) => [img, S])];
+    const row = [
+      ...tiles.slice(0, half).map((img, i) => [img, S, tileNm[i]]),
+      ...(midImg ? [[midImg, B, frontNames[0] || '']] : []),
+      ...tiles.slice(half).map((img, i) => [img, S, tileNm[half + i]]),
+    ];
     const total = row.reduce((a, [, z]) => a + z, 0) + Math.max(0, row.length - 1) * L.gap;
     const base = L.tileY + Math.max(S, B); // every tile stands on one line
     let x = (SIZE - total) / 2;
-    row.forEach(([img, Z]) => {
+    row.forEach(([img, Z, nm]) => {
       const y = base - Z;
       ctx.save();
       ctx.shadowColor = 'rgba(90,30,0,0.3)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5;
@@ -1529,6 +1581,7 @@ async function drawStage(canvas, {
       ctx.beginPath(); ctx.rect(x, y, Z, Z); ctx.clip();
       ctx.drawImage(img, x + Z / 2 - (bx + sw / 2) * k, y + Z * 0.06 - by * k, img.width * k, img.height * k);
       ctx.restore();
+      drawNamePlate(ctx, nm, { cx: x + Z / 2, y: y + Z - 4, w: Z - 6, anchor: 'bottom', max: Z > L.tileS ? 21 : 18, min: 11 });
       x += Z + L.gap;
     });
   }
@@ -1719,10 +1772,14 @@ export async function drawPostImage(canvas, {
   // 'stage' (six leaders in tiles, the lotus over a cream card, Shri Ram Mandir; drawStage); the two
   // leaders in front (one set photo, or two cut-outs); 0-4 round photos.
   template = 'classic', front = null, team: teamOverride = null,
+  // The leaders' names, in the order of `front` and `team`: each is put on its photo.
+  frontNames = [], teamNames = [],
   // 'attack' (a story about the opposition): the party it is about, 'congress' or 'samajwadi'.
   against = 'congress',
   // 'attack' with the other party's claim (card.claim) in a panel over the answer.
   split = false,
+  // Who said it (the other party's speaker, in Hindi), named on the claim's label.
+  speaker = '',
   // No photo yet: show where it goes (the on-screen preview, never the file).
   placeholder = false,
   // A showcase card (marketing): a label over the writer's photo, e.g. "add your photo".
@@ -1740,14 +1797,14 @@ export async function drawPostImage(canvas, {
   const headline = noDashes(rawHeadline);
   // The opposition's card: its own layout (drawAttack), the BJP's footer shared.
   if (!PARTIES[party]?.mirror && template === 'attack') {
-    return drawAttack(canvas, { headline, body: _body, card, author, role, photo, against, placeholder, photoLabel, handles, format, scale, split });
+    return drawAttack(canvas, { headline, body: _body, card, author, role, photo, against, placeholder, photoLabel, handles, format, scale, split, speaker });
   }
   // The banner: its own layout (drawBanner), the BJP's footer shared.
   if (!PARTIES[party]?.mirror && template === 'stage') {
-    return drawStage(canvas, { headline, body: _body, card, author, role, photo, front, team: teamOverride, placeholder, photoLabel, handles, format, scale });
+    return drawStage(canvas, { headline, body: _body, card, author, role, photo, front, team: teamOverride, frontNames, teamNames, placeholder, photoLabel, handles, format, scale });
   }
   if (!PARTIES[party]?.mirror && template === 'banner') {
-    return drawBanner(canvas, { headline, body: _body, card, look, author, role, photo, front, team: teamOverride, placeholder, photoLabel, handles, format, scale });
+    return drawBanner(canvas, { headline, body: _body, card, look, author, role, photo, front, team: teamOverride, frontNames, teamNames, placeholder, photoLabel, handles, format, scale });
   }
   const P0 = PARTIES[party] || PARTIES.bjp;
   const bjpParty = !P0.mirror;
@@ -1787,7 +1844,9 @@ export async function drawPostImage(canvas, {
     loadImage(P.logo), loadSharp(circlesMode ? '' : frontSrc ? frontSrc[0] : P.leader, scale), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
     loadImage(photo), loadSharp(frontSrc && frontSrc.length > 1 ? frontSrc[1] : '', scale), ...teamSrc.map((src) => loadSharp(src, scale)),
   ]);
-  const circleImgs = circlesMode ? (await Promise.all(frontPaths.map((src) => loadSharp(src, scale)))).filter(Boolean) : [];
+  const circleLoaded = circlesMode ? await Promise.all(frontPaths.map((src) => loadSharp(src, scale))) : [];
+  const circleImgs = circleLoaded.filter(Boolean);
+  const circleNm = circleLoaded.map((im, i) => (im ? frontNames[i] || '' : null)).filter((n) => n !== null);
   // Nothing is awaited from here on: the whole card is drawn at this RES.
   RES = scale;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -1831,6 +1890,8 @@ export async function drawPostImage(canvas, {
   // The poster's words keep to the top; the leaders take the rest.
   const copyBottom = P.mirror ? footY - 24 : poster ? FOOT_Y - 470 : meBox ? meBox.y - 18 : COPY_BOTTOM;
   const team = teamPhotos.filter(Boolean).slice(0, bjpParty ? 4 : 6);
+  // Each round photo's name, for the BJP's card (the photo that did not load takes its name along).
+  const teamNm = bjpParty && Array.isArray(teamOverride) ? teamPhotos.map((im, i) => (im ? teamNames[i] || '' : null)).filter((n) => n !== null).slice(0, 4) : [];
   // The Sangh's column is wider on the tall card, for a larger headline.
   const colW = P.mirror ? (EX ? 510 : 470) : circlesMode ? (EX ? 480 : 450) : poster ? SIZE - 2 * LEFT : light ? 500 : 560;
   // The column's left edge: on the left, or on the right when mirrored.
@@ -2306,15 +2367,22 @@ export async function drawPostImage(canvas, {
     const tall = EX > 0;
     if (circleImgs.length === 1) {
       // One alone: larger, and in the middle of the room right of the words.
-      drawLeaderCircle(ctx, { img: circleImgs[0], cx: 820, cy: tall ? 660 : 530, r: tall ? 240 : 205, T, light });
+      const r1 = tall ? 240 : 205;
+      const cy1 = tall ? 660 : 530;
+      drawLeaderCircle(ctx, { img: circleImgs[0], cx: 820, cy: cy1, r: r1, T, light });
+      drawNamePlate(ctx, circleNm[0], { cx: 820, y: cy1 + r1 - 16, w: r1 * 1.5, anchor: 'bottom', max: 34, min: 20 });
     } else {
       // Two, on a diagonal: the first up and left, the second down and right,
       // its outer ring clear of the card's right edge.
       const r = tall ? 192 : 162;
       const y1 = tall ? 455 : 390;
       const dy2 = tall ? 405 : 322;
-      drawLeaderCircle(ctx, { img: circleImgs[0], cx: tall ? 757 : 740, cy: y1, r, T, light });
-      drawLeaderCircle(ctx, { img: circleImgs[1], cx: tall ? 852 : 885, cy: y1 + dy2, r, T, light });
+      const c1x = tall ? 757 : 740;
+      const c2x = tall ? 852 : 885;
+      drawLeaderCircle(ctx, { img: circleImgs[0], cx: c1x, cy: y1, r, T, light });
+      drawNamePlate(ctx, circleNm[0], { cx: c1x, y: y1 + r - 14, w: r * 1.45, anchor: 'bottom', max: 30, min: 18 });
+      drawLeaderCircle(ctx, { img: circleImgs[1], cx: c2x, cy: y1 + dy2, r, T, light });
+      drawNamePlate(ctx, circleNm[1], { cx: c2x, y: y1 + dy2 + r - 14, w: r * 1.45, anchor: 'bottom', max: 30, min: 18 });
     }
   }
 
@@ -2323,8 +2391,10 @@ export async function drawPostImage(canvas, {
   const teamY = TOP + (P.mirror ? 34 : 38);
   // Mirrored, the row ends before the header's mark (the column starts at X).
   let tx = P.mirror ? 14 : flip ? 48 : SIZE - 48 - (team.length ? team.length * 2 * R + (team.length - 1) * GAP : 0);
-  (poster ? [] : team).forEach((img) => {
+  (poster ? [] : team).forEach((img, i) => {
     ring(img, tx + R, teamY, R);
+    // Under each round photo, its leader's name (the BJP's card).
+    drawNamePlate(ctx, teamNm[i], { cx: tx + R, y: teamY + R + 7, w: 2 * R + GAP - 2, anchor: 'top', max: 17, min: 11 });
     tx += 2 * R + GAP;
   });
 
@@ -2463,8 +2533,9 @@ function drawBjpFooter(ctx, { T, footY, footH, HT, fk, me, meBox, light, logo, a
   let tx = left + LOGO + 18;
   for (let pass = 0; pass < 2; pass += 1) {
     const textW = right - tx;
-    while (ns > 30 && width(`700 ${ns}px ${KHAND}`, author) > textW) ns -= 2;
-    while (rs > 16 && width(`600 ${rs}px ${HIND}`, role) > textW) rs -= 1;
+    // The writer's own name is never cut or run off the band: its type comes down as far as it must.
+    while (ns > 20 && width(`700 ${ns}px ${KHAND}`, author) > textW) ns -= 2;
+    while (rs > 14 && width(`600 ${rs}px ${HIND}`, role) > textW) rs -= 1;
     LOGO = span();
     tx = left + LOGO + 18;
   }

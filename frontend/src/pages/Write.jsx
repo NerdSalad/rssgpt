@@ -451,6 +451,7 @@ export default function Write() {
       animateKey={animateKey}
       name={user?.isGuest ? t('app.guest.name') : user?.name}
       against={againstParty}
+      speaker={againstParty ? (detail || selected)?.speakerHi || '' : ''}
       canPublish={canPublish}
       publishLimitText={t('app.write.publishLimit', { limit: quota?.limit ?? 5 })}
       onShared={markShared}
