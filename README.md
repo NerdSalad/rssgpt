@@ -52,3 +52,9 @@ To test without sending real SMS, start the API with `AUTH_DEBUG_RETURN_OTP=true
 - **Removed:** BhimBot/chat, Ambedkar Memgraph grounding, radio, Reddit, contact, the questionnaire and the worker.
 - **Passwordless auth.** `POST /auth/otp/send` and `POST /auth/otp/verify`, plus Google with an ID token. A session is issued only after the code is checked. AmbedkarGPT's `send-phone-otp` issues one before the check.
 - **No vector writes from the API.** It never builds or upserts vectors. AmbedkarGPT's API rebuilds into the shared index's default namespace when its chunks file is missing.
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+The MIT License covers the code only. The leaders' photos, party names, logos and symbols in `frontend/public` (see the `CREDITS.txt` files there) belong to their owners and are not licensed under MIT.
