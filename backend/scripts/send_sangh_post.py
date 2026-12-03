@@ -57,7 +57,7 @@ def _as_story(card: dict) -> dict:
     return {**card, "description": "", "quote": "", "context": card.get("note") or "", "src": "topic_cards"}
 
 
-def pick_story(to: str, story_id: str | None) -> dict | None:
+def pick_story(tos: list[str], story_id: str | None) -> dict | None:
     """The newest topic of the last few days that has not been mailed to this address, and is not a
     repeat of one that was (same headline or hashtags, even from another source). No party, election
     or politician in it (the Sangh writer's own rule). With none left, the newest unsent Sangh archive story."""
@@ -69,7 +69,7 @@ def pick_story(to: str, story_id: str | None) -> dict | None:
             if doc:
                 return _as_story(doc) if coll == "topic_cards" else {**doc, "src": coll}
         return None
-    sent = list(db[LOG].find({"to": to}, {"news_oid": 1, "headline": 1, "tags": 1}))
+    sent = list(db[LOG].find({"to": {"$in": tos}}, {"news_oid": 1, "headline": 1, "tags": 1}))
     done = [r["news_oid"] for r in sent]
     since = datetime.now() - timedelta(days=FRESH_DAYS)
     cards = db["topic_cards"].find({"published_at": {"$gte": since}, "_id": {"$nin": done}}, sort=[("published_at", -1)])
@@ -162,7 +162,7 @@ def due_in_london(to: str, hour: int) -> bool:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # Hindi in the log, whatever the console's code page
     ap = argparse.ArgumentParser()
-    ap.add_argument("--to", required=True, help="the swayamsevak's email address")
+    ap.add_argument("--to", required=True, nargs="+", help="one or more email addresses; the same post goes to all")
     ap.add_argument("--photo", default=os.getenv("SANGH_MAIL_PHOTO", ""), help="a cut-out PNG (outside the repo)")
     ap.add_argument("--author", default="कल्पिक सिंह")
     ap.add_argument("--role", default="स्वयंसेवक")
@@ -173,10 +173,13 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="draw and write the mail to a file; send and log nothing")
     args = ap.parse_args()
 
-    if args.london_hour is not None and not args.dry_run and not due_in_london(args.to, args.london_hour):
-        print("not due: before the hour in London, or already sent today", flush=True)
-        return 0
-    doc = pick_story(args.to, args.story_id)
+    tos = args.to
+    if args.london_hour is not None and not args.dry_run:
+        tos = [t for t in tos if due_in_london(t, args.london_hour)]  # one that already got today's post waits
+        if not tos:
+            print("not due: before the hour in London, or already sent today", flush=True)
+            return 0
+    doc = pick_story(tos, args.story_id)
     if not doc:
         print("no Sangh story is left to send", flush=True)
         return 0
@@ -186,16 +189,22 @@ def main() -> int:
     name = f"{datetime.now():%Y%m%d}-{str(doc['_id'])[-6:]}"
     out = Path(args.out) / name
     images = render(post, name, out, args)
-    msg = build_mail(args.to, doc, post, images)
     if args.dry_run:
+        msg = build_mail(tos[0], doc, post, images)
         (out / f"{name}.eml").write_bytes(bytes(msg))
         print(f"dry run: images and {name}.eml are in {out}; nothing was sent", flush=True)
         return 0
-    deliver(msg)
-    db[LOG].insert_one({"news_oid": doc["_id"], "to": args.to, "sent_at": datetime.now(timezone.utc), "headline": doc.get("headline"), "tags": doc.get("hashtags") or [], "src": doc.get("src")})
-    print(f"sent to {args.to}", flush=True)
-    return 0
-
+    failed = 0
+    for to in tos:
+        try:
+            deliver(build_mail(to, doc, post, images))
+        except Exception as exc:  # noqa: BLE001 - one address failing must not stop the others
+            failed += 1
+            print(f"FAILED for {to}: {exc}", flush=True)
+            continue
+        db[LOG].insert_one({"news_oid": doc["_id"], "to": to, "sent_at": datetime.now(timezone.utc), "headline": doc.get("headline"), "tags": doc.get("hashtags") or [], "src": doc.get("src")})
+        print(f"sent to {to}", flush=True)
+    return 1 if failed else 0
 
 if __name__ == "__main__":
     sys.exit(main())
