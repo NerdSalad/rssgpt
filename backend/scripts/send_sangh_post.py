@@ -113,6 +113,7 @@ def deliver(msg: EmailMessage) -> None:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # Hindi in the log, whatever the console's code page
     ap = argparse.ArgumentParser()
     ap.add_argument("--to", required=True, help="the swayamsevak's email address")
     ap.add_argument("--photo", default=os.getenv("SANGH_MAIL_PHOTO", ""), help="a cut-out PNG (outside the repo)")
