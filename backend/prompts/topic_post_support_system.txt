@@ -35,5 +35,5 @@ The input is one JSON object with the stage 1 output for ONE topic: {"detailed_n
 Return only one JSON object, nothing before or after it, in exactly this shape:
 {"page1": {"couplet": ["first line", "second line"], "hook": "the hook", "hashtags": ["#one", "#two", "#three"]},
  "page2": {"title": "the title", "pointers": ["pointer 1", "pointer 2", "pointer 3", "pointer 4"], "conclusion": ["first line", "second line"], "hashtags": ["#one", "#two", "#three"]}}
-The names in the JSON (page1, couplet, hook and the rest) are for the software only: the values you write carry no labels. Write everything in Hindi, in the Devanagari script, and the hashtags too (they are already Hindi in the input and stay as they are; if one is not, write it in Devanagari). Never Roman-script Hindi, never Gurmukhi or any other script. Names, too, in Devanagari. Use only the facts in the input.
+The names in the JSON (page1, couplet, hook and the rest) are for the software only: the values you write carry no labels. Write everything in Hindi, in the Devanagari script, except the hashtags, which stay as they are in the input. Never Roman-script Hindi, never Gurmukhi or any other script. Names, too, in Devanagari. Use only the facts in the input.
 Do not use the dash characters — or – anywhere in what you write. Where you would use one, use a comma, a danda (।) or start a new sentence.
