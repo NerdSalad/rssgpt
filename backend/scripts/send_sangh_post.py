@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from email.message import EmailMessage
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from backend.core.config import settings
 from backend.db.mongo import db
@@ -147,6 +148,17 @@ def deliver(msg: EmailMessage) -> None:
         smtp.send_message(msg)
 
 
+def due_in_london(to: str, hour: int) -> bool:
+    """For a daily task that runs a few times a day: true once London's clock is past `hour`:00
+    (daylight saving included) and nothing was mailed to this address yet on London's date."""
+    london = ZoneInfo("Europe/London")
+    now = datetime.now(london)
+    if now.hour < hour:
+        return False
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+    return db[LOG].count_documents({"to": to, "sent_at": {"$gte": midnight}}) == 0
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # Hindi in the log, whatever the console's code page
     ap = argparse.ArgumentParser()
@@ -156,10 +168,14 @@ def main() -> int:
     ap.add_argument("--role", default="स्वयंसेवक")
     ap.add_argument("--story-id", help="a sangh_news _id, instead of the newest unsent story")
     ap.add_argument("--out", default=str(Path.home() / "rssgpt-sir" / "out"))
+    ap.add_argument("--london-hour", type=int, help="only send once it is this hour in London and nothing went out today there (for the daily task)")
     ap.add_argument("--8k", dest="k8", action="store_true", help="also draw (and attach) the 8K images")
     ap.add_argument("--dry-run", action="store_true", help="draw and write the mail to a file; send and log nothing")
     args = ap.parse_args()
 
+    if args.london_hour is not None and not args.dry_run and not due_in_london(args.to, args.london_hour):
+        print("not due: before the hour in London, or already sent today", flush=True)
+        return 0
     doc = pick_story(args.to, args.story_id)
     if not doc:
         print("no Sangh story is left to send", flush=True)
