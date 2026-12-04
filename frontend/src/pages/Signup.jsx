@@ -189,8 +189,8 @@ export default function Signup() {
       done.current = true
       clearForm()
       setUser(u)
-      // The preference questions come next, then /write.
-      navigate(`/welcome?next=${encodeURIComponent(writeDest(params))}`, { replace: true })
+      // Straight to /write: the preference questions (/welcome) are left out for now.
+      navigate(writeDest(params), { replace: true })
     } catch (err) {
       setCreateError(errorText(t, err))
       setCreating(false)

@@ -78,17 +78,11 @@ const bigPhoto = (s) => `/post-card/leaders/${s}.webp`
  * circle; none puts the lotus large instead), and the small round photos.
  * `front` holds two slots, a slug or '' (none).
  */
-// The card is in Hindi: each leader's name goes on the card, beside the photo it names.
-const hiName = (s) => bjpLeaderName(BY_SLUG[s], 'hi')
-
 export function cardLeaders(front, team) {
   const chosen = (Array.isArray(front) ? front : DEFAULT_FRONT).slice(0, 2).filter((s) => BY_SLUG[s])
-  const rest = (team || DEFAULT_TEAM).filter((s) => BY_SLUG[s] && !chosen.includes(s)).slice(0, MAX_TEAM)
   return {
     front: chosen.map(bigPhoto),
-    team: rest.map((s) => `/post-card/leaders/${s}.webp`),
-    frontNames: chosen.map(hiName),
-    teamNames: rest.map(hiName),
+    team: (team || DEFAULT_TEAM).filter((s) => BY_SLUG[s] && !chosen.includes(s)).slice(0, MAX_TEAM).map((s) => `/post-card/leaders/${s}.webp`),
   }
 }
 
@@ -99,12 +93,9 @@ export function cardLeaders(front, team) {
  */
 export function bannerLeaders(front, team) {
   const main = [(Array.isArray(front) ? front : DEFAULT_FRONT)[0]].find((s) => BY_SLUG[s]) || ''
-  const rest = (team || DEFAULT_TEAM).filter((s) => BY_SLUG[s] && s !== main).slice(0, MAX_TEAM)
   return {
     front: main ? [`/leaders/${main}.webp`] : [],
-    team: rest.map((s) => `/leaders/${s}.webp`),
-    frontNames: main ? [hiName(main)] : [],
-    teamNames: rest.map(hiName),
+    team: (team || DEFAULT_TEAM).filter((s) => BY_SLUG[s] && s !== main).slice(0, MAX_TEAM).map((s) => `/leaders/${s}.webp`),
   }
 }
 
@@ -120,12 +111,7 @@ export const STAGE_SET = [STAGE_MIDDLE, ...STAGE_FIXED]
 export function stageLeaders(team) {
   const own = (team || []).filter((s) => BY_SLUG[s] && !STAGE_SET.includes(s)).slice(0, MAX_TEAM_STAGE)
   const row = [own[0], ...STAGE_FIXED, own[1]].filter(Boolean)
-  return {
-    front: [`/leaders/${STAGE_MIDDLE}.webp`],
-    team: row.map((s) => `/leaders/${s}.webp`),
-    frontNames: [hiName(STAGE_MIDDLE)],
-    teamNames: row.map(hiName),
-  }
+  return { front: [`/leaders/${STAGE_MIDDLE}.webp`], team: row.map((s) => `/leaders/${s}.webp`) }
 }
 
 /** The writer's choice, kept on this device. */

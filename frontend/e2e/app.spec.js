@@ -260,13 +260,10 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await page.screenshot({ path: `${SHOTS}/loader-signup.png` })
   await expect(curtain).toHaveCount(0, { timeout: 10_000 })
 
-  // The preference questions come next, defaults chosen; saving goes on to
-  // /write, which keeps ?voice=.
-  await expect(page).toHaveURL(/\/welcome/)
-  await expect(page.getByRole('heading', { name: 'How should your narratives sound?' })).toBeVisible()
-  await page.getByRole('button', { name: 'Save and start writing' }).first().click()
-  expect(api.state.answerPuts.length).toBe(1)
+  // No preference questions after sign-up (left out for now): straight to /write, which keeps ?voice=.
   await expect(page).toHaveURL(/\/write\?voice=modi/)
+  await expect(page).not.toHaveURL(/\/welcome/)
+  expect(api.state.answerPuts.length).toBe(0)
   // After the diya: neta or swayamsevak. A politician, as before.
   await page.getByRole('dialog', { name: 'How will you write?' }).getByRole('button', { name: 'Continue' }).click()
   const patch = api.state.patches.at(-1)
@@ -481,7 +478,7 @@ test('/write: no voice questions and no tone picker; the language is the only ch
   expect(body.voice).toBeUndefined()
 })
 
-test('after creating the account the questionnaire comes next; no fine-tune link on sign-up', async ({ page }) => {
+test('after creating the account it goes straight to write (the questions page is opened by hand); no fine-tune link on sign-up', async ({ page }) => {
   const api = fakeBackend()
   // Signed up with Google: an email and a name, no phone.
   api.state.user = { email: 'g@example.com', full_name: 'Google Name', phone: null }
@@ -502,7 +499,10 @@ test('after creating the account the questionnaire comes next; no fine-tune link
   await pick(page, 'City or district', 'Ayodhya')
   await expect(page.getByRole('button', { name: /Fine-tune/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page).toHaveURL(/\/welcome/, { timeout: 10_000 })
+  // Sign-up goes straight to /write now; the questions page is still there, opened by hand.
+  await expect(page).toHaveURL(/\/write/, { timeout: 10_000 })
+  await page.locator('.sb-ld').waitFor({ state: 'detached', timeout: 10_000 })
+  await page.goto('/welcome')
   await expect(page.getByRole('heading', { name: 'How you speak for the party' })).toBeVisible()
   await expect(page.getByRole('heading', { name: /Your role/ })).toBeVisible()
   await page.locator('.sb-ld').waitFor({ state: 'detached', timeout: 10_000 })
