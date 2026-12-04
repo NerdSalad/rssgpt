@@ -161,14 +161,14 @@ export default function PreviewPanel({
     slides: slidesOn,
   })
   // What the writer does with the card goes to the team's activity log.
-  // A saved or shared card sends small previews of what was made (the card, and its slides if shown), so the
-  // team's monitor shows the real image; the same cards sent again are not uploaded again.
+  // "Make an image" sends small previews of the card (and its slides if shown), so the team's monitor shows
+  // the real image; the same cards sent again are not uploaded again.
   const lastPreview = useRef('')
   const trackImage = async (action, extra = {}) => {
     const event = {
       action, postId: post?.id, look, party: sanghPost ? 'sangh' : 'bjp', template: sanghPost ? sanghTpl : ['banner', 'stage', 'attack'].includes(bjpCard.template) ? `bjp-${bjpCard.template}` : 'bjp', ...extra,
     }
-    if (action === 'download' || action === 'share') {
+    if (action === 'open') {
       const images = await cardThumbs([image.file, ...(slidesOn ? image.pages : []).map((p) => p.file)])
       const key = `${post?.id}|${images.map((t) => t.length + t.slice(200, 240)).join('|')}`
       if (images.length && key !== lastPreview.current) {
@@ -229,10 +229,29 @@ export default function PreviewPanel({
     </div>
   )
 
+  // The open event goes out once the card is drawn (at the click it is still blank), or after 12 s if
+  // drawing is slow or fails: the open still counts, without a picture.
+  const openPending = useRef(false)
+  useEffect(() => {
+    if (!imageMode || !openPending.current) return undefined
+    const send = () => {
+      if (!openPending.current) return
+      openPending.current = false
+      trackImage('open')
+    }
+    if (image.file && !image.pagesBusy) {
+      send()
+      return undefined
+    }
+    const timer = setTimeout(send, 12000)
+    return () => clearTimeout(timer)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- trackImage reads the current card
+  }, [imageMode, image.file, image.pagesBusy])
+
   const imageButton = post && (
     <button
       type="button"
-      onClick={() => { trackImage('open'); setImageFor(post.id) }}
+      onClick={() => { openPending.current = true; setImageFor(post.id) }}
       disabled={busy}
       className="inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] border-ink bg-ink px-5 text-[17px] font-semibold text-paper transition-colors duration-300 hover:bg-saffron-deep disabled:opacity-50"
     >

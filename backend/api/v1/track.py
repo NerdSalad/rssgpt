@@ -66,8 +66,8 @@ class ImageEvent(BaseModel):
     party: str = Field(default="", max_length=12)
     size: str = Field(default="", max_length=10)
     platform: str = Field(default="", max_length=20)
-    # Small JPEG previews (base64) of the card and its slides, sent when it is saved or shared, for the team's
-    # monitor: what the writer actually made. At most three, about 40 KB each.
+    # Small JPEG previews (base64) of the card and its slides, sent once the card is drawn after "Make an image",
+    # for the team's monitor: what the writer made. At most three, about 40 KB each.
     images: list[str] = Field(default_factory=list, max_length=3)
 
 
@@ -106,7 +106,7 @@ def image(payload: ImageEvent, request: Request, authorization: str = Header(def
 
         user = mongo.db["users"].find_one({"_id": ObjectId(user_id)}) if ObjectId.is_valid(user_id) else None
         extra = payload.model_dump(exclude={"images"})
-        if payload.images and payload.action in ("download", "share"):
+        if payload.images and payload.action == "open":
             ids = _store_previews(mongo.db, str(user_id), payload.post_id, payload.images)
             if ids:
                 extra["image_ids"] = ",".join(ids)

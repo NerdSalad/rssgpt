@@ -100,17 +100,16 @@ def test_an_image_event_keeps_who_which_post_and_how(monkeypatch):
     import base64
 
     jpeg = base64.b64encode(b"\xff\xd8\xff\xe0" + b"x" * 50).decode()
-    body = {**body, "images": [jpeg, base64.b64encode(b"not a jpeg").decode()]}
+    body = {**body, "action": "open", "images": [jpeg, base64.b64encode(b"not a jpeg").decode()]}
     assert client.post("/track/image", json=body, headers={"authorization": "Bearer x"}).status_code == 204
     kept = list(col["card_images"].find())
     assert len(kept) == 1 and kept[0]["user_id"] == str(uid) and kept[0]["post_id"] == "p1"
     last = col["activity"].find_one(sort=[("created_at", -1)])
     assert last["image_ids"] == str(kept[0]["_id"]) and "images" not in last
-    # An opened card stores no previews.
-    assert client.post("/track/image", json={**body, "action": "open"}, headers={"authorization": "Bearer x"}).status_code == 204
+    # A saved or shared card stores no previews of its own.
+    assert client.post("/track/image", json={**body, "action": "download"}, headers={"authorization": "Bearer x"}).status_code == 204
     assert col["card_images"].count_documents({}) == 1
-    col["activity"].delete_many({"image_ids": {"$exists": True}})
-    col["activity"].delete_many({"action": "open"})
+    col["activity"].delete_many({"_id": {"$ne": doc["_id"]}})
     # An unknown action is refused; a request with no valid session is a quiet no-op.
     assert client.post("/track/image", json={"action": "delete"}).status_code == 422
 
