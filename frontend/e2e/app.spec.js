@@ -1052,7 +1052,7 @@ for (const [width, height] of [[360, 640], [390, 844]]) {
   })
 }
 
-test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ page }) => {
+test('image card: 4:5, scrolled to when it opens, downloaded at 1080', async ({ page }) => {
   // Drawing the 8K file takes a while on CI's runners.
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 1440, height: 800 })
@@ -1085,16 +1085,20 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 8K', async ({ pa
   await expect(page.getByRole('radio', { name: '1 image' })).toHaveCount(0)
   await expect(page.getByRole('img', { name: /Slide 2/ })).toBeVisible()
   await expect(page.getByRole('img', { name: /Slide 3/ })).toHaveCount(0)
-  // Instagram's size by default (quick), both in one zip; 8K when chosen, and the choice is kept.
-  await expect(page.getByRole('radio', { name: 'Instagram (1080)' })).toHaveAttribute('aria-checked', 'true')
+  // Instagram's size only (no 8K choice), both in one zip.
+  await expect(page.getByRole('radio', { name: '8K (large)' })).toHaveCount(0)
   const dl = page.waitForEvent('download', { timeout: 60000 })
   await page.getByRole('button', { name: 'Download all 2 images (zip)' }).click()
   expect((await dl).suggestedFilename()).toMatch(/-insta\.zip$/)
-  await page.getByRole('radio', { name: '8K (large)' }).click()
-  const dl8 = page.waitForEvent('download', { timeout: 110000 })
-  await page.getByRole('button', { name: 'Download all 2 images (zip)' }).click()
-  expect((await dl8).suggestedFilename()).toMatch(/-8k\.zip$/)
-  expect(await page.evaluate(() => localStorage.getItem('rssgpt.dlSize'))).toBe('k8')
+  // A round button on the poster saves the image in view; a tap on the poster hides it and a tap again brings it back.
+  const dlOne = page.waitForEvent('download', { timeout: 30000 })
+  await page.getByRole('button', { name: 'Download this image' }).first().click()
+  expect((await dlOne).suggestedFilename()).toMatch(/-insta\.jpg$/)
+  const posterBtn = page.locator('button[aria-label="Download this image"]').first()
+  await preview.click({ position: { x: 40, y: 40 } })
+  await expect(posterBtn).toHaveCSS('opacity', '0')
+  await preview.click({ position: { x: 40, y: 40 } })
+  await expect(posterBtn).toHaveCSS('opacity', '1')
   // Several images go out as one zip (one click starts one download): two files, both inside.
   const zip = await page.evaluate(async () => {
     const { zipFiles } = await import('/src/utils/zipFiles.js')
@@ -1340,17 +1344,24 @@ for (const [width, height] of [[360, 568], [360, 664], [390, 740], [390, 844]]) 
     await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
     await page.getByRole('button', { name: /Make an image/ }).first().click()
     await expect(page.getByLabel('The narrative as an image')).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Photo' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tab', { name: 'Photo & name' })).toHaveAttribute('aria-selected', 'true')
     await page.waitForTimeout(1200)
+    // The photo, dark / light and the name are one tab.
     await page.getByRole('tablist', { name: 'Image options' }).scrollIntoViewIfNeeded()
-    // Dark / light sits with the photo.
     await expect(page.getByRole('radio', { name: 'Dark' })).toBeVisible()
-    // Each tab swaps the choices.
-    for (const name of ['Name', 'Layout', 'Leaders']) {
+    await expect(page.getByLabel('Name', { exact: true })).toBeVisible()
+    // The tabs fill the row: the last one ends where the row does.
+    const row = await page.getByRole('tablist', { name: 'Image options' }).boundingBox()
+    const lastTab = await page.getByRole('tab', { name: 'Share' }).boundingBox()
+    expect(row.x + row.width - (lastTab.x + lastTab.width)).toBeLessThan(12)
+    // Each tab swaps the choices; the share buttons live in their own tab.
+    await expect(page.getByRole('button', { name: 'WhatsApp' })).toHaveCount(0)
+    for (const name of ['Layout', 'Leaders', 'Share']) {
       await page.getByRole('tab', { name }).click()
       await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
       await page.screenshot({ path: `${SHOTS}/image-tabs-${width}x${height}-${name.toLowerCase()}.png` })
     }
+    await expect(page.getByRole('button', { name: 'WhatsApp' })).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
 }

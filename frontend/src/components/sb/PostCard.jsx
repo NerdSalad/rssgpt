@@ -79,7 +79,7 @@ export default function PostCard({
       <div key={animateKey} className={cx('font-serif font-medium text-ink', compact ? 'text-[16px] leading-[1.75]' : 'text-[16.5px] leading-[1.6] sm:text-[23px] sm:leading-[1.95]')}>
         {headline && (
           <p
-            className={cx('m-0 mb-2 font-bold whitespace-pre-line sm:mb-3', compact ? 'text-[17px]' : 'text-[19px] leading-[1.4] sm:text-[25px] sm:leading-[1.95]', animateKey !== undefined && 'sb-type')}
+            className={cx('m-0 mb-3.5 font-bold whitespace-pre-line sm:mb-3', compact ? 'text-[17px]' : 'text-[19px] leading-[1.4] sm:text-[25px] sm:leading-[1.95]', animateKey !== undefined && 'sb-type')}
           >
             {headline}
           </p>

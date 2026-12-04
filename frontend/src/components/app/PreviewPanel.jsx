@@ -8,7 +8,7 @@ import HashtagEditor from './HashtagEditor.jsx'
 import PostImagePanel from './PostImagePanel.jsx'
 import SlideCarousel from './SlideCarousel.jsx'
 import usePostImage from './usePostImage'
-import { SHARE_PLATFORMS } from '../../utils/shareImage'
+import { downloadFile, SHARE_PLATFORMS } from '../../utils/shareImage'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { savedCardWho, savedPhoto, saveCardWho, savePhoto } from '../../utils/photoStore'
 import { savedCardChoice, saveCardChoice } from '../../data/bjpLeaders'
@@ -181,6 +181,38 @@ export default function PreviewPanel({
     const again = setTimeout(() => go(false), 450)
     return () => { cancelAnimationFrame(raf); clearTimeout(again) }
   }, [imageMode])
+
+  // A round download button on the poster itself, saving the image in view (Instagram's 1080 size). A tap on
+  // the poster hides it (see-through) and a tap again brings it back.
+  const [dlShown, setDlShown] = useState(true)
+  const [dlBusy, setDlBusy] = useState(false)
+  const saveOne = async (get) => {
+    if (dlBusy) return
+    setDlBusy(true)
+    try {
+      const f = await get()
+      if (f) { downloadFile(f); trackImage('download', { size: 'insta' }) }
+    } finally {
+      setDlBusy(false)
+    }
+  }
+  const withDownload = (node, get, ready = true) => (
+    <div className="relative cursor-pointer" onClick={() => setDlShown((v) => !v)}>
+      {node}
+      <button
+        type="button"
+        aria-label={t('app.image.downloadThis')}
+        title={t('app.image.downloadThis')}
+        disabled={!dlShown || !ready || dlBusy}
+        aria-hidden={!dlShown}
+        tabIndex={dlShown ? 0 : -1}
+        onClick={(e) => { e.stopPropagation(); saveOne(get) }}
+        className={cx('absolute right-2.5 bottom-2.5 grid size-10 place-items-center rounded-full border-[1.5px] border-ink bg-paper/95 text-ink shadow-[2px_2px_0_var(--color-ink)] transition-opacity duration-200 hover:bg-saffron-tint disabled:opacity-60', !dlShown && 'pointer-events-none opacity-0!')}
+      >
+        {dlBusy ? <span className="sb-spin block size-4 rounded-full border-2 border-current border-r-transparent" /> : <Icons.Download size={20} />}
+      </button>
+    </div>
+  )
 
   const imageButton = post && (
     <button
@@ -408,7 +440,7 @@ export default function PreviewPanel({
               key: 'card',
               label: t('app.image.slideHeadline'),
               ref: previewRef,
-              node: (
+              node: withDownload(
                 <div
                   className="relative w-full scroll-mt-[80px] overflow-hidden rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)]"
                   style={{ aspectRatio: '4 / 5' }}
@@ -419,19 +451,22 @@ export default function PreviewPanel({
                       <Icons.Refresh size={24} className="animate-spin" />
                     </div>
                   )}
-                </div>
+                </div>,
+              () => image.download('insta'),
+              Boolean(image.file),
               ),
             },
             ...(slidesOn ? image.pages : []).map((p, i) => ({
               key: p.url,
               label: image.pages.length > 1 ? t('app.image.slideDetailN', { n: i + 1 }) : t('app.image.slideDetail'),
-              node: (
+              node: withDownload(
                 <img
                   src={p.url}
                   alt={t('app.image.slideAlt', { n: i + 2 })}
                   className="block w-full rounded-[18px] border-[1.5px] border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)]"
                   style={{ aspectRatio: '4 / 5' }}
-                />
+                />,
+                async () => p.file,
               ),
             })),
           ]}
