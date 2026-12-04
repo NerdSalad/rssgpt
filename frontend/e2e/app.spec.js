@@ -1217,6 +1217,10 @@ test('a BJP post of two pages: the couplet and the hook on the card, the title a
   await expect(headlineTab).toHaveAttribute('aria-selected', 'true')
   // On a phone the same row, still one image wide.
   await page.setViewportSize({ width: 390, height: 800 })
+  // The post's words on a phone: tight type and gaps, so a two-page post does not need endless scrolling.
+  await expect(page.getByText('हर आपदा में सबसे आगे।').first()).toBeVisible()
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${SHOTS}/post-text-phone.png` })
   await page.getByRole('button', { name: /Make an image/ }).first().click()
   await expect(page.getByRole('group', { name: 'The card and its slides' })).toBeVisible()
   await page.waitForTimeout(1500)

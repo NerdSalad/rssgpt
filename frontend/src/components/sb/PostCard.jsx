@@ -62,7 +62,7 @@ export default function PostCard({
   const displayName = name || t('common.yourName')
 
   return (
-    <article className={cx('flex flex-col rounded-[20px] border border-line bg-card text-ink', compact ? 'gap-3 p-4' : 'gap-4 p-5 sm:p-6', className)}>
+    <article className={cx('flex flex-col rounded-[20px] border border-line bg-card text-ink', compact ? 'gap-3 p-4' : 'gap-3 p-4 sm:gap-4 sm:p-6', className)}>
       <header className="flex items-center gap-3">
         <span aria-hidden="true" className={cx('grid shrink-0 place-items-center rounded-full bg-saffron font-display font-bold text-ink', compact ? 'size-9 text-[15px]' : 'size-11 text-[18px]')}>
           {displayName.replace(/[[\]]/g, '').slice(0, 1)}
@@ -76,10 +76,10 @@ export default function PostCard({
         {header && <div className="ml-auto flex items-center gap-2">{header}</div>}
       </header>
 
-      <div key={animateKey} className={cx('font-serif font-medium text-ink', compact ? 'text-[16px] leading-[1.75]' : 'text-[20px] leading-[1.95] sm:text-[23px]')}>
+      <div key={animateKey} className={cx('font-serif font-medium text-ink', compact ? 'text-[16px] leading-[1.75]' : 'text-[16.5px] leading-[1.6] sm:text-[23px] sm:leading-[1.95]')}>
         {headline && (
           <p
-            className={cx('m-0 mb-3 font-bold whitespace-pre-line', compact ? 'text-[17px]' : 'text-[22px] sm:text-[25px]', animateKey !== undefined && 'sb-type')}
+            className={cx('m-0 mb-2 font-bold whitespace-pre-line sm:mb-3', compact ? 'text-[17px]' : 'text-[19px] leading-[1.4] sm:text-[25px] sm:leading-[1.95]', animateKey !== undefined && 'sb-type')}
           >
             {headline}
           </p>
@@ -87,7 +87,7 @@ export default function PostCard({
         {paras.map((p, i) => (
           <p
             key={i}
-            className={cx('m-0 mb-3 last:mb-0', animateKey !== undefined && 'sb-type')}
+            className={cx('m-0 mb-2 last:mb-0 sm:mb-3', animateKey !== undefined && 'sb-type')}
             style={animateKey !== undefined ? { '--ty-delay': `${Math.min(i * 60, 1200)}ms` } : undefined}
           >
             {p}
