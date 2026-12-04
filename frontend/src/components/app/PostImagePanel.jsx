@@ -180,9 +180,9 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
 
   return (
     <div className="flex flex-col gap-4 rounded-[18px] border-[1.5px] border-ink bg-card p-4 sm:p-5">
-      {/* The writer's name and photo come first: people looked for the photo button under the leaders. */}
-      {who && <WhoFields who={who} />}
+      {/* The writer's photo and name come first: people looked for the photo button under the leaders. */}
       {photo && <PhotoPicker photo={photo} />}
+      {who && <WhoFields who={who} />}
       {sangh && <SanghTemplates sangh={sangh} />}
       {bjp && <BjpCardOptions bjp={bjp} />}
       {/* The banner and the stage card have one look: no dark / light switch for them. */}

@@ -404,6 +404,7 @@ export default function PreviewPanel({
           slides={[
             {
               key: 'card',
+              label: t('app.image.slideHeadline'),
               ref: previewRef,
               node: (
                 <div
@@ -421,6 +422,7 @@ export default function PreviewPanel({
             },
             ...(slidesOn ? image.pages : []).map((p, i) => ({
               key: p.url,
+              label: image.pages.length > 1 ? t('app.image.slideDetailN', { n: i + 1 }) : t('app.image.slideDetail'),
               node: (
                 <img
                   src={p.url}

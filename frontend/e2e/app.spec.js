@@ -1206,16 +1206,15 @@ test('a BJP post of two pages: the couplet and the hook on the card, the title a
   await expect(page.getByLabel('The narrative as an image')).toBeVisible()
   // Two images: page 1 (the card) and page 2 (the slide).
   await expect(page.getByRole('button', { name: 'Download all 2 images (zip)' })).toBeEnabled({ timeout: 15_000 })
-  // The card and the slide sit side by side: arrows and dots move between them.
-  const prev = page.getByRole('button', { name: 'Previous image' })
-  const next = page.getByRole('button', { name: 'Next image' })
-  await expect(prev).toBeDisabled()
-  await expect(page.getByRole('tab', { name: 'Image 1 of 2' })).toHaveAttribute('aria-selected', 'true')
-  await next.click()
-  await expect(page.getByRole('tab', { name: 'Image 2 of 2' })).toHaveAttribute('aria-selected', 'true')
-  await expect(next).toBeDisabled()
-  await prev.click()
-  await expect(page.getByRole('tab', { name: 'Image 1 of 2' })).toHaveAttribute('aria-selected', 'true')
+  // The card and the slide sit side by side: named buttons say which is which and move between them.
+  const headlineTab = page.getByRole('tab', { name: 'Headline' })
+  const detailTab = page.getByRole('tab', { name: 'Vistar se' })
+  await expect(headlineTab).toHaveAttribute('aria-selected', 'true')
+  await detailTab.click()
+  await expect(detailTab).toHaveAttribute('aria-selected', 'true')
+  await expect(headlineTab).toHaveAttribute('aria-selected', 'false')
+  await headlineTab.click()
+  await expect(headlineTab).toHaveAttribute('aria-selected', 'true')
   // On a phone the same row, still one image wide.
   await page.setViewportSize({ width: 390, height: 800 })
   await page.getByRole('button', { name: /Make an image/ }).first().click()

@@ -1706,6 +1706,8 @@ export async function drawPostImage(canvas, {
 }) {
   // The Sangh's card: 'classic' (Akhand Bharat and the dhwaj) or 'ram' (Shri Ram before the sun).
   const ramHero = PARTIES[party]?.mirror && template === 'ram';
+  // The sample man stands where the writer's photo goes: a tag across his chest says so (the preview only).
+  if (placeholder && !photoLabel) photoLabel = '+ अपनी फ़ोटो जोड़ें';
   const headline = noDashes(rawHeadline);
   // The opposition's card: its own layout (drawAttack), the BJP's footer shared.
   if (!PARTIES[party]?.mirror && template === 'attack') {
