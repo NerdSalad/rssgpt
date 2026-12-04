@@ -38,7 +38,7 @@ export default function SlideCarousel({ slides, className }) {
   }
 
   return (
-    <div className={cx('flex flex-col gap-1.5 sm:gap-3', className)}>
+    <div className={cx('flex flex-col gap-3', className)}>
       <div
         ref={track}
         onScroll={onScroll}
@@ -46,7 +46,7 @@ export default function SlideCarousel({ slides, className }) {
         role="group"
         aria-roledescription="carousel"
         aria-label={t('app.image.slideCarousel')}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto pr-2 pb-1 outline-none sm:pb-2 [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto pr-2 pb-2 outline-none [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden"
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') { e.preventDefault(); go(at + 1) }
           if (e.key === 'ArrowLeft') { e.preventDefault(); go(at - 1) }
@@ -69,7 +69,7 @@ export default function SlideCarousel({ slides, className }) {
               aria-selected={i === at}
               onClick={() => go(i)}
               className={cx(
-                'min-h-9 min-w-0 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-colors sm:min-h-10 sm:px-4 sm:text-[15px]',
+                'min-h-10 min-w-0 rounded-full px-4 text-[15px] font-semibold transition-colors',
                 i === at ? 'bg-ink text-paper' : 'text-ink hover:bg-paper-2',
               )}
             >

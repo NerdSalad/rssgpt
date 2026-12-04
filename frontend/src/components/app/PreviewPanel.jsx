@@ -399,11 +399,10 @@ export default function PreviewPanel({
       {busy ? (
         <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
       ) : imageMode ? (
-        // On a phone the card stays in view, pinned under the header (about a third of the screen, the options scroll under it), so a change can be seen without scrolling back up.
-        <div className="sticky top-[62px] z-20 -mx-4 -mt-1 bg-paper px-4 pt-2 pb-1.5 sm:static sm:z-auto sm:mx-0 sm:mt-0 sm:bg-transparent sm:p-0">
+        <>
         {/* The card and its slides side by side (swipe or the arrows), the column's width on a phone, a little less (88%) on a wider screen. */}
         <SlideCarousel
-          className="mx-auto w-[min(100%,26svh)] sm:w-[88%]"
+          className="mx-auto w-full sm:w-[88%]"
           slides={[
             {
               key: 'card',
@@ -437,7 +436,7 @@ export default function PreviewPanel({
             })),
           ]}
         />
-        </div>
+        </>
       ) : post ? (
         <div className="flex flex-col gap-2">
           <PostCard
