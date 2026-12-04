@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { track } from '../analytics/tracker.js'
 import { useTranslation } from 'react-i18next'
 import { useOutletContext, useSearchParams } from 'react-router'
@@ -39,7 +39,16 @@ export default function Write() {
   const uiLang = i18n.language
   const { user } = useAuth()
   const { quota, refreshQuota, audience = 'neta', askAudience } = useOutletContext() || {}
-  const [params, setParams] = useSearchParams()
+  const [params, setRouterParams] = useSearchParams()
+  // Two changes in one tick (a chip's clear, then the page back to 1) must build on each other: the router's
+  // own functional form gives both the same old address, so the second undid the first.
+  const latestParams = useRef(params)
+  latestParams.current = params
+  const setParams = useCallback((next, opts) => {
+    const value = typeof next === 'function' ? next(new URLSearchParams(latestParams.current)) : next
+    latestParams.current = new URLSearchParams(value)
+    setRouterParams(value, opts)
+  }, [setRouterParams])
   const isDesktop = useMediaQuery('(min-width: 1024px)')
 
   // Preselection from ?issue=, and ?story=&platform= (My posts → Regenerate).

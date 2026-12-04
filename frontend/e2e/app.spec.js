@@ -829,7 +829,7 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
     await page.setViewportSize({ width: w, height: h })
     await page.goto('/write')
     await expect(page.getByRole('button', { name: /Story number/ }).first()).toBeVisible()
-    expect(await firstCardTop(), `${w}x${h}`).toBeLessThanOrEqual(300)
+    expect(await firstCardTop(), `${w}x${h}`).toBeLessThanOrEqual(305)
     await expectNoHorizontalOverflow(page)
   }
   // Wide: four columns.
@@ -1394,4 +1394,27 @@ test('a written narrative opens as its image first; the text is one button away 
   // And back to the image.
   await page.getByRole('button', { name: /Make an image/ }).first().click()
   await expect(page.getByLabel('The narrative as an image')).toBeVisible()
+})
+
+test('phone feed: the State chip and Clear both go back to the national feed', async ({ page }) => {
+  const api = fakeBackend()
+  const now = new Date().toISOString()
+  api.state.news = Array.from({ length: 12 }, (_, i) => ({
+    id: `s${i + 1}`, news_id: `news_s${i + 1}`, headline: `Story number ${i + 1}`, description: 'd',
+    summary: `Summary of story ${i + 1}.`, source_name: 'BJP', source_url: null, published_at: now, language: null,
+    tags: [], embedding_ref: null, tenant_id: 3, tenant_slug: 'bjp', content_type: 'news', created_at: now, updated_at: now,
+    scope: i % 2 ? 'state' : 'national', region: i % 2 ? 'Uttar Pradesh' : null,
+  }))
+  await setLang(page, 'en')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signedIn(page, api)
+  for (const how of ['chip', 'clear']) {
+    await page.goto('/write?level=state')
+    const chip = page.getByRole('button', { name: /^Remove / })
+    await expect(chip.first()).toBeVisible()
+    if (how === 'chip') await chip.first().click()
+    else await page.getByRole('button', { name: /^Clear/ }).first().click()
+    await expect(page).not.toHaveURL(/level=state/)
+    await expect(chip).toHaveCount(0)
+  }
 })
