@@ -2094,6 +2094,9 @@ export async function drawPostImage(canvas, {
     const down = Math.round(extra * (P.mirror ? 0.5 : 0.42));
     B.kickerY += down;
     B.headY += down;
+    // What hangs under the headline (the hook, the chips) moves with it, or it lands on the headline's last line.
+    if (B.subY !== undefined) B.subY += down;
+    if (B.chipsY !== undefined) B.chipsY += down;
     B.contentBottom += down;
   }
   if (!laid.fits) {
