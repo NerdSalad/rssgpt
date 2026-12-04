@@ -605,10 +605,10 @@ export async function guestLogin(audience = 'neta') {
   return res
 }
 
-/** The writer opened, saved or shared the image card ({ action: 'open'|'download'|'share', postId, look, template, party, size, platform }). */
-export function trackImage({ action, postId = '', look = '', template = '', party = '', size = '', platform = '' }) {
+/** The writer opened, saved or shared the image card ({ action: 'open'|'download'|'share', postId, look, template, party, size, platform, images }); `images` are small JPEG previews (base64) of what was saved or shared, for the team's monitor. */
+export function trackImage({ action, postId = '', look = '', template = '', party = '', size = '', platform = '', images = [] }) {
   try {
-    impl.trackImage?.({ action, post_id: String(postId || ''), look, template, party, size, platform })
+    impl.trackImage?.({ action, post_id: String(postId || ''), look, template, party, size, platform, images })
   } catch { /* a lost event is not worth an error */ }
   // The site's own analytics: how the image card is used (no post id, no text).
   if (action === 'open') track('image_open', { template })

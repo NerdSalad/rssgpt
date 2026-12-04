@@ -1087,6 +1087,8 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 1080', async ({ 
   await expect(page.getByRole('img', { name: /Slide 3/ })).toHaveCount(0)
   // Instagram's size only (no 8K choice), both in one zip.
   await expect(page.getByRole('radio', { name: '8K (large)' })).toHaveCount(0)
+  const events = []
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/track/image')) events.push(r.postDataJSON()) })
   const dl = page.waitForEvent('download', { timeout: 60000 })
   await page.getByRole('button', { name: 'Download all 2 images (zip)' }).click()
   expect((await dl).suggestedFilename()).toMatch(/-insta\.zip$/)
@@ -1094,6 +1096,12 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 1080', async ({ 
   const dlOne = page.waitForEvent('download', { timeout: 30000 })
   await page.getByRole('button', { name: 'Download this image' }).first().click()
   expect((await dlOne).suggestedFilename()).toMatch(/-insta\.jpg$/)
+  // The saved card's events carry small JPEG previews of what was made (the card and its slide), once for the same cards.
+  await expect.poll(() => events.filter((e) => e.action === 'download').length).toBe(2)
+  const saved = events.filter((e) => e.action === 'download')
+  expect(saved[0].images).toHaveLength(2)
+  for (const img of saved[0].images) expect(img.startsWith('/9j/')).toBe(true)
+  expect(saved[1].images).toHaveLength(0)
   const posterBtn = page.locator('button[aria-label="Download this image"]').first()
   await preview.click({ position: { x: 40, y: 40 } })
   await expect(posterBtn).toHaveCSS('opacity', '0')

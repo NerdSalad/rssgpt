@@ -6,8 +6,10 @@ come from (the address, and the page that sent them, such as Instagram).
 The body is JSON sent as text/plain: navigator.sendBeacon can send that across
 origins without a preflight. Nothing is returned that the page needs.
 """
+import base64
 import json
 import time
+from datetime import datetime, timezone
 from collections import defaultdict
 from threading import Lock
 from typing import Literal
@@ -64,6 +66,29 @@ class ImageEvent(BaseModel):
     party: str = Field(default="", max_length=12)
     size: str = Field(default="", max_length=10)
     platform: str = Field(default="", max_length=20)
+    # Small JPEG previews (base64) of the card and its slides, sent when it is saved or shared, for the team's
+    # monitor: what the writer actually made. At most three, about 40 KB each.
+    images: list[str] = Field(default_factory=list, max_length=3)
+
+
+MAX_PREVIEW_B64 = 160_000  # characters; a 480 px JPEG is about a third of this
+
+
+def _store_previews(mongo_db, user_id: str, post_id: str, images: list[str]) -> list[str]:
+    """Keep the JPEG previews (checked: really a JPEG, small); the ids go on the event."""
+    ids: list[str] = []
+    for raw in images[:3]:
+        try:
+            data = base64.b64decode(raw.split(",", 1)[-1], validate=False) if len(raw) <= MAX_PREVIEW_B64 else b""
+        except ValueError:
+            continue
+        if not data.startswith(b"\xff\xd8\xff"):
+            continue
+        res = mongo_db["card_images"].insert_one(
+            {"user_id": user_id, "post_id": post_id, "created_at": datetime.now(timezone.utc), "data": data}
+        )
+        ids.append(str(res.inserted_id))
+    return ids
 
 
 @router.post("/image", status_code=status.HTTP_204_NO_CONTENT)
@@ -80,5 +105,10 @@ def image(payload: ImageEvent, request: Request, authorization: str = Header(def
         import backend.db.mongo as mongo
 
         user = mongo.db["users"].find_one({"_id": ObjectId(user_id)}) if ObjectId.is_valid(user_id) else None
-        record("image", request, user or {"id": user_id}, payload.model_dump())
+        extra = payload.model_dump(exclude={"images"})
+        if payload.images and payload.action in ("download", "share"):
+            ids = _store_previews(mongo.db, str(user_id), payload.post_id, payload.images)
+            if ids:
+                extra["image_ids"] = ",".join(ids)
+        record("image", request, user or {"id": user_id}, extra)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -28,7 +28,7 @@ export default {
     photoChange: 'Change photo',
     photoRemove: 'Remove',
     photoWorking: 'Removing the background…',
-    photoNote: 'Its background is removed on this phone; the photo is not uploaded.',
+    photoNote: 'Its background is removed on this phone. When you save or share the card, a small preview of it, with your photo, is kept for our team.',
     photoFailed: 'Could not find a person in that photo. Try a clear photo of you, facing the camera.',
     make: 'Make an image',
     preview: 'The narrative as an image',

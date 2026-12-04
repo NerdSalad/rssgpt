@@ -9,6 +9,7 @@ import PostImagePanel from './PostImagePanel.jsx'
 import SlideCarousel from './SlideCarousel.jsx'
 import usePostImage from './usePostImage'
 import { downloadFile, SHARE_PLATFORMS } from '../../utils/shareImage'
+import { cardThumbs } from '../../utils/cardThumbs'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { savedCardWho, savedPhoto, saveCardWho, savePhoto } from '../../utils/photoStore'
 import { savedCardChoice, saveCardChoice } from '../../data/bjpLeaders'
@@ -160,9 +161,23 @@ export default function PreviewPanel({
     slides: slidesOn,
   })
   // What the writer does with the card goes to the team's activity log.
-  const trackImage = (action, extra = {}) => api.trackImage({
-    action, postId: post?.id, look, party: sanghPost ? 'sangh' : 'bjp', template: sanghPost ? sanghTpl : ['banner', 'stage', 'attack'].includes(bjpCard.template) ? `bjp-${bjpCard.template}` : 'bjp', ...extra,
-  })
+  // A saved or shared card sends small previews of what was made (the card, and its slides if shown), so the
+  // team's monitor shows the real image; the same cards sent again are not uploaded again.
+  const lastPreview = useRef('')
+  const trackImage = async (action, extra = {}) => {
+    const event = {
+      action, postId: post?.id, look, party: sanghPost ? 'sangh' : 'bjp', template: sanghPost ? sanghTpl : ['banner', 'stage', 'attack'].includes(bjpCard.template) ? `bjp-${bjpCard.template}` : 'bjp', ...extra,
+    }
+    if (action === 'download' || action === 'share') {
+      const images = await cardThumbs([image.file, ...(slidesOn ? image.pages : []).map((p) => p.file)])
+      const key = `${post?.id}|${images.map((t) => t.length + t.slice(200, 240)).join('|')}`
+      if (images.length && key !== lastPreview.current) {
+        lastPreview.current = key
+        event.images = images
+      }
+    }
+    api.trackImage(event)
+  }
   // The card in view when it opens: the page scrolls to it.
   const previewRef = useRef(null)
   // After the page has laid itself out again (the story steps aside as the

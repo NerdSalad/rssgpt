@@ -106,6 +106,10 @@ def ensure_activity_indexes() -> None:
     _safe_create_index(activity, [("created_at", ASCENDING)],
                        expireAfterSeconds=ACTIVITY_RETENTION_DAYS * 86400, name="ttl_activity_created")
     _safe_create_index(activity, [("type", ASCENDING), ("created_at", DESCENDING)], name="idx_activity_type_created")
+    # The previews of saved or shared cards (api/v1/track.py), kept as long as the events.
+    _safe_create_index(db["card_images"], [("created_at", ASCENDING)],
+                       expireAfterSeconds=ACTIVITY_RETENTION_DAYS * 86400, name="ttl_card_images_created")
+    _safe_create_index(db["card_images"], [("user_id", ASCENDING), ("post_id", ASCENDING), ("created_at", DESCENDING)], name="idx_card_images_user_post")
 
 
 def ensure_analytics_indexes() -> None:
