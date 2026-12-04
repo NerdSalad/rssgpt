@@ -28,6 +28,8 @@ def _language_clause(language: str) -> dict:
 # Kept together so widening the window or adding a tenant is one edit.
 FRESH_WINDOW = timedelta(days=3)
 FRESH_WINDOW_TENANTS = ("congress", "samajwadi", "bjp")
+# Each party keeps at least this many stories per scope (national / state) in the feed, however old.
+FEED_KEEP = 12
 
 
 # Fields a listing leaves behind. A story's research brief is for writing a
@@ -157,48 +159,39 @@ class NewsRepository:
             .limit(limit + skip)
         )
 
-        # Keep one latest older story for each feed (tenant + scope + region)
-        # only when that feed has gone quiet for the whole fresh window. As soon
-        # as a new story lands in that feed, the stale fallback drops away.
-        recent_groups = {
-            (d.get("tenant_id", 0), d.get("scope") or "national", d.get("region"))
-            for d in self.collection.find(recent_query, {"tenant_id": 1, "scope": 1, "region": 1})
-        }
-        stale_clause = {
-            "$or": [
-                {"published_at": {"$lt": cutoff}},
-                {"published_at": None, "created_at": {"$lt": cutoff}},
-            ]
-        }
-        stale_clauses = [*clauses, stale_clause, _carded_clause()]
-        stale_query = {"$and": stale_clauses}
-        stale_pipeline = [
-            {"$match": stale_query},
-            {"$sort": {"published_at": -1, "created_at": -1}},
-            {"$group": {
-                "_id": {"tenant": {"$ifNull": ["$tenant_id", 0]}, "scope": {"$ifNull": ["$scope", "national"]}, "region": "$region"},
-                "story": {"$first": "$$ROOT"},
-            }},
-            {"$replaceRoot": {"newRoot": "$story"}},
-            {"$project": {**LIST_PROJECTION, "research": 0}},
-        ]
-        stale = []
-        # The stale fallback can include years of archived stories. Mongo's
-        # in-memory sort cap is 32 MB, which the pre-group sort can exceed on
-        # the production news collection. Permit Mongo to spill this sort to
-        # disk so a large archive does not turn the entire feed into a 500.
-        try:
-            for d in self.collection.aggregate(stale_pipeline, allowDiskUse=True):
-                group = (d.get("tenant_id", 0), d.get("scope") or "national", d.get("region"))
-                if group not in recent_groups:
-                    stale.append(d)
-        except OperationFailure as exc:
-            if exc.code != 292:
-                raise
-            # Some MongoDB deployments cannot spill this collection's archive
-            # sort even with allowDiskUse. Keep the recent feed available; only
-            # the quiet-bucket stale fallback is omitted for this request.
-            logger.warning("Skipping stale feed fallback after MongoDB sort memory limit")
+        # A party that goes quiet (the SP's channel is slow) must not leave its feed empty: each
+        # (party, national or state) keeps at least its FEED_KEEP newest stories, however old, until
+        # newer ones push them out. One cheap query per party and scope, newest first, stopping at
+        # the count; the older whole-archive grouping ran out of Mongo's sort memory and was skipped.
+        import os as _os2
+
+        from backend.tenants import load_tenants
+
+        keep = int(_os2.getenv("RSSGPT_FEED_KEEP") or FEED_KEEP)
+        recent_ids = {d["_id"] for d in recent}
+        recent_count: dict[tuple, int] = {}
+        for d in self.collection.find(recent_query, {"tenant_id": 1, "scope": 1}):
+            g = (d.get("tenant_id", 0), d.get("scope") or "national")
+            recent_count[g] = recent_count.get(g, 0) + 1
+        party_ids = [t.tenant_id for t in load_tenants() if not t.is_general]
+        wanted = [t for t in party_ids if tenant_ids is None or t in tenant_ids]
+        stale: list[dict] = []
+        for tid in wanted:
+            for scope in ("national", "state"):
+                missing = keep - recent_count.get((tid, scope), 0)
+                if missing <= 0:
+                    continue
+                scope_clause = {"$or": [{"scope": "national"}, {"scope": None}, {"scope": {"$exists": False}}]} if scope == "national" else {"scope": "state"}
+                older = {
+                    "$and": [*clauses, {"tenant_id": tid}, scope_clause, _carded_clause(),
+                             {"$or": [{"published_at": {"$lt": cutoff}}, {"published_at": None, "created_at": {"$lt": cutoff}}]}],
+                }
+                try:
+                    for d in self.collection.find(older, LIST_PROJECTION).sort(sort_order).limit(missing):
+                        if d["_id"] not in recent_ids:
+                            stale.append(d)
+                except OperationFailure:
+                    logger.warning("Skipping the older-stories top-up for tenant %s after a MongoDB error", tid)
 
         combined = [*recent, *stale]
         def timestamp(value: datetime | None) -> datetime:
