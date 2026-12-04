@@ -105,7 +105,7 @@ function fakeBackend() {
 
     if (path === '/auth/otp/send') {
       state.otpSends++
-      return json({ message: 'sent', channel: 'phone', target: '+919876543210', delivery: 'sms', resend_after: 30 })
+      return json({ message: 'sent', channel: 'phone', target: '+919876543210', delivery: 'sms', resend_after: 30, dev_otp: '123456' })
     }
     if (path === '/auth/otp/verify') {
       if (body.otp_code !== '123456') return json({ detail: { code: 'invalid_otp', message: 'Wrong code.' } }, 400)
@@ -392,6 +392,17 @@ test('login with a new number signs up and goes to the role step', async ({ page
   // A new account has no role yet, so it lands on the role step.
   await expect(page).toHaveURL(/\/signup\?step=3/)
   expect(purposes).toEqual(['login_verify', 'signup_verify', 'verify:signup_verify'])
+})
+
+test('local testing: the Skip OTP button gets past the code wall to the details step, with a made-up number', async ({ page }) => {
+  await setLang(page, 'en')
+  const api = fakeBackend()
+  await page.route('**/api/v1/**', api.handle)
+  await page.goto('/signup')
+  await page.getByRole('button', { name: /Skip OTP/ }).click()
+  await expect(page).toHaveURL(/step=3/)
+  expect(api.state.otpSends).toBe(1)
+  await expect(page.getByLabel('Full name')).toBeVisible()
 })
 
 test('signup: existing account steers to log in', async ({ page }) => {

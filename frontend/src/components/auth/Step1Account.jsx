@@ -8,6 +8,7 @@ import ContactForm from './ContactForm'
 import { authError, isValidEmail, isValidPhone } from './utils'
 import AuthError from './AuthError'
 import GoogleButton from './GoogleButton'
+import DevSkipOtp from './DevSkipOtp'
 
 // TODO(placeholder): real Terms and Privacy URLs.
 const TERMS_URL = '/terms'
@@ -89,6 +90,7 @@ export default function Step1Account({ form, update, onSent, onGoogle, headingRe
 
       <AuthSwitchLink question={t('auth.signup.s1.haveAcc')} label={t('auth.signup.s1.logIn')} to={loginHref} />
       <GuestButton />
+      {import.meta.env.DEV && <DevSkipOtp form={form} update={update} onVerified={onGoogle} />}
     </form>
   )
 }
