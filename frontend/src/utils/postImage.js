@@ -1471,7 +1471,9 @@ async function drawStage(canvas, {
   // ── The leaders across the top: the middle one larger, the rest either side ──
   {
     const S = L.tileS;
-    const B = midImg ? L.bigS : 0;
+    // Modi ji stands larger only with an odd number of leaders (he is then the middle one); with an even number he is as tall as the rest.
+    const odd = (tiles.length + (midImg ? 1 : 0)) % 2 === 1;
+    const B = midImg ? (odd ? L.bigS : S) : 0;
     // Split as the list comes (data/bjpLeaders.stageLeaders): the writer's first
     // and two set leaders on the left, the other two set and the writer's second on the right.
     const half = Math.ceil(tiles.length / 2);
