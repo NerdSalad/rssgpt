@@ -13,6 +13,7 @@ export default {
     slidesMore: 'हेडलाइन + विस्तार',
     slideAlt: 'स्लाइड {{n}}: नैरेटिव विस्तार से',
     slideN: 'स्लाइड {{n}} / {{total}}: विस्तार से',
+    toText: 'टेक्स्ट नैरेटिव',
     downloadThis: 'यह इमेज डाउनलोड करें',
     optionsTabs: 'इमेज के विकल्प',
     tabs: { photo: 'फ़ोटो व नाम', layout: 'लेआउट', leaders: 'नेता', slides: 'इमेज', share: 'शेयर' },

@@ -103,6 +103,8 @@ export default function Write() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [animateKey, setAnimateKey] = useState(0)
+  // Bumped when a narrative has just been written: the writer is shown its image first, the text a button away.
+  const [openImage, setOpenImage] = useState(0)
   // Today's post per story. The backend allows one post per story per day, so
   // a story that already has one shows that draft instead of writing again.
   const [todays, setTodays] = useState({})
@@ -253,6 +255,7 @@ export default function Write() {
       setPost(res)
       remember(res)
       setAnimateKey((k) => k + 1)
+      setOpenImage((k) => k + 1)
     } catch (err) {
       if (err?.code === 'duplicate_news_today') {
         // Written on another device or tab: fetch it and show it.
@@ -449,6 +452,7 @@ export default function Write() {
       onHashtags={saveHashtags}
       onImageMode={setImageOpen}
       exitImage={exitImage}
+      openImage={openImage}
       tagsSaving={tagsSaving}
       tagsError={tagsError}
       role={myRole}

@@ -54,6 +54,8 @@ export default function PreviewPanel({
   onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '', onImageMode, actionsEl = null,
   // Bumped by the page's back button to leave the image for the text.
   exitImage = 0,
+  // Bumped when a narrative has just been written: it opens as its image.
+  openImage = 0,
 }) {
   const { t } = useTranslation()
   const [copied, copy] = useCopy()
@@ -92,6 +94,15 @@ export default function PreviewPanel({
   // The page hides the story and the platform while the image is shown.
   useEffect(() => { onImageMode?.(imageMode) }, [imageMode, onImageMode])
   useEffect(() => { if (exitImage) setImageFor(null) }, [exitImage])
+  // A freshly written narrative opens as its image (once drawn it is sent to the team's monitor, as "Make an image" does).
+  const seenOpen = useRef(0)
+  const openPending = useRef(false)
+  useEffect(() => {
+    if (!openImage || generating || refining || translating || !post || seenOpen.current === openImage) return
+    seenOpen.current = openImage
+    openPending.current = true
+    setImageFor(post.id)
+  }, [openImage, generating, refining, translating, post])
   // The writer's own photo on the Sangh's card, kept on this device.
   const { user } = useAuth()
   const [photo, setPhotoState] = useState(() => savedPhoto(user?.id))
@@ -231,7 +242,6 @@ export default function PreviewPanel({
 
   // The open event goes out once the card is drawn (at the click it is still blank), or after 12 s if
   // drawing is slow or fails: the open still counts, without a picture.
-  const openPending = useRef(false)
   useEffect(() => {
     if (!imageMode || !openPending.current) return undefined
     const send = () => {
@@ -505,6 +515,15 @@ export default function PreviewPanel({
             })),
           ]}
         />
+        {/* The way to the written narrative (the page's own back button, top left, does the same). */}
+        <button
+          type="button"
+          onClick={() => setImageFor(null)}
+          className="mx-auto inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-ink bg-transparent px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-paper-2"
+        >
+          <Icons.Copy size={17} />
+          {t('app.image.toText')}
+        </button>
         </>
       ) : post ? (
         <div className="flex flex-col gap-2">

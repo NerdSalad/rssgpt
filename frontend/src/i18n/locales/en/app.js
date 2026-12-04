@@ -13,6 +13,7 @@ export default {
     slidesMore: 'Headline + details',
     slideAlt: 'Slide {{n}}: the narrative in detail',
     slideN: 'Slide {{n}} of {{total}}: in detail',
+    toText: 'Text narrative',
     downloadThis: 'Download this image',
     optionsTabs: 'Image options',
     tabs: { photo: 'Photo & name', layout: 'Layout', leaders: 'Leaders', slides: 'Images', share: 'Share' },
