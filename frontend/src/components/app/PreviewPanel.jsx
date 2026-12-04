@@ -309,6 +309,19 @@ export default function PreviewPanel({
               {copied ? <Icons.Check size={20} /> : <Icons.Copy size={20} />}
               {copied ? t('app.write.copied') : t('app.write.copy')}
             </button>
+            {/* Beside Copy: just the icon on a phone (the label is its tooltip and screen-reader name), the words from 640px up. */}
+            <button
+              type="button"
+              onClick={toggleTranslation}
+              disabled={busy}
+              aria-pressed={showing}
+              aria-label={showing ? t('app.write.showOriginal') : t(`app.write.translateTo.${target}`)}
+              title={showing ? t('app.write.showOriginal') : t(`app.write.translateTo.${target}`)}
+              className={cx(iconBtn, 'gap-2 sm:inline-flex sm:w-auto sm:items-center sm:justify-center sm:px-5 sm:text-[16px] sm:font-semibold', showing && 'bg-ink text-paper hover:bg-ink')}
+            >
+              <Icons.Translate size={20} />
+              <span className="hidden sm:inline">{showing ? t('app.write.showOriginal') : t(`app.write.translateTo.${target}`)}</span>
+            </button>
             <button type="button" aria-label={t('app.write.regen')} title={t('app.write.regen')} onClick={topic ? onNextAngle : onRegenerate} disabled={busy || (!topic && !canRefine)} className={iconBtn}>
               <Icons.Refresh size={20} />
             </button>
@@ -316,17 +329,6 @@ export default function PreviewPanel({
           </div>
 
           {imageButton}
-
-          <button
-            type="button"
-            onClick={toggleTranslation}
-            disabled={busy}
-            aria-pressed={showing}
-            className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border-[1.5px] border-ink px-4 text-[15px] font-semibold text-ink transition-colors duration-300 hover:bg-paper-2 disabled:opacity-50"
-          >
-            <Icons.Translate size={18} />
-            {showing ? t('app.write.showOriginal') : t(`app.write.translateTo.${target}`)}
-          </button>
 
           {posted ? (
             <p className="m-0 text-[14px] text-muted">{t('app.write.postedNote')}</p>
@@ -397,10 +399,11 @@ export default function PreviewPanel({
       {busy ? (
         <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
       ) : imageMode ? (
-        <>
+        // On a phone the card stays in view, pinned under the header (about a third of the screen, the options scroll under it), so a change can be seen without scrolling back up.
+        <div className="sticky top-[62px] z-20 -mx-4 -mt-1 bg-paper px-4 pt-2 pb-1.5 sm:static sm:z-auto sm:mx-0 sm:mt-0 sm:bg-transparent sm:p-0">
         {/* The card and its slides side by side (swipe or the arrows), the column's width on a phone, a little less (88%) on a wider screen. */}
         <SlideCarousel
-          className="mx-auto w-full sm:w-[88%]"
+          className="mx-auto w-[min(100%,26svh)] sm:w-[88%]"
           slides={[
             {
               key: 'card',
@@ -434,7 +437,7 @@ export default function PreviewPanel({
             })),
           ]}
         />
-        </>
+        </div>
       ) : post ? (
         <div className="flex flex-col gap-2">
           <PostCard

@@ -5,6 +5,7 @@ import { cx, Icons, PLATFORM_BRAND, PlatformLogo } from '../sb'
 import BjpCardOptions from './BjpCardOptions.jsx'
 import { zipFiles } from '../../utils/zipFiles'
 import { ONE_LOOK } from '../../data/bjpLeaders'
+import useMediaQuery from '../landing/useMediaQuery'
 
 /**
  * Below the post while it is shown as an image: the dark / light switch, a
@@ -178,15 +179,17 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
     })
   }
 
-  return (
-    <div className="flex flex-col gap-4 rounded-[18px] border-[1.5px] border-ink bg-card p-4 sm:p-5">
-      {/* The writer's photo and name come first: people looked for the photo button under the leaders. */}
-      {photo && <PhotoPicker photo={photo} />}
-      {who && <WhoFields who={who} />}
-      {sangh && <SanghTemplates sangh={sangh} />}
-      {bjp && <BjpCardOptions bjp={bjp} />}
+  // A phone shows one set of choices at a time, as tabs under the card (which stays in view above them),
+  // so a change can be seen without scrolling; a wider screen lists them all.
+  const phone = useMediaQuery('(max-width: 639px)')
+  const [tab, setTab] = useState('photo')
+  const oneLook = ONE_LOOK.includes(bjp?.value?.template)
+  const showLook = !oneLook
+  const showSlides = Boolean(slides && !slides.fixed)
+  const darkLightEl = (
+    <>
       {/* The banner and the stage card have one look: no dark / light switch for them. */}
-      {!ONE_LOOK.includes(bjp?.value?.template) && (
+      {showLook && (
       <div role="radiogroup" aria-label={t('app.image.look')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">
         {['dark', 'light'].map((id) => (
           <button
@@ -202,8 +205,11 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
         ))}
       </div>
       )}
-
-      {slides && !slides.fixed && (
+    </>
+  )
+  const slidesEl = (
+    <>
+      {showSlides && (
         <div role="radiogroup" aria-label={t('app.image.slides')} className="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-ink p-1">
           {[[false, 'slidesOne'], [true, 'slidesMore']].map(([on, key]) => (
             <button
@@ -218,6 +224,52 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
             </button>
           ))}
         </div>
+      )}
+    </>
+  )
+  const lookEl = <>{darkLightEl}{slidesEl}</>
+
+  const tabs = [
+    (photo || showLook) && ['photo', <div key="photo" className="flex flex-col gap-3">{photo && <PhotoPicker photo={photo} />}{darkLightEl}</div>],
+    who && ['name', <WhoFields key="name" who={who} />],
+    sangh && ['layout', <SanghTemplates key="layout" sangh={sangh} />],
+    bjp && ['layout', <BjpCardOptions key="layout" bjp={bjp} section="layout" />],
+    bjp && !bjp.against && ['leaders', <BjpCardOptions key="leaders" bjp={bjp} section="leaders" />],
+    showSlides && ['slides', <div key="slides" className="flex flex-col gap-3">{slidesEl}</div>],
+  ].filter(Boolean)
+  const current = tabs.find(([id]) => id === tab) || tabs[0]
+
+  return (
+    <div className="flex flex-col gap-4 rounded-[18px] border-[1.5px] border-ink bg-card p-4 sm:p-5">
+      {phone && tabs.length > 1 ? (
+        <>
+          <div role="tablist" aria-label={t('app.image.optionsTabs')} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-0.5 [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden">
+            {tabs.map(([id]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`img-tab-${id}`}
+                aria-selected={current[0] === id}
+                aria-controls="img-tabpanel"
+                onClick={() => setTab(id)}
+                className={cx('min-h-10 shrink-0 rounded-full border-[1.5px] px-4 text-[14px] font-semibold transition-colors', current[0] === id ? 'border-ink bg-ink text-paper' : 'border-ink/30 text-ink hover:border-ink')}
+              >
+                {t(`app.image.tabs.${id}`)}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" id="img-tabpanel" aria-labelledby={`img-tab-${current[0]}`} className="flex flex-col gap-3">{current[1]}</div>
+        </>
+      ) : (
+        <>
+          {/* The writer's photo and name come first: people looked for the photo button under the leaders. */}
+          {photo && <PhotoPicker photo={photo} />}
+          {who && <WhoFields who={who} />}
+          {sangh && <SanghTemplates sangh={sangh} />}
+          {bjp && <BjpCardOptions bjp={bjp} />}
+          {lookEl}
+        </>
       )}
 
       <div className="grid grid-cols-2 gap-2.5">

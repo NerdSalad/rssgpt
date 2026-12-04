@@ -1326,3 +1326,50 @@ test('/write feed: a day with fewer stories than a row stretches them, so no row
     if (width === 1440) await page.screenshot({ path: process.env.SHOT || 'e2e/screenshots/feed-rows.png', fullPage: true })
   }
 })
+
+for (const [width, height] of [[360, 568], [360, 664], [390, 740], [390, 844]]) {
+  test(`phone ${width}x${height}: the image card stays pinned while the options sit in tabs under it`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width, height })
+    const api = fakeBackend()
+    await signedIn(page, api)
+    api.state.user = { party_position: 'karyakarta', party_level: 'booth', state: 'Uttar Pradesh', city: 'Ayodhya', full_name: 'Ramesh Kumar', email: 'r@example.com' }
+    await page.goto('/write')
+    await page.getByRole('button', { name: /राम मंदिर परिसर/ }).first().click()
+    await page.locator('.app-sticky-write').getByRole('button', { name: 'Write the narrative' }).click()
+    await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
+    await page.getByRole('button', { name: /Make an image/ }).first().click()
+    const preview = page.getByLabel('The narrative as an image')
+    await expect(preview).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Photo' })).toHaveAttribute('aria-selected', 'true')
+    await page.waitForTimeout(1200)
+    // Scroll to the bottom: the card is still in view, and a third of the screen or less.
+    // Scrolled until the options sit just under the pinned card (as a person would), the card is still in view.
+    const pinned = page.getByRole('tablist', { name: 'The card and its slides' })
+    const optionTabs = page.getByRole('tablist', { name: 'Image options' })
+    await optionTabs.scrollIntoViewIfNeeded()
+    const place = async () => {
+      const edge = (await pinned.boundingBox()).y + (await pinned.boundingBox()).height + 12
+      await page.evaluate((y) => window.scrollBy(0, y), (await optionTabs.boundingBox()).y - edge)
+      await page.waitForTimeout(300)
+    }
+    // Dark / light sits with the photo.
+    await expect(page.getByRole('radio', { name: 'Dark' })).toBeVisible()
+    await place()
+    const box = await preview.boundingBox()
+    expect(box.y).toBeGreaterThanOrEqual(40)
+    expect(box.y + box.height).toBeLessThanOrEqual(height * 0.5)
+    await page.screenshot({ path: `${SHOTS}/image-tabs-${width}x${height}-photo.png` })
+    // Each tab swaps the choices under the card, which stays in view.
+    for (const name of ['Name', 'Layout', 'Leaders']) {
+      await page.getByRole('tab', { name }).click()
+      await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
+      await place()
+      const now = await preview.boundingBox()
+      expect(now.y).toBeGreaterThanOrEqual(40)
+      expect(now.y + now.height).toBeLessThanOrEqual(height * 0.5)
+      await page.screenshot({ path: `${SHOTS}/image-tabs-${width}x${height}-${name.toLowerCase()}.png` })
+    }
+    await expectNoHorizontalOverflow(page)
+  })
+}

@@ -30,7 +30,7 @@ function LeaderSelect({ value, onChange, exclude = [], placeholder, label, lang,
   )
 }
 
-export default function BjpCardOptions({ bjp }) {
+export default function BjpCardOptions({ bjp, section = 'all' }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'en' ? 'en' : 'hi'
   // A story about the opposition has one card of its own (no layout or leaders to choose):
@@ -72,11 +72,14 @@ export default function BjpCardOptions({ bjp }) {
   const addTeam = (slug) => team.length < MAX && !team.includes(slug) && set({ team: [...team, slug] })
   const removeTeam = (slug) => set({ team: team.filter((s) => s !== slug) })
 
+  const showLayout = section === 'all' || section === 'layout'
+  const showLeaders = section === 'all' || section === 'leaders'
   return (
-    <div className="flex flex-col gap-4 rounded-[14px] bg-paper-2 p-3">
+    <div className={cx('flex flex-col gap-4', section === 'all' && 'rounded-[14px] bg-paper-2 p-3')}>
+      {showLayout && (
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-[14px] font-bold text-ink">{t('app.image.bjp.template')}</legend>
-        <div role="radiogroup" aria-label={t('app.image.bjp.template')} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div role="radiogroup" aria-label={t('app.image.bjp.template')} className="grid grid-cols-3 gap-2">
           {BJP_PICKABLE.map((id) => {
             const on = (BJP_PICKABLE.includes(tpl) ? tpl : 'classic') === id
             return (
@@ -87,7 +90,7 @@ export default function BjpCardOptions({ bjp }) {
                 aria-checked={on}
                 onClick={() => set({ template: id, team: team.filter((s) => id !== 'stage' || !STAGE_SET.includes(s)).slice(0, maxTeam(id)) })}
                 className={cx(
-                  'flex min-h-12 items-center justify-center gap-2.5 rounded-[12px] border-[1.5px] px-2 py-2 text-[14px] font-semibold transition-colors',
+                  'flex min-h-12 flex-col items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] px-1 py-2 text-[13px] font-semibold transition-colors sm:flex-row sm:gap-2.5 sm:px-2 sm:text-[14px]',
                   on ? 'border-saffron-deep bg-saffron-tint text-ink' : 'border-ink/30 bg-card text-ink-2 hover:border-ink',
                 )}
               >
@@ -122,6 +125,8 @@ export default function BjpCardOptions({ bjp }) {
           })}
         </div>
       </fieldset>
+      )}
+      {showLeaders && (
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-2 flex w-full items-baseline justify-between p-0 text-[14px] font-bold text-ink">
           {t(stage ? 'app.image.bjp.teamStage' : banner ? 'app.image.bjp.teamBanner' : 'app.image.bjp.team')}
@@ -151,8 +156,9 @@ export default function BjpCardOptions({ bjp }) {
           disabled={team.length >= MAX}
         />
       </fieldset>
+      )}
       {/* The stage card has no leader in front: its lotus is there. */}
-      {!stage && (
+      {showLeaders && !stage && (
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-[14px] font-bold text-ink">{t(banner ? 'app.image.bjp.frontBanner' : 'app.image.bjp.front')}</legend>
         <div className={cx('grid grid-cols-1 gap-2', !banner && 'sm:grid-cols-2')}>

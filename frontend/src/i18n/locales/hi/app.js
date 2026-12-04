@@ -13,6 +13,8 @@ export default {
     slidesMore: 'हेडलाइन + विस्तार',
     slideAlt: 'स्लाइड {{n}}: नैरेटिव विस्तार से',
     slideN: 'स्लाइड {{n}} / {{total}}: विस्तार से',
+    optionsTabs: 'इमेज के विकल्प',
+    tabs: { photo: 'फ़ोटो', name: 'नाम', layout: 'लेआउट', leaders: 'नेता', slides: 'इमेज' },
     slideCarousel: 'कार्ड और उसकी स्लाइड',
     slideHeadline: 'हेडलाइन',
     slideDetail: 'विस्तार से',

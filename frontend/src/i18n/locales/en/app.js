@@ -13,6 +13,8 @@ export default {
     slidesMore: 'Headline + details',
     slideAlt: 'Slide {{n}}: the narrative in detail',
     slideN: 'Slide {{n}} of {{total}}: in detail',
+    optionsTabs: 'Image options',
+    tabs: { photo: 'Photo', name: 'Name', layout: 'Layout', leaders: 'Leaders', slides: 'Images' },
     slideCarousel: 'The card and its slides',
     slideHeadline: 'Headline',
     slideDetail: 'Vistar se',
