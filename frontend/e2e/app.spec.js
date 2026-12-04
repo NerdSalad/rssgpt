@@ -234,7 +234,7 @@ test('signup → OTP → role → area → write → generate → refine → pos
   // Step 4
   await expect(page.getByRole('heading', { name: 'Party & role' })).toBeVisible()
   await expect(page).toHaveURL(/step=4/)
-  await page.getByRole('radio', { name: /Mandal/ }).first().click()
+  await pick(page, 'Level', 'Mandal')
   await page.getByRole('button', { name: 'Continue' }).click()
 
   // Step 5
@@ -405,6 +405,37 @@ test('local testing: the Skip OTP button gets past the code wall to the details 
   await expect(page.getByLabel('Full name')).toBeVisible()
 })
 
+test('sign-up role step on a phone: level is a dropdown, the posts are compact cards, a chosen post brings a floating Continue', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await setLang(page, 'en')
+  const api = fakeBackend()
+  await page.route('**/api/v1/**', api.handle)
+  await page.goto('/signup')
+  await page.getByRole('button', { name: /Skip OTP/ }).click()
+  await page.getByLabel('Full name').fill('Ramesh Kumar')
+  await page.getByLabel('Email').fill('ramesh@example.com')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('heading', { name: 'Party & role' })).toBeVisible()
+  // Level is a dropdown now, not a row of pills.
+  await expect(page.getByRole('radio', { name: 'Mandal' })).toHaveCount(0)
+  await pick(page, 'Level', 'District')
+  // Nothing chosen by hand yet: no floating button, only the one at the foot.
+  await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(1)
+  await page.screenshot({ path: `${SHOTS}/signup-role-phone.png` })
+  // Two to a row on a phone (once the cards have risen into place).
+  await page.waitForTimeout(900)
+  const cards = page.getByRole('radio')
+  const a = await cards.nth(0).boundingBox()
+  const b = await cards.nth(1).boundingBox()
+  expect(Math.abs(a.y - b.y)).toBeLessThan(4)
+  await cards.nth(1).click()
+  // The foot's own button is out of view: the floating one shows.
+  await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(2)
+  await page.screenshot({ path: `${SHOTS}/signup-role-phone-picked.png` })
+  await page.getByRole('button', { name: 'Continue' }).last().click()
+  await expect(page).toHaveURL(/step=5/)
+})
+
 test('signup: existing account steers to log in', async ({ page }) => {
   await setLang(page, 'en')
   await page.route('**/api/v1/**', (route) =>
@@ -504,7 +535,7 @@ test('after creating the account it goes straight to write (the questions page i
   await page.getByLabel('Mobile number').fill('9876500000')
   await page.getByRole('button', { name: 'Continue' }).click()
   expect(api.state.patches.at(-1)).toMatchObject({ full_name: 'Google Name', phone: '9876500000' })
-  await page.getByRole('radio', { name: /Mandal/ }).first().click()
+  await pick(page, 'Level', 'Mandal')
   await page.getByRole('button', { name: 'Continue' }).click()
   await pick(page, 'State', 'Uttar Pradesh')
   await pick(page, 'City or district', 'Ayodhya')
@@ -696,7 +727,7 @@ test('loader: an API failure lifts the curtain and shows the error', async ({ pa
     return api.handle(route)
   })
   await page.goto('/signup?step=3')
-  await page.getByRole('radio', { name: /Mandal/ }).first().click()
+  await pick(page, 'Level', 'Mandal')
   await page.getByRole('button', { name: 'Continue' }).click()
   await pick(page, 'State', 'Uttar Pradesh')
   await pick(page, 'City or district', 'Ayodhya')
@@ -717,7 +748,7 @@ test('loader: a hung request lifts after 30 s with a toast', async ({ page }) =>
     return api.handle(route)
   })
   await page.goto('/signup?step=3')
-  await page.getByRole('radio', { name: /Mandal/ }).first().click()
+  await pick(page, 'Level', 'Mandal')
   await page.getByRole('button', { name: 'Continue' }).click()
   await pick(page, 'State', 'Uttar Pradesh')
   await pick(page, 'City or district', 'Ayodhya')
@@ -1175,6 +1206,22 @@ test('a BJP post of two pages: the couplet and the hook on the card, the title a
   await expect(page.getByLabel('The narrative as an image')).toBeVisible()
   // Two images: page 1 (the card) and page 2 (the slide).
   await expect(page.getByRole('button', { name: 'Download all 2 images (zip)' })).toBeEnabled({ timeout: 15_000 })
+  // The card and the slide sit side by side: arrows and dots move between them.
+  const prev = page.getByRole('button', { name: 'Previous image' })
+  const next = page.getByRole('button', { name: 'Next image' })
+  await expect(prev).toBeDisabled()
+  await expect(page.getByRole('tab', { name: 'Image 1 of 2' })).toHaveAttribute('aria-selected', 'true')
+  await next.click()
+  await expect(page.getByRole('tab', { name: 'Image 2 of 2' })).toHaveAttribute('aria-selected', 'true')
+  await expect(next).toBeDisabled()
+  await prev.click()
+  await expect(page.getByRole('tab', { name: 'Image 1 of 2' })).toHaveAttribute('aria-selected', 'true')
+  // On a phone the same row, still one image wide.
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  await expect(page.getByRole('group', { name: 'The card and its slides' })).toBeVisible()
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: `${SHOTS}/carousel-phone.png` })
 })
 
 test('the rail greets on three lines, the whole name on its own, the badge as tall as the three', async ({ page }) => {

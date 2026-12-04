@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { LEVELS, MORCHA_POSTS, PARTY } from '../../data/partyRoles'
 import { Field, Icons, RollButton, Select, cx } from '../sb'
@@ -36,6 +38,23 @@ export default function Step3Role({ form, update, onContinue, headingRef }) {
     update({ level: id, role: next.roles[0].id })
   }
 
+  // A post the person chose themselves (not the one preselected) brings up a floating Continue,
+  // as in a phone app, for as long as the Continue button at the foot is out of sight.
+  const [picked, setPicked] = useState(false)
+  const [footVisible, setFootVisible] = useState(true)
+  const footRef = useRef(null)
+  useEffect(() => {
+    const el = footRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver(([e]) => setFootVisible(e.isIntersecting), { threshold: 0.6 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  const pickRole = (id) => {
+    setPicked(true)
+    update({ role: id })
+  }
+
   const onRoleKey = (e, i) => {
     const cols = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
     if (cols === undefined) return
@@ -63,39 +82,17 @@ export default function Step3Role({ form, update, onContinue, headingRef }) {
 
       <PartyCard lang={lang} />
 
-      <fieldset className="m-0 flex flex-col border-0 p-0">
-        <legend className="mb-3 p-0 text-[14px] font-semibold text-ink-2">{t('auth.signup.s3.level')}</legend>
-        {/* Plain radio pills: the shared PillGroup's sliding indicator can't follow a wrapped row. */}
-        <div role="radiogroup" aria-label={t('auth.signup.s3.level')} className="flex flex-wrap gap-2">
-          {LEVELS.map((l, i) => {
-            const on = l.id === level.id
-            return (
-              <button
-                key={l.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                tabIndex={on ? 0 : -1}
-                onClick={() => pickLevel(l.id)}
-                onKeyDown={(e) => {
-                  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-                  if (step === undefined) return
-                  e.preventDefault()
-                  const n = (i + step + LEVELS.length) % LEVELS.length
-                  pickLevel(LEVELS[n].id)
-                  e.currentTarget.parentElement.children[n]?.focus()
-                }}
-                className={cx(
-                  'inline-flex min-h-11 items-center rounded-full border-[1.5px] px-[18px] text-[15px] font-semibold transition-colors duration-300',
-                  on ? 'border-ink bg-ink text-paper' : 'border-line bg-transparent text-ink hover:border-ink',
-                )}
-              >
+      <Field label={t('auth.signup.s3.level')} className="max-w-[360px]">
+        {(id) => (
+          <Select id={id} value={level.id} onChange={(e) => pickLevel(e.target.value)}>
+            {LEVELS.map((l) => (
+              <option key={l.id} value={l.id}>
                 {lang === 'hi' ? l.hi : l.en}
-              </button>
-            )
-          })}
-        </div>
-      </fieldset>
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
 
       <fieldset className="m-0 border-0 p-0">
         <legend className="mb-3 p-0 text-[14px] font-semibold text-ink-2">{t('auth.signup.s3.yourPost')}</legend>
@@ -103,8 +100,7 @@ export default function Step3Role({ form, update, onContinue, headingRef }) {
           key={level.id}
           role="radiogroup"
           aria-label={t('auth.signup.s3.yourPost')}
-          className="grid gap-3"
-          style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))' }}
+          className="grid grid-cols-2 gap-2.5 min-[560px]:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] min-[560px]:gap-3"
         >
           {level.roles.map((r, i) => {
             const on = r.id === form.role
@@ -115,20 +111,20 @@ export default function Step3Role({ form, update, onContinue, headingRef }) {
                 role="radio"
                 aria-checked={on}
                 tabIndex={on ? 0 : -1}
-                onClick={() => update({ role: r.id })}
+                onClick={() => pickRole(r.id)}
                 onKeyDown={(e) => onRoleKey(e, i)}
                 className={cx(
-                  'auth-role auth-rise relative flex min-h-24 flex-col gap-1 rounded-[20px] border-[1.5px] px-[18px] py-4 text-left text-ink',
+                  'auth-role auth-rise relative flex min-h-[84px] flex-col gap-0.5 rounded-[16px] border-[1.5px] px-3.5 py-3 text-left text-ink min-[560px]:min-h-24 min-[560px]:gap-1 min-[560px]:rounded-[20px] min-[560px]:px-[18px] min-[560px]:py-4',
                   on ? 'border-saffron bg-card' : 'border-line bg-transparent hover:border-ink',
                 )}
                 style={{ '--rise-delay': `${i * 40}ms` }}
               >
-                <span className="hd pr-7 text-[24px] leading-none">{lang === 'hi' ? r.hi : r.tr}</span>
-                <span className="text-[14px] text-muted">{lang === 'hi' ? r.tr : meaningOf(level, r)}</span>
+                <span className="hd pr-6 text-[19px] leading-[1.05] min-[560px]:pr-7 min-[560px]:text-[24px]">{lang === 'hi' ? r.hi : r.tr}</span>
+                <span className="text-[12.5px] leading-tight text-muted min-[560px]:text-[14px]">{lang === 'hi' ? r.tr : meaningOf(level, r)}</span>
                 <span
                   aria-hidden="true"
                   className={cx(
-                    'absolute top-3.5 right-3.5 grid size-6 place-items-center rounded-full border-[1.5px] text-ink transition-colors',
+                    'absolute top-3 right-3 grid size-5 min-[560px]:top-3.5 min-[560px]:right-3.5 min-[560px]:size-6 place-items-center rounded-full border-[1.5px] text-ink transition-colors',
                     on ? 'border-saffron bg-saffron' : 'border-dark-muted',
                   )}
                 >
@@ -156,9 +152,26 @@ export default function Step3Role({ form, update, onContinue, headingRef }) {
 
       <p className="bd m-0 rounded-[20px] bg-saffron-tint px-5 py-[18px] text-[15px] text-ink-2">{t('auth.signup.s3.changeLater')}</p>
 
-      <RollButton type="submit" full>
-        {t('common.continue')}
-      </RollButton>
+      <div ref={footRef}>
+        <RollButton type="submit" full>
+          {t('common.continue')}
+        </RollButton>
+      </div>
+
+      {/* The floating Continue: once a post is chosen and the button at the foot is out of view (narrow screens). */}
+      {/* In the body, not here: the step slides in with a transform, which would hold a fixed button inside it. */}
+      {picked && !footVisible && createPortal(
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-[max(16px,env(safe-area-inset-bottom))] min-[900px]:hidden">
+          <button
+            type="button"
+            onClick={onContinue}
+            className="pointer-events-auto inline-flex min-h-12 w-full max-w-[460px] items-center justify-center rounded-full bg-ink px-6 text-[16px] font-semibold text-paper shadow-[0_10px_28px_rgba(0,0,0,0.3)] transition-colors hover:bg-saffron-deep"
+          >
+            {t('common.continue')}
+          </button>
+        </div>,
+        document.body,
+      )}
     </form>
   )
 }

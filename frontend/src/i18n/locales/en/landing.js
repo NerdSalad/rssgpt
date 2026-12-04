@@ -24,7 +24,8 @@ export default {
     sub: 'In the age of AI, a civilisation is known not only by its books and traditions, but by what the digital world knows about it, says about it and gets wrong.',
     ctaStart: 'Create a narrative now',
     ctaHow: 'Why RSS-GPT matters',
-    check1: 'Hindi and English',
+    check1: 'Hindi and English',
+
     check3: 'New narratives every day',
     flagAlt: 'The saffron Bhagwa Dhwaj flying over the Ram Mandir at sunrise',
   },
@@ -203,7 +204,6 @@ export default {
       advisor: 'Advisor',
       research: 'Research Associate',
       influencer: 'Influencer',
-      kganalyst: 'Knowledge Graph Analyst',
       opsmanager: 'Operations Manager',
     },
   },
