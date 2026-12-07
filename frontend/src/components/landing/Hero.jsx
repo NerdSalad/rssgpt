@@ -1,19 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Icons, LineReveal, RollButton, Wordmark } from '../sb'
 import DhwajScene from './DhwajScene'
-import { useLandingScroll } from './scroll'
-
-// Phones: the two hero buttons are smaller so they share one line.
-// On a phone the two buttons share the line and fill it edge to edge (the first, with the
-// longer words, a little wider), tall enough to tap, the text as large as fits and never
-// wrapped. On the narrowest phones they stack, each the full width.
-const PHONE_BTN = [
-  'max-[479px]:h-[54px]! max-[479px]:min-w-0 max-[479px]:flex-1 max-[479px]:gap-1.5! max-[479px]:px-3! max-[479px]:whitespace-nowrap',
-  'max-[479px]:text-[11.5px]! min-[375px]:max-[479px]:text-[12px]! min-[380px]:max-[479px]:text-[13px]!',
-  'min-[400px]:max-[479px]:text-[14px]! min-[420px]:max-[479px]:text-[15px]!',
-  'max-[359px]:w-full max-[359px]:flex-none max-[359px]:text-[15px]!',
-].join(' ')
-const PHONE_BTN_FIRST = `${PHONE_BTN} max-[479px]:flex-[1.3_1_0] max-[359px]:flex-none`
 
 function FlagPanel() {
   const { t } = useTranslation()
@@ -38,7 +25,6 @@ function FlagPanel() {
 
 export default function Hero() {
   const { t } = useTranslation()
-  const { scrollTo } = useLandingScroll()
 
   return (
     <section
@@ -70,25 +56,15 @@ export default function Hero() {
         <p className="sb-fade-in hd lp-hero-line m-0 text-[clamp(24px,2.4vw,34px)] text-ink-2">{t('landing.hero.line')}</p>
         <p className="sb-fade-in bd m-0 max-w-[600px] text-[18px] leading-[1.7] text-ink-2 sm:text-[20px]">{t('landing.hero.sub')}</p>
 
-        <div className="sb-fade-in flex gap-2.5 max-[479px]:flex-nowrap max-[359px]:flex-col sm:flex-wrap sm:gap-3">
-          <RollButton to="/start" variant="accent" size="lg" className={PHONE_BTN_FIRST}>
+        {/* One call to action, centred and large so it reads at a glance (the "why it matters"
+            button went: the page below already says it). On a phone it is the full width. */}
+        <div className="sb-fade-in flex justify-center">
+          <RollButton to="/start" variant="accent" size="xl" className="whitespace-nowrap max-sm:w-full">
             {t('landing.hero.ctaStart')}
-          </RollButton>
-          <RollButton
-            href="#how"
-            variant="secondary"
-            size="lg"
-            className={PHONE_BTN}
-            onClick={(e) => {
-              e.preventDefault()
-              scrollTo('#how')
-            }}
-          >
-            {t('landing.hero.ctaHow')}
           </RollButton>
         </div>
 
-        <ul className="sb-fade-in m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-2.5 p-0 pt-1.5 text-[14px] whitespace-nowrap text-ink-2 min-[400px]:text-[15px] sm:gap-x-[22px] sm:text-[16px]">
+        <ul className="sb-fade-in m-0 flex list-none flex-wrap items-center justify-center gap-x-4 gap-y-2.5 p-0 pt-1.5 text-[14px] whitespace-nowrap text-ink-2 min-[400px]:text-[15px] sm:gap-x-[22px] sm:text-[16px]">
           {['check1', 'check3'].map((k) => (
             <li key={k} className="inline-flex items-center gap-1.5 sm:gap-2">
               <Icons.Check size={18} className="text-saffron-deep" strokeWidth={2.6} />
