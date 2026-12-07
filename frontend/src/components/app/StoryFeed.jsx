@@ -335,6 +335,10 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   const [whenChoice, setWhenChoice] = useState(null)
   const [view, setView] = useState(readView)
   const [sheetOpen, setSheetOpen] = useState(false)
+  // Phone and tablet: the feed opens split, half national stories and half one state's (the
+  // state picked from a dropdown), each with a "More" button that opens its full list. This
+  // replaces hunting for the National / State switch inside the Customize sheet.
+  const [split, setSplit] = useState(() => level === 'national')
 
   useEffect(() => {
     if (tab !== 'opposition') setOppositionTenant('')
@@ -404,13 +408,13 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   })), // eslint-disable-next-line react-hooks/exhaustive-deps
   [regionList, stateStories, tab, oppositionTenant, when, todayKey, yesterdayKey])
 
-  const filtered = useMemo(() => {
+  // Every filter but the level and the state, newest (or oldest) first.
+  const matching = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const list = stories.filter(
       (s) =>
         s.category === tab &&
         (tab !== 'opposition' || !oppositionTenant || s.tenant === oppositionTenant) &&
-        inLevel(s) &&
         inWhen(s) &&
         (type === 'all' || s.contentType === type) &&
         (!issue || storyMatchesIssue(s, issue)) &&
@@ -419,7 +423,12 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     const time = (s) => s.date?.getTime() ?? 0
     return list.sort((a, b) => (sort === 'latest' ? time(b) - time(a) : time(a) - time(b)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stories, tab, oppositionTenant, level, region, type, issue, query, sort, when, todayKey, yesterdayKey])
+  }, [stories, tab, oppositionTenant, type, issue, query, sort, when, todayKey, yesterdayKey])
+  const filtered = useMemo(() => matching.filter(inLevel), // eslint-disable-line react-hooks/exhaustive-deps
+    [matching, level, region])
+  // The split view's two halves.
+  const splitNational = useMemo(() => matching.filter((s) => (s.scope || 'national') === 'national'), [matching])
+  const splitState = useMemo(() => matching.filter((s) => s.scope === 'state' && (region === 'all' || s.region === region)), [matching, region])
 
 
   const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
@@ -494,6 +503,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     level,
     onLevel: (v) => {
       setWhenChoice(null)
+      setSplit(false)
       onLevel(v)
     },
     levelCounts,
@@ -710,6 +720,72 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     )
   }
 
+  const splitView = split && !loading && !error && stories.length > 0
+  const SPLIT_N = 4
+  const regionOptions = [
+    { value: 'all', label: t('app.feed.levels.allRegions') },
+    ...regionsShown.map((r) => ({ value: r.region, label: `${regionName(r.region, lang)} (${r.count})${r.region === userState ? ` · ${t('app.feed.levels.yours')}` : ''}` })),
+  ]
+  const splitHalf = ({ id, title, picker, items, more, empty }) => (
+    <section aria-labelledby={id} className="flex flex-col gap-2.5">
+      <div className="flex min-h-11 flex-wrap items-center gap-2">
+        <h2 id={id} className="hd m-0 text-[22px] leading-none" style={{ color: cat.deep }}>{title}</h2>
+        {picker}
+        <span className="ml-auto rounded-full px-2.5 py-0.5 font-mono text-[13px] font-semibold" style={{ background: cat.tint, color: cat.deep }}>
+          {t('app.feed.count', { count: items.length })}
+        </span>
+      </div>
+      {items.length === 0 ? (
+        <p className="m-0 rounded-[18px] border-[1.5px] border-dashed border-line p-5 text-[16px] text-muted">{empty}</p>
+      ) : (
+        <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2')}>
+          {items.slice(0, SPLIT_N).map((s, k) => (
+            <PhoneCard key={s.id} story={s} lead={id === 'split-national' && k === 0} written={Boolean(written[s.id])} onSelect={onSelect} i={k} />
+          ))}
+        </ul>
+      )}
+      {items.length > SPLIT_N && (
+        <button
+          type="button"
+          onClick={more}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-ink bg-card text-[16px] font-semibold"
+        >
+          {t('app.feed.split.more', { count: items.length - SPLIT_N })} <Icons.ArrowRight size={16} />
+        </button>
+      )}
+    </section>
+  )
+  const splitBody = splitView && (
+    <div key={`split-${tab}-${region}`} className="flex flex-col gap-6">
+      {splitHalf({
+        id: 'split-national',
+        title: t('app.feed.levels.national'),
+        items: splitNational,
+        empty: t('app.feed.noMatch'),
+        more: () => { setSplit(false); onLevel('national'); resetPage() },
+      })}
+      <span aria-hidden="true" className="h-px bg-line" />
+      {splitHalf({
+        id: 'split-state',
+        title: t('app.feed.levels.state'),
+        picker: (
+          <Dropdown
+            ariaLabel={t('app.feed.levels.regions')}
+            value={region}
+            onChange={(r) => { setWhenChoice(null); onRegion(r) }}
+            options={regionOptions}
+            fit
+            className="shrink-0"
+            buttonClassName="h-11 border-[1.5px] border-ink font-semibold"
+          />
+        ),
+        items: splitState,
+        empty: t('app.feed.split.noState'),
+        more: () => { setSplit(false); onLevel('state'); onRegion(region); resetPage() },
+      })}
+    </div>
+  )
+
   // Phone and tablet.
   return (
     <section aria-labelledby="feed-h" className="relative flex flex-col gap-3.5 px-4 pt-3 pb-28">
@@ -748,8 +824,23 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
         </div>
       </div>
 
-      {headlines}
-      {activeChips.length > 0 && (
+      {splitView ? (
+        <h2 id="feed-h" className="hd feed-cat m-0 text-[24px] leading-none" style={{ color: cat.deep }}>{t(`app.feed.head.${tab}`)}</h2>
+      ) : (
+        <>
+          {headlines}
+          {split || (
+            <button
+              type="button"
+              onClick={() => { setSplit(true); onLevel('national'); resetPage() }}
+              className="inline-flex min-h-10 items-center gap-1.5 self-start text-[15px] font-semibold text-saffron-deep"
+            >
+              <Icons.ArrowLeft size={16} /> {t('app.feed.split.back')}
+            </button>
+          )}
+        </>
+      )}
+      {!splitView && activeChips.length > 0 && (
         <div className="-mt-1 flex flex-wrap items-center gap-2">
           {activeChips.map((c) => (
             <button
@@ -768,7 +859,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           </button>
         </div>
       )}
-      {body}
+      {splitView ? splitBody : body}
 
       <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)}>
         <div className="flex items-center justify-between gap-3">

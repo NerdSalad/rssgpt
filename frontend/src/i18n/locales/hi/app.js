@@ -213,6 +213,12 @@ export default {
     helloName: '{{name}} जी',
     pick: 'नैरेटिव चुनें',
     head: { own: 'पार्टी के नैरेटिव', opposition: 'विपक्ष के नैरेटिव', general: 'आम नैरेटिव' },
+    split: {
+      more_one: '{{count}} और देखें',
+      more_other: '{{count}} और देखें',
+      noState: 'इस राज्य के नैरेटिव अभी नहीं हैं। ऊपर से दूसरा राज्य चुनें।',
+      back: 'राष्ट्रीय + राज्य',
+    },
     levels: {
       label: 'नैरेटिव का स्तर',
       national: 'राष्ट्रीय', nationalBody: 'केंद्र और राष्ट्रीय नेतृत्व',

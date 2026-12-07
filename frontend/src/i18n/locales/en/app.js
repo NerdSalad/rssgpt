@@ -213,6 +213,12 @@ export default {
     helloName: '{{name}}',
     pick: 'Choose narratives',
     head: { own: 'Party narratives', opposition: 'Opposition narratives', general: 'General narratives' },
+    split: {
+      more_one: 'See {{count}} more',
+      more_other: 'See {{count}} more',
+      noState: 'No narratives from this state yet. Pick another state above.',
+      back: 'National + State',
+    },
     levels: {
       label: 'Narrative level',
       national: 'National', nationalBody: 'The Centre and national leaders',
