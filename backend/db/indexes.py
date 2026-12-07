@@ -129,6 +129,12 @@ def ensure_analytics_indexes() -> None:
 def ensure_phase3_indexes() -> None:
     ensure_activity_indexes()
     ensure_analytics_indexes()
+    # The Sentinel query endpoint (api/v1/sentinel.py) searches the party's topic cards by words.
+    # default_language none: no English stemming on Hindi text.
+    _safe_create_index(db["topic_cards"],
+        [("headline", "text"), ("summary", "text"), ("note", "text"), ("hashtags", "text")],
+        name="idx_topic_cards_text", default_language="none",
+        weights={"headline": 4, "hashtags": 3, "summary": 2, "note": 1})
     posts = db["posts"]
     _safe_create_index(posts, [("user_id", ASCENDING), ("created_at", DESCENDING)], name="idx_posts_user_created")
     _safe_create_index(posts, [("news_id", ASCENDING), ("created_at", DESCENDING)], name="idx_posts_news_created")
