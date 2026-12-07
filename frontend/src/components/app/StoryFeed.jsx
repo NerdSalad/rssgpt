@@ -18,6 +18,9 @@ export { PAGE_SIZE, TABS }
 
 const VIEW_KEY = 'rss.view'
 
+/** Akhand Bharat, a faint saffron silhouette fixed behind the feed (the paper alone looked bare). */
+const MapBackdrop = () => <span aria-hidden="true" className="feed-map pointer-events-none fixed z-0 select-none" />
+
 function readView() {
   try {
     return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'
@@ -632,7 +635,8 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
 
   if (isDesktop) {
     return (
-      <div className="grid grid-cols-[272px_minmax(0,1fr)] gap-6 px-8 pt-3 pb-4 min-[1280px]:grid-cols-[312px_minmax(0,1fr)]">
+      <div className="relative grid grid-cols-[272px_minmax(0,1fr)] gap-6 px-8 pt-3 pb-4 min-[1280px]:grid-cols-[312px_minmax(0,1fr)]">
+        <MapBackdrop />
         <WriteRail
           tab={tab}
           onTab={onTab}
@@ -686,8 +690,6 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           </div>
           {/* The heading, then one filter bar close under it, left to right: the level, the party (opposition), the state. */}
           <div className="relative flex flex-col gap-2">
-            {/* Shri Ram Mandir in the room right of the heading and the filters, faint. */}
-            <img src="/post-card/ram-mandir.webp" alt="" aria-hidden="true" className="feed-mandir pointer-events-none absolute right-0 bottom-0 h-[112px] w-auto select-none" />
             {headlines}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
               <LevelBar {...levelProps} small part="switch" />
@@ -704,7 +706,8 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
 
   // Phone and tablet.
   return (
-    <section aria-labelledby="feed-h" className="flex flex-col gap-3.5 px-4 pt-3 pb-28">
+    <section aria-labelledby="feed-h" className="relative flex flex-col gap-3.5 px-4 pt-3 pb-28">
+      <MapBackdrop />
       {h1}
       <div className="write-rail flex flex-col gap-3 rounded-[20px] p-3.5 text-paper">
         <Greeting compact />

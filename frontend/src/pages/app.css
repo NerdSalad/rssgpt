@@ -192,11 +192,19 @@
 .feed-card:hover .party-mark, .feed-card:focus-within .party-mark { opacity: .2; }
 @media (prefers-reduced-motion: reduce) { .party-mark { transition: none; } }
 
-/* The feed's heading block: Shri Ram Mandir on the right, fading out to the left and at its foot. */
-.feed-mandir {
-  opacity: .5;
-  mask-image: linear-gradient(to left, #000 55%, transparent), linear-gradient(to top, transparent, #000 35%);
-  -webkit-mask-image: linear-gradient(to left, #000 55%, transparent), linear-gradient(to top, transparent, #000 35%);
-  mask-composite: intersect;
-  -webkit-mask-composite: source-in;
+/* Akhand Bharat behind the feed: the map's shape as a mask, filled saffron, faint, held in
+   place while the stories scroll over it. Cards keep their own fill, so it shows between them. */
+.feed-map {
+  right: -4vw;
+  bottom: 0;
+  width: min(78vw, 980px);
+  aspect-ratio: 1378 / 1196;
+  background: linear-gradient(160deg, #F07A1A, #B8470C);
+  opacity: .09;
+  mask: url('/post-card/akhand-bharat.png') center / contain no-repeat;
+  -webkit-mask: url('/post-card/akhand-bharat.png') center / contain no-repeat;
 }
+/* What follows paints over the map; the rail keeps its sticky. */
+.feed-map ~ * { z-index: 1; }
+.feed-map ~ :not(.sticky) { position: relative; }
+@media (max-width: 1023px) { .feed-map { width: 120vw; right: -30vw; bottom: 10dvh; opacity: .08; } }
