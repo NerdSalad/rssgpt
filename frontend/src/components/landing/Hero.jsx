@@ -56,15 +56,15 @@ export default function Hero() {
         <p className="sb-fade-in hd lp-hero-line m-0 text-[clamp(24px,2.4vw,34px)] text-ink-2">{t('landing.hero.line')}</p>
         <p className="sb-fade-in bd m-0 max-w-[600px] text-[18px] leading-[1.7] text-ink-2 sm:text-[20px]">{t('landing.hero.sub')}</p>
 
-        {/* One call to action, centred and large so it reads at a glance (the "why it matters"
-            button went: the page below already says it). On a phone it is the full width. */}
-        <div className="sb-fade-in flex justify-center">
-          <RollButton to="/start" variant="accent" size="xl" className="whitespace-nowrap max-sm:w-full">
+        {/* One call to action, large on a phone, centred and the full width, so it reads at a glance (the "why it matters"
+            button went: the page below already says it). On a desktop it sits left, as before. */}
+        <div className="sb-fade-in flex max-sm:justify-center">
+          <RollButton to="/start" variant="accent" size="lg" className="whitespace-nowrap max-sm:h-[68px]! max-sm:w-full max-sm:text-[21px]!">
             {t('landing.hero.ctaStart')}
           </RollButton>
         </div>
 
-        <ul className="sb-fade-in m-0 flex list-none flex-wrap items-center justify-center gap-x-4 gap-y-2.5 p-0 pt-1.5 text-[14px] whitespace-nowrap text-ink-2 min-[400px]:text-[15px] sm:gap-x-[22px] sm:text-[16px]">
+        <ul className="sb-fade-in m-0 flex list-none flex-wrap items-center max-sm:justify-center gap-x-4 gap-y-2.5 p-0 pt-1.5 text-[14px] whitespace-nowrap text-ink-2 min-[400px]:text-[15px] sm:gap-x-[22px] sm:text-[16px]">
           {['check1', 'check3'].map((k) => (
             <li key={k} className="inline-flex items-center gap-1.5 sm:gap-2">
               <Icons.Check size={18} className="text-saffron-deep" strokeWidth={2.6} />
