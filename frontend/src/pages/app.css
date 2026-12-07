@@ -192,12 +192,14 @@
 .feed-card:hover .party-mark, .feed-card:focus-within .party-mark { opacity: .2; }
 @media (prefers-reduced-motion: reduce) { .party-mark { transition: none; } }
 
-/* Akhand Bharat behind the feed: the map's shape as a mask, filled saffron, faint, held in
-   place while the stories scroll over it. Cards keep their own fill, so it shows between them. */
+/* Akhand Bharat behind the feed: the map's shape as a mask, filled saffron, faint, in the
+   middle of the screen and held there while the stories scroll over it. Cards keep their own
+   fill, so it shows between them. */
 .feed-map {
-  right: -4vw;
-  bottom: 0;
-  width: min(78vw, 980px);
+  left: 50%;
+  top: 50%;
+  translate: -50% -42%;
+  height: min(86dvh, 92vw * 1196 / 1378);
   aspect-ratio: 1378 / 1196;
   background: linear-gradient(160deg, #F07A1A, #B8470C);
   opacity: .09;
@@ -207,4 +209,3 @@
 /* What follows paints over the map; the rail keeps its sticky. */
 .feed-map ~ * { z-index: 1; }
 .feed-map ~ :not(.sticky) { position: relative; }
-@media (max-width: 1023px) { .feed-map { width: 120vw; right: -30vw; bottom: 10dvh; opacity: .08; } }
