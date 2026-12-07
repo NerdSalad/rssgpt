@@ -7,7 +7,8 @@ export const LEVELS = ['national', 'state']
 // Left to right: everything the feed holds, yesterday, today. 'week' is every
 // story the backend sends (its window is RSSGPT_NEWS_DAYS), shown as "All".
 export const WHEN = ['week', 'yesterday', 'today']
-export const PAGE_SIZE = 12
+// Eleven to a page in the party (neta) feed; the Sangh feed has its own size (SanghFeed.jsx).
+export const PAGE_SIZE = 11
 
 /**
  * Category colours (Addendum 3 A.3). `c` is for bars, borders and glows only;
