@@ -245,6 +245,8 @@ export default {
     order: 'क्रम',
     show: 'दिखाएँ',
     cards: 'कार्ड',
+    apply_one: 'फ़िल्टर लागू करें · {{count}} नैरेटिव',
+    apply_other: 'फ़िल्टर लागू करें · {{count}} नैरेटिव',
     showN_one: '{{count}} नैरेटिव दिखाएँ',
     showN_other: '{{count}} नैरेटिव दिखाएँ',
     filters: 'फ़िल्टर',

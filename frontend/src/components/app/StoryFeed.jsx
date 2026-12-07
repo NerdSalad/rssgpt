@@ -468,6 +468,12 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     setCustomize({ open: () => setSheetOpen(true), active: customized })
     return () => setCustomize(null)
   }, [isDesktop, customized])
+  // What the sheet's choices were when it opened: once one changes, an "Apply filters" button
+  // rises from the bottom of the screen (the choices already apply; it closes the sheet on them).
+  const filterKey = `${query}|${type}|${issue}|${whenChoice}|${oppositionTenant}|${level}|${region}|${sort}|${view}`
+  const [openedKey, setOpenedKey] = useState('')
+  useEffect(() => { setOpenedKey(sheetOpen ? filterKey : '') }, [sheetOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sheetChanged = sheetOpen && openedKey !== '' && filterKey !== openedKey
   const activeChips = []
   if (level === 'state') {
     activeChips.push({ id: 'level', label: region !== 'all' ? regionName(region, lang) : t('app.feed.levels.state'), clear: () => { setWhenChoice(null); onLevel('national') } })
@@ -844,14 +850,28 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
               <Chip role="button" on={view === 'list'} onClick={() => changeView('list')}>{t('app.feed.list')}</Chip>
             </div>
           </fieldset>
-          <button
-            type="button"
-            onClick={() => setSheetOpen(false)}
-            className="min-h-14 w-full rounded-full bg-[#C2501A] text-[17px] font-semibold text-white"
-          >
-            {t('app.feed.showN', { count: filtered.length })}
-          </button>
+          {!sheetChanged && (
+            <button
+              type="button"
+              onClick={() => setSheetOpen(false)}
+              className="min-h-14 w-full rounded-full bg-[#C2501A] text-[17px] font-semibold text-white"
+            >
+              {t('app.feed.showN', { count: filtered.length })}
+            </button>
+          )}
         </div>
+        {sheetChanged && (
+          <div className="feed-apply sticky bottom-0 -mx-5 mt-4 bg-[linear-gradient(180deg,transparent,var(--color-card)_28%)] px-5 pt-5 pb-1">
+            <button
+              type="button"
+              onClick={() => setSheetOpen(false)}
+              className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#C2501A] text-[17px] font-semibold text-white shadow-[0_8px_24px_rgba(21,18,14,.25)]"
+            >
+              <Icons.Check size={18} />
+              {t('app.feed.apply', { count: filtered.length })}
+            </button>
+          </div>
+        )}
       </FilterSheet>
     </section>
   )

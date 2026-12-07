@@ -245,6 +245,8 @@ export default {
     order: 'Order',
     show: 'Show',
     cards: 'Cards',
+    apply_one: 'Apply filters · {{count}} narrative',
+    apply_other: 'Apply filters · {{count}} narratives',
     showN_one: 'Show {{count}} narrative',
     showN_other: 'Show {{count}} narratives',
     filters: 'Filters',

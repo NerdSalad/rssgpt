@@ -901,7 +901,9 @@ test('phone feed: what is customized shows as a chip under the title and comes o
   await tabbar.getByRole('button', { name: 'Customize' }).click()
   const sheet = page.getByRole('dialog')
   await sheet.getByPlaceholder('Search narratives').fill('number 7')
-  await sheet.getByRole('button', { name: /Show \d+ narrative/ }).click()
+  // A changed choice brings up 'Apply filters' from the bottom, in place of 'Show N'.
+  await expect(sheet.getByRole('button', { name: /Show \d+ narrative/ })).toHaveCount(0)
+  await sheet.getByRole('button', { name: /Apply filters · \d+ narrative/ }).click()
   await expect(sheet).toHaveCount(0)
   // The search is a removable chip, the tab bar's button is marked, and the feed is narrowed.
   const chip = page.getByRole('button', { name: /Remove .*number 7/ })
