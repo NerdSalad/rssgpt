@@ -106,10 +106,10 @@ export default {
     noVoice: 'My own voice',
     options: 'Tone, voice and language',
     language: 'Narrative language',
-    write: 'Write the narrative',
+    write: 'Generate the narrative',
 
     preview: 'Preview',
-    previewEmpty: 'Pick a narrative and press “Write the narrative”. Your draft appears here.',
+    previewEmpty: 'Pick a narrative and press “Generate the narrative”. Your draft appears here.',
     generating: 'Writing your narrative…',
     postTo: { x: 'Post to X', whatsapp: 'Share on WhatsApp', instagram: 'Copy for Instagram', facebook: 'Post on Facebook', reddit: 'Post to Reddit' },
     copy: 'Copy narrative',
