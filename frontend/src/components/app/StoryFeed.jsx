@@ -649,6 +649,91 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     )
   }
 
+  const splitView = split && !loading && !error && stories.length > 0
+  const SPLIT_N = 6
+  const regionOptions = [
+    { value: 'all', label: t('app.feed.levels.allRegions') },
+    ...regionsShown.map((r) => ({ value: r.region, label: `${regionName(r.region, lang)} (${r.count})${r.region === userState ? ` · ${t('app.feed.levels.yours')}` : ''}` })),
+  ]
+  const splitHalf = ({ id, title, picker, items, more, empty }) => (
+    <section aria-labelledby={id} className="flex flex-col gap-2.5">
+      <div className="flex min-h-11 flex-wrap items-center gap-2">
+        <h2 id={id} className="hd m-0 text-[22px] leading-none lg:text-[28px]" style={{ color: cat.deep }}>{title}</h2>
+        {picker}
+        <span className="ml-auto rounded-full px-2.5 py-0.5 font-mono text-[13px] font-semibold" style={{ background: cat.tint, color: cat.deep }}>
+          {t('app.feed.count', { count: items.length })}
+        </span>
+      </div>
+      {items.length === 0 ? (
+        <p className="m-0 rounded-[18px] border-[1.5px] border-dashed border-line p-5 text-[16px] text-muted">{empty}</p>
+      ) : (
+        (() => {
+          const top = items.slice(0, SPLIT_N)
+          const isLead = (k) => id === 'split-national' && k === 0
+          if (isDesktop && view === 'list') {
+            return (
+              <ul className="m-0 flex list-none flex-col overflow-hidden rounded-[22px] border border-line bg-card p-0">
+                {top.map((s, k) => <ListRow key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={k} />)}
+              </ul>
+            )
+          }
+          if (isDesktop) {
+            const spans = rowSpans(top.map((_, k) => (isLead(k) ? 2 : 1)), cols)
+            return (
+              <ul className="m-0 grid list-none auto-rows-[minmax(236px,auto)] grid-cols-12 gap-3.5 p-0">
+                {top.map((s, k) => <GridCard key={s.id} story={s} lead={isLead(k)} written={Boolean(written[s.id])} onSelect={onSelect} i={k} span={spans[k]} />)}
+              </ul>
+            )
+          }
+          return (
+            <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2')}>
+              {top.map((s, k) => <PhoneCard key={s.id} story={s} lead={isLead(k)} written={Boolean(written[s.id])} onSelect={onSelect} i={k} />)}
+            </ul>
+          )
+        })()
+      )}
+      {items.length > SPLIT_N && (
+        <button
+          type="button"
+          onClick={more}
+          className="inline-flex min-h-12 w-full items-center lg:mx-auto lg:w-auto lg:px-8 justify-center gap-2 rounded-full border-[1.5px] border-ink bg-card text-[16px] font-semibold"
+        >
+          {t('app.feed.split.more', { count: items.length - SPLIT_N })} <Icons.ArrowRight size={16} />
+        </button>
+      )}
+    </section>
+  )
+  const splitBody = splitView && (
+    <div key={`split-${tab}-${region}`} className="flex flex-col gap-6">
+      {splitHalf({
+        id: 'split-national',
+        title: t('app.feed.levels.national'),
+        items: splitNational,
+        empty: t('app.feed.noMatch'),
+        more: () => { setSplit(false); onLevel('national'); resetPage() },
+      })}
+      <span aria-hidden="true" className="h-px bg-line" />
+      {splitHalf({
+        id: 'split-state',
+        title: t('app.feed.levels.state'),
+        picker: (
+          <Dropdown
+            ariaLabel={t('app.feed.levels.regions')}
+            value={region}
+            onChange={(r) => { setWhenChoice(null); onRegion(r) }}
+            options={regionOptions}
+            fit
+            className="shrink-0"
+            buttonClassName="h-11 border-[1.5px] border-ink font-semibold"
+          />
+        ),
+        items: splitState,
+        empty: t('app.feed.split.noState'),
+        more: () => { setSplit(false); onLevel('state'); onRegion(region); resetPage() },
+      })}
+    </div>
+  )
+
   if (isDesktop) {
     return (
       <div className="relative grid grid-cols-[272px_minmax(0,1fr)] gap-6 px-8 pt-3 pb-4 min-[1280px]:grid-cols-[312px_minmax(0,1fr)]">
@@ -706,85 +791,31 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           </div>
           {/* The heading, then one filter bar close under it, left to right: the level, the party (opposition), the state. */}
           <div className="relative flex flex-col gap-2">
-            {headlines}
+            {splitView ? (
+              <h2 id="feed-h" className="hd feed-cat m-0 text-[24px] leading-none sm:text-[28px]" style={{ color: cat.deep }}>{t(`app.feed.head.${tab}`)}</h2>
+            ) : headlines}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-              <LevelBar {...levelProps} small part="switch" />
-              {(oppositionFilter || level === 'state') && <span aria-hidden="true" className="h-7 w-px bg-line" />}
+              {!split && (
+                <button
+                  type="button"
+                  onClick={() => { setSplit(true); onLevel('national'); resetPage() }}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-card px-4 text-[15px] font-semibold"
+                >
+                  <Icons.ArrowLeft size={16} /> {t('app.feed.split.back')}
+                </button>
+              )}
+              {/* In the split view each half has its own heading (and the state its dropdown), so no switch. */}
+              {!splitView && <LevelBar {...levelProps} small part="switch" />}
+              {!splitView && (oppositionFilter || level === 'state') && <span aria-hidden="true" className="h-7 w-px bg-line" />}
               {oppositionFilter}
               <LevelBar {...levelProps} part="regions" />
             </div>
           </div>
-          {body}
+          {splitView ? splitBody : body}
         </section>
       </div>
     )
   }
-
-  const splitView = split && !loading && !error && stories.length > 0
-  const SPLIT_N = 4
-  const regionOptions = [
-    { value: 'all', label: t('app.feed.levels.allRegions') },
-    ...regionsShown.map((r) => ({ value: r.region, label: `${regionName(r.region, lang)} (${r.count})${r.region === userState ? ` · ${t('app.feed.levels.yours')}` : ''}` })),
-  ]
-  const splitHalf = ({ id, title, picker, items, more, empty }) => (
-    <section aria-labelledby={id} className="flex flex-col gap-2.5">
-      <div className="flex min-h-11 flex-wrap items-center gap-2">
-        <h2 id={id} className="hd m-0 text-[22px] leading-none" style={{ color: cat.deep }}>{title}</h2>
-        {picker}
-        <span className="ml-auto rounded-full px-2.5 py-0.5 font-mono text-[13px] font-semibold" style={{ background: cat.tint, color: cat.deep }}>
-          {t('app.feed.count', { count: items.length })}
-        </span>
-      </div>
-      {items.length === 0 ? (
-        <p className="m-0 rounded-[18px] border-[1.5px] border-dashed border-line p-5 text-[16px] text-muted">{empty}</p>
-      ) : (
-        <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2')}>
-          {items.slice(0, SPLIT_N).map((s, k) => (
-            <PhoneCard key={s.id} story={s} lead={id === 'split-national' && k === 0} written={Boolean(written[s.id])} onSelect={onSelect} i={k} />
-          ))}
-        </ul>
-      )}
-      {items.length > SPLIT_N && (
-        <button
-          type="button"
-          onClick={more}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-ink bg-card text-[16px] font-semibold"
-        >
-          {t('app.feed.split.more', { count: items.length - SPLIT_N })} <Icons.ArrowRight size={16} />
-        </button>
-      )}
-    </section>
-  )
-  const splitBody = splitView && (
-    <div key={`split-${tab}-${region}`} className="flex flex-col gap-6">
-      {splitHalf({
-        id: 'split-national',
-        title: t('app.feed.levels.national'),
-        items: splitNational,
-        empty: t('app.feed.noMatch'),
-        more: () => { setSplit(false); onLevel('national'); resetPage() },
-      })}
-      <span aria-hidden="true" className="h-px bg-line" />
-      {splitHalf({
-        id: 'split-state',
-        title: t('app.feed.levels.state'),
-        picker: (
-          <Dropdown
-            ariaLabel={t('app.feed.levels.regions')}
-            value={region}
-            onChange={(r) => { setWhenChoice(null); onRegion(r) }}
-            options={regionOptions}
-            fit
-            className="shrink-0"
-            buttonClassName="h-11 border-[1.5px] border-ink font-semibold"
-          />
-        ),
-        items: splitState,
-        empty: t('app.feed.split.noState'),
-        more: () => { setSplit(false); onLevel('state'); onRegion(region); resetPage() },
-      })}
-    </div>
-  )
 
   // Phone and tablet.
   return (
