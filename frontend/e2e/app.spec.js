@@ -195,6 +195,15 @@ function fakeBackend() {
   return { state, handle }
 }
 
+// From the written narrative to its image ('Back to image', top left); a narrative that opens
+// as its image already (one written earlier today) needs no click.
+async function toImage(page) {
+  const back = page.getByRole('button', { name: '← Back to image' })
+  const card = page.getByLabel('The narrative as an image')
+  await expect(back.or(card).first()).toBeVisible()
+  if (await back.isVisible()) await back.click()
+}
+
 test('signup → OTP → role → area → write → generate → refine → posts → settings', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await setLang(page, 'en')
@@ -278,8 +287,8 @@ test('signup → OTP → role → area → write → generate → refine → pos
   await expect(page).toHaveURL(/story=n1/)
   // The picked story opens with its full context above the preview.
   await expect(page.getByRole('heading', { name: 'राम मंदिर परिसर में नए सेवा केंद्र का उद्घाटन' })).toBeVisible()
-  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
-  await page.getByRole('button', { name: 'Text narrative', exact: true }).click()
+  await page.getByRole('button', { name: 'Generate the narrative' }).first().click()
+  await page.getByRole('button', { name: 'Text narrative →', exact: true }).click()
 
   // Generated post: headline, body and saffron hashtags; sources from research + retrieval.
   const preview = page.locator('article').filter({ hasText: 'सेवा केंद्र खुला' }).first()
@@ -514,8 +523,8 @@ test('/write: no voice questions and no tone picker; the language is the only ch
   await expect(page.getByRole('button', { name: 'Party stance for this narrative' })).toHaveCount(0)
   await expect(page.getByText('Tone', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('radio', { name: 'Inspiring' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
-  await page.getByRole('button', { name: 'Text narrative', exact: true }).click()
+  await page.getByRole('button', { name: 'Generate the narrative' }).first().click()
+  await page.getByRole('button', { name: 'Text narrative →', exact: true }).click()
   await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
   const body = api.state.generateBodies.at(-1)
   expect(body.profile_overrides).toBeUndefined()
@@ -579,10 +588,10 @@ test('/write feed: tabs, 12 a page, pagination, search, back to the same page', 
   await signedIn(page, api)
   await page.goto('/write')
   await expect(page.getByRole('radio', { name: /Party narratives[\s\S]*30/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(12)
+  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(11)
   await page.getByRole('button', { name: 'Page 3' }).click()
   await expect(page).toHaveURL(/page=3/)
-  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(6)
+  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(8)
   await expect(page.getByRole('button', { name: /Story number 25/ })).toBeVisible()
   await page.getByRole('button', { name: /Story number 25/ }).click()
   await expect(page).toHaveURL(/story=s25/)
@@ -924,8 +933,8 @@ test('continue as a BJP guest: everything a signed-in writer has, but settings',
 
   // Writing, copying and sharing work as for an account.
   await page.getByRole('button', { name: /Write narrative/ }).first().click()
-  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
-  await page.getByRole('button', { name: 'Text narrative', exact: true }).click()
+  await page.getByRole('button', { name: 'Generate the narrative' }).first().click()
+  await page.getByRole('button', { name: 'Text narrative →', exact: true }).click()
   await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Copy narrative' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'WhatsApp', exact: true })).toBeVisible()
@@ -1065,7 +1074,7 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 1080', async ({ 
   await page.getByRole('button', { name: /राम मंदिर परिसर/ }).click()
   const events = []
   page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/track/image')) events.push(r.postDataJSON()) })
-  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
+  await page.getByRole('button', { name: 'Generate the narrative' }).first().click()
   const preview = page.getByLabel('The narrative as an image')
   await expect(preview).toBeVisible()
   // Wait for the page to scroll to the card: its top just under the header.
@@ -1118,10 +1127,12 @@ test('image card: 4:5, scrolled to when it opens, downloaded at 1080', async ({ 
     return { sig: dv.getUint32(0, true), entries: dv.getUint16(end + 10, true), type: z.type }
   })
   expect(zip).toEqual({ sig: 0x04034b50, entries: 2, type: 'application/zip' })
-  // Top left, the way back to the text (saffron); then 'All narratives' again.
-  await expect(page.getByRole('button', { name: '← Back to the text narrative' })).toBeVisible()
-  await page.getByRole('button', { name: '← Back to the text narrative' }).click()
+  // Top left, 'Back' leaves the image for the story page (the story and the write button, the draft set aside).
+  await expect(page.getByRole('button', { name: '← Back', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '← Back', exact: true }).click()
   await expect(preview).toHaveCount(0)
+  await expect(page).toHaveURL(/[?&]story=/)
+  await expect(page.getByRole('button', { name: /Generate the narrative/ }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: '← All narratives' })).toBeVisible()
 })
 
@@ -1133,7 +1144,7 @@ test('image card: the rally poster layout, one leader large and four in square t
   await signedIn(page, api)
   await page.goto('/write')
   await page.getByRole('button', { name: /राम मंदिर परिसर/ }).click()
-  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
+  await page.getByRole('button', { name: 'Generate the narrative' }).first().click()
   const preview = page.getByLabel('The narrative as an image')
   await expect(preview).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Leaders in circles' })).toHaveAttribute('aria-checked', 'true')
@@ -1165,7 +1176,7 @@ test('image card: a story about the opposition has its own card, no layout or lo
   await page.goto('/write')
   await page.getByRole('radio', { name: /Opposition narratives/ }).click()
   await page.getByRole('button', { name: /कांग्रेस का केंद्र पर हमला/ }).click()
-  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
+  await page.getByRole('button', { name: 'Generate the narrative' }).first().click()
   const preview = page.getByLabel('The narrative as an image')
   await expect(preview).toBeVisible()
   // The Congress's: blue, its hand crossed out; the writer's layout choice for the party's news is not offered.
@@ -1201,8 +1212,8 @@ test('a BJP post of two pages: the couplet and the hook on the card, the title a
   await signedIn(page, api)
   await page.goto('/write')
   await page.getByRole('button', { name: /राम मंदिर परिसर में नए सेवा केंद्र/ }).click()
-  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
-  await page.getByRole('button', { name: 'Text narrative', exact: true }).click()
+  await page.getByRole('button', { name: 'Generate the narrative' }).first().click()
+  await page.getByRole('button', { name: 'Text narrative →', exact: true }).click()
   // The post's words, with no labels: the pointers are there, and the hashtags are editable.
   await expect(page.getByText('हर आपदा में सबसे आगे।').first()).toBeVisible()
   await expect(page.getByText('सेवा का शताब्दी वर्ष').first()).toBeVisible()
@@ -1214,7 +1225,7 @@ test('a BJP post of two pages: the couplet and the hook on the card, the title a
   const sent = decodeURIComponent(new URL(popup.url()).searchParams.get('text') || '')
   expect(sent).toBe('सेवा सौ साल\nराष्ट्र खुशहाल\n\nसौ वर्षों की साधना, आज देश की ताकत।\n\n#शताब्दी_वर्ष #RSS100 #राष्ट्र_प्रथम')
   await popup.close()
-  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  await toImage(page)
   await expect(page.getByLabel('The narrative as an image')).toBeVisible()
   // Two images: page 1 (the card) and page 2 (the slide).
   await expect(page.getByRole('button', { name: 'Download all 2 images (zip)' })).toBeEnabled({ timeout: 15_000 })
@@ -1230,11 +1241,11 @@ test('a BJP post of two pages: the couplet and the hook on the card, the title a
   // On a phone the same row, still one image wide.
   await page.setViewportSize({ width: 390, height: 800 })
   // The post's words on a phone: tight type and gaps, so a two-page post does not need endless scrolling.
-  await page.getByRole('button', { name: 'Text narrative', exact: true }).click()
+  await page.getByRole('button', { name: 'Text narrative →', exact: true }).click()
   await expect(page.getByText('हर आपदा में सबसे आगे।').first()).toBeVisible()
   await page.waitForTimeout(600)
   await page.screenshot({ path: `${SHOTS}/post-text-phone.png` })
-  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  await toImage(page)
   await expect(page.getByRole('group', { name: 'The card and its slides' })).toBeVisible()
   await page.waitForTimeout(1500)
   await page.screenshot({ path: `${SHOTS}/carousel-phone.png` })
@@ -1273,7 +1284,7 @@ test('image card: the stage poster, five leaders set and two more the writer add
   await signedIn(page, api)
   await page.goto('/write')
   await page.getByRole('button', { name: /राम मंदिर परिसर/ }).click()
-  await page.getByRole('button', { name: 'Write the narrative' }).first().click()
+  await page.getByRole('button', { name: 'Generate the narrative' }).first().click()
   const preview = page.getByLabel('The narrative as an image')
   await expect(preview).toBeVisible()
   await page.getByRole('radio', { name: 'Stage poster' }).click()
@@ -1291,7 +1302,7 @@ test('image card: the stage poster, five leaders set and two more the writer add
   // A list saved with the set leaders in it (as before they were set) still leaves the writer two.
   await page.evaluate(() => localStorage.setItem('rssgpt.bjpCard', JSON.stringify({ template: 'stage', front: ['modi', 'shah'], team: ['yogi', 'shah', 'rajnath', 'gadkari'] })))
   await page.reload()
-  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  await toImage(page)
   await expect(page.getByText('0/2')).toBeVisible()
   await page.getByRole('combobox', { name: '+ Add a leader' }).click()
   await page.getByRole('option', { name: 'J. P. Nadda' }).click()
@@ -1322,7 +1333,7 @@ test('/write feed: a day with fewer stories than a row stretches them, so no row
     await page.setViewportSize({ width, height: 1000 })
     await signedIn(page, api)
     await page.goto('/write')
-    await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(12)
+    await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(11)
     await page.waitForTimeout(900)
     const gaps = await page.evaluate(() => [...document.querySelectorAll('ul.grid-cols-12')].map((ul) => {
       const right = ul.getBoundingClientRect().right
@@ -1348,7 +1359,7 @@ for (const [width, height] of [[360, 568], [360, 664], [390, 740], [390, 844]]) 
     api.state.user = { party_position: 'karyakarta', party_level: 'booth', state: 'Uttar Pradesh', city: 'Ayodhya', full_name: 'Ramesh Kumar', email: 'r@example.com' }
     await page.goto('/write')
     await page.getByRole('button', { name: /राम मंदिर परिसर/ }).first().click()
-    await page.locator('.app-sticky-write').getByRole('button', { name: 'Write the narrative' }).click()
+    await page.locator('.app-sticky-write').getByRole('button', { name: 'Generate the narrative' }).click()
     await expect(page.getByLabel('The narrative as an image')).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Photo & name' })).toHaveAttribute('aria-selected', 'true')
     await page.waitForTimeout(1200)
@@ -1380,19 +1391,19 @@ test('a written narrative opens as its image first; the text is one button away 
   api.state.user = { party_position: 'karyakarta', party_level: 'booth', state: 'Uttar Pradesh', city: 'Ayodhya', full_name: 'Ramesh Kumar', email: 'r@example.com' }
   await page.goto('/write')
   await page.getByRole('button', { name: /राम मंदिर परिसर/ }).first().click()
-  await page.locator('.app-sticky-write').getByRole('button', { name: 'Write the narrative' }).click()
+  await page.locator('.app-sticky-write').getByRole('button', { name: 'Generate the narrative' }).click()
   // The image, not the words.
   await expect(page.getByLabel('The narrative as an image')).toBeVisible()
   await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toHaveCount(0)
   await page.waitForTimeout(1500)
-  await page.getByRole('button', { name: 'Text narrative', exact: true }).scrollIntoViewIfNeeded()
+  await page.getByRole('button', { name: 'Text narrative →', exact: true }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: `${SHOTS}/image-first-phone.png` })
   // The words, one button away.
-  await page.getByRole('button', { name: 'Text narrative', exact: true }).click()
+  await page.getByRole('button', { name: 'Text narrative →', exact: true }).click()
   await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
   await expect(page.getByLabel('The narrative as an image')).toHaveCount(0)
   // And back to the image.
-  await page.getByRole('button', { name: /Make an image/ }).first().click()
+  await toImage(page)
   await expect(page.getByLabel('The narrative as an image')).toBeVisible()
 })
 

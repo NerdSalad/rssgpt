@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../api'
@@ -37,6 +37,23 @@ function Skeleton({ label }) {
   )
 }
 
+/** While a narrative is written: the image card's place, so the writer waits on the image, not the text. */
+function ImageSkeleton({ label }) {
+  return (
+    <div role="status" aria-label={label} className="mx-auto flex w-full flex-col gap-3 sm:w-[88%]">
+      <div
+        className="relative grid w-full place-items-center overflow-hidden rounded-[18px] border-[1.5px] border-ink bg-ink text-paper shadow-[6px_6px_0_var(--color-ink)]"
+        style={{ aspectRatio: '4 / 5' }}
+      >
+        <span className="flex flex-col items-center gap-3">
+          <Icons.Refresh size={28} className="animate-spin" />
+          <span className="font-mono text-[13px] text-[#E8DFD2]">{label}</span>
+        </span>
+      </div>
+    </div>
+  )
+}
+
 const iconBtn =
   'grid size-14 shrink-0 place-items-center rounded-full border-[1.5px] border-ink bg-transparent text-ink transition-colors duration-300 hover:bg-paper-2 disabled:opacity-50'
 
@@ -52,7 +69,7 @@ export default function PreviewPanel({
   speaker = '',
   canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion,
   onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '', onImageMode, actionsEl = null,
-  // Bumped by the page's back button to leave the image for the text.
+  // Bumped by the page's "Text narrative" button (top right) to leave the image for the words.
   exitImage = 0,
   // Bumped when a narrative has just been written: it opens as its image.
   openImage = 0,
@@ -93,11 +110,18 @@ export default function PreviewPanel({
   const imageMode = Boolean(post && imageFor === post.id)
   // The page hides the story and the platform while the image is shown.
   useEffect(() => { onImageMode?.(imageMode) }, [imageMode, onImageMode])
-  useEffect(() => { if (exitImage) setImageFor(null) }, [exitImage])
+  // Only a new press leaves the image: a remount (the page switching between its phone and desktop
+  // layouts) must not replay an old one.
+  const seenExit = useRef(exitImage)
+  useEffect(() => {
+    if (exitImage === seenExit.current) return
+    seenExit.current = exitImage
+    setImageFor(null)
+  }, [exitImage])
   // A freshly written narrative opens as its image (once drawn it is sent to the team's monitor, as "Make an image" does).
   const seenOpen = useRef(0)
   const openPending = useRef(false)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!openImage || generating || refining || translating || !post || seenOpen.current === openImage) return
     seenOpen.current = openImage
     openPending.current = true
@@ -258,17 +282,6 @@ export default function PreviewPanel({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- trackImage reads the current card
   }, [imageMode, image.file, image.pagesBusy])
 
-  const imageButton = post && (
-    <button
-      type="button"
-      onClick={() => { openPending.current = true; setImageFor(post.id) }}
-      disabled={busy}
-      className="inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] border-ink bg-ink px-5 text-[17px] font-semibold text-paper transition-colors duration-300 hover:bg-saffron-deep disabled:opacity-50"
-    >
-      <Icons.Image size={20} />
-      {t('app.image.make')}
-    </button>
-  )
 
   const [pasteMsg, setPasteMsg] = useState('')
   // One button per platform, under the finished post: each opens that
@@ -404,7 +417,6 @@ export default function PreviewPanel({
             <span className="sr-only-sb" aria-live="polite">{copied ? t('app.write.copied') : ''}</span>
           </div>
 
-          {imageButton}
 
           {posted ? (
             <p className="m-0 text-[14px] text-muted">{t('app.write.postedNote')}</p>
@@ -415,10 +427,6 @@ export default function PreviewPanel({
               </RollButton>
             </div>
           ) : null}
-
-          {(topic || sanghPost) && !showing && !posted && (
-            <HashtagEditor tags={post.tags || []} onChange={onHashtags} suggestions={post.tagSuggestions} saving={tagsSaving} error={tagsError} />
-          )}
 
           {frame && (
             <div className="flex flex-col gap-3 rounded-[18px] border-[1.5px] border-ink bg-paper-2 p-4 sm:p-5">
@@ -472,7 +480,9 @@ export default function PreviewPanel({
         <p role="status" className="m-0 rounded-2xl bg-saffron-tint px-4 py-3 text-[15px] font-medium text-ink">{pasteMsg || notice}</p>
       )}
 
-      {busy ? (
+      {generating ? (
+        <ImageSkeleton label={t('app.image.making')} />
+      ) : busy ? (
         <Skeleton label={t(translating ? 'app.write.translating' : 'app.write.generating')} />
       ) : imageMode ? (
         <>
@@ -515,15 +525,6 @@ export default function PreviewPanel({
             })),
           ]}
         />
-        {/* The way to the written narrative (the page's own back button, top left, does the same). */}
-        <button
-          type="button"
-          onClick={() => setImageFor(null)}
-          className="mx-auto inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-ink bg-transparent px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-paper-2"
-        >
-          <Icons.Copy size={17} />
-          {t('app.image.toText')}
-        </button>
         </>
       ) : post ? (
         <div className="flex flex-col gap-2">
@@ -539,6 +540,12 @@ export default function PreviewPanel({
             name={name}
             className="border-[1.5px]! border-ink! shadow-[6px_6px_0_var(--color-ink)]"
           />
+          {/* The hashtags are edited right under the narrative they end. */}
+          {(topic || sanghPost) && !showing && !posted && (
+            <div className="mt-3">
+              <HashtagEditor tags={post.tags || []} onChange={onHashtags} suggestions={post.tagSuggestions} saving={tagsSaving} error={tagsError} />
+            </div>
+          )}
         </div>
       ) : null}
 

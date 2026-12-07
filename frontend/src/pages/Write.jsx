@@ -174,13 +174,14 @@ export default function Write() {
   }, [postParam])
 
   // Picking a story shows today's draft for it, if there is one.
-  const existing = selectedId ? todays[selectedId] : null
   useEffect(() => {
     if (!todaysReady || postParam) return
     const draft = selectedId ? todays[selectedId] : null
     setError('')
     setPost((cur) => draft || (cur && cur.storyId === selectedId ? cur : null))
     setNotice(draft ? t('app.write.todayDraft') : '')
+    // A narrative written earlier today opens as its image, as a freshly written one does.
+    if (draft) setOpenImage((k) => k + 1)
     // Only when the story changes (or today's posts first arrive), not when a
     // draft is written or refined.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -251,6 +252,7 @@ export default function Write() {
     }
     setError('')
     setNotice('')
+    setDraftAside(false)
     setGenerating(true)
     try {
       const res = await api.generatePost({ storyId: selectedId, platform, tone, language, issue: issue || undefined })
@@ -274,6 +276,7 @@ export default function Write() {
           remember(found)
           setPost(found)
           setNotice(t('app.write.todayDraft'))
+          setOpenImage((k) => k + 1)
           return
         }
       }
@@ -306,11 +309,15 @@ export default function Write() {
 
   // A topic-flow post: its hashtags are saved and the post text comes back
   // ending with them.
-  // While the narrative is shown as an image, the story steps aside;
-  // "Back to the text" brings it back.
+  // While the narrative is shown as an image (or one is being written, which opens as its
+  // image), the story steps aside; the "Text narrative" button over the image shows the words.
   const [imageOpen, setImageOpen] = useState(false)
-  // Bumped by the top-left button to leave the image for the text.
+  // Bumped by the header's "Text narrative" button to leave the image for the words.
   const [exitImage, setExitImage] = useState(0)
+  // "Back" from the image: the story page again (the story, the voice, the write button), the draft kept aside.
+  const [draftAside, setDraftAside] = useState(false)
+  useEffect(() => { setDraftAside(false) }, [selectedId])
+  const shownPost = draftAside ? null : post
   // On a desktop, once the post is written, what can be done with it takes
   // the right column (in place of the voice); writing again means going back.
   const [actionsEl, setActionsEl] = useState(null)
@@ -371,9 +378,6 @@ export default function Write() {
     ],
     [t, myRole, language],
   )
-  // Once a post exists, describe the post, not the current picker settings.
-  const shownLang = post?.language || language
-  const previewMeta = shownLang === 'hi' ? 'हिंदी' : 'English'
   const dateline = new Intl.DateTimeFormat(uiLang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())
 
   const options = (
@@ -432,7 +436,7 @@ export default function Write() {
   )
 
   const storyContext = selectedId ? (
-    <StoryDetail story={detail || selected} loading={!detail} compact={Boolean(post) || generating} />
+    <StoryDetail story={detail || selected} loading={!detail} compact={Boolean(shownPost) || generating} />
   ) : null
 
   // A story about the Congress or the Samajwadi Party gets the card made for the opposition; a post
@@ -442,12 +446,12 @@ export default function Write() {
 
   const preview = (
     <PreviewPanel
-      post={post}
+      post={shownPost}
       platform={platform}
       generating={generating}
       refining={refining}
       error={error}
-      notice={notice}
+      notice={draftAside || (isDesktop && post) ? '' : notice}
       animateKey={animateKey}
       name={user?.isGuest ? t('app.guest.name') : user?.name}
       against={againstParty}
@@ -466,32 +470,43 @@ export default function Write() {
       tagsError={tagsError}
       role={myRole}
       onToggleVersion={toggleVersion}
-      actionsEl={isDesktop && post ? actionsEl : null}
+      actionsEl={isDesktop && shownPost ? actionsEl : null}
     />
   )
 
-  const writeLabel = existing || post ? t('app.write.writeAgain') : t('app.write.write')
+  const writeLabel = t('app.write.write')
   const writeDisabled = !selectedId || refining
 
-  // Top left: back to every narrative; while the post is shown as an image,
-  // back to the text instead. Black with white words, saffron on hover, as the
-  // page's other buttons (Make an image).
-  const backLink = imageOpen ? (
-    <button
-      type="button"
-      onClick={() => setExitImage((n) => n + 1)}
-      className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border-[1.5px] border-ink bg-ink px-5 text-[17px] font-semibold text-paper transition-colors duration-300 hover:border-saffron-deep hover:bg-saffron-deep"
-    >
-      ← {t('app.image.back')}
+  // Top left: back to the feed, always (from the image too: the text is the "Text narrative"
+  // button over the image). Black with white words, saffron on hover, as the page's other buttons.
+  const headBtn = 'inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border-[1.5px] border-ink px-4 text-[15px] font-semibold transition-colors duration-300 sm:min-h-12 sm:px-5 sm:text-[17px]'
+  // Top left, by view: the image goes back to the story page; the written narrative back to its
+  // image; the story page to every narrative.
+  const [backLabel, onBack] = imageOpen
+    ? [t('app.image.back'), () => setDraftAside(true)]
+    : shownPost && !generating
+      ? [t('app.image.backToImage'), () => setOpenImage((k) => k + 1)]
+      : [t('app.feed.back'), backToFeed]
+  const backLink = (
+    <button type="button" onClick={onBack} className={cx(headBtn, 'bg-ink text-paper hover:border-saffron-deep hover:bg-saffron-deep')}>
+      ← {backLabel}
     </button>
-  ) : (
-    <button
-      type="button"
-      onClick={backToFeed}
-      className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border-[1.5px] border-ink bg-ink px-5 text-[17px] font-semibold text-paper transition-colors duration-300 hover:border-saffron-deep hover:bg-saffron-deep"
-    >
-      ← {t('app.feed.back')}
+  )
+  // Top right: from the image to the written narrative; otherwise the date (phone) or nothing.
+  const headRight = imageOpen ? (
+    <button type="button" onClick={() => setExitImage((n) => n + 1)} className={cx(headBtn, 'bg-transparent text-ink hover:bg-paper-2')}>
+      {t('app.image.toText')} →
     </button>
+  ) : !isDesktop && !isSangh ? (
+    <span className="font-mono text-[13px] text-muted">{dateline}</span>
+  ) : null
+  // One row: back on the left, "Preview" in the middle, the text button (or the date) on the right.
+  const headRow = (
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+      <div className="justify-self-start">{backLink}</div>
+      <h2 id="preview-h" className="hd m-0 text-[24px] leading-none font-semibold sm:text-[32px]">{t('app.write.preview')}</h2>
+      <div className="justify-self-end">{headRight}</div>
+    </div>
   )
 
   // Page one: the rail and every story (Addendum 3 A).
@@ -509,29 +524,16 @@ export default function Write() {
   // Page two: one story, its preview and the writer.
   return (
     <>
-      {/* On a phone the back button has its own row; on a desktop it sits beside the Preview heading. */}
-      {!isDesktop && (
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 pt-6 pb-2 sm:px-10 sm:pt-8">
-          {backLink}
-          {!isSangh && <span className="font-mono text-[13px] text-muted">{dateline}</span>}
-        </div>
-      )}
+      {!isDesktop && <div className="px-4 pt-6 pb-2 sm:px-10 sm:pt-8">{headRow}</div>}
 
       {isDesktop ? (
         <main className="flex flex-1 flex-wrap items-start gap-6 px-10 pt-8 pb-12">
-          {/* Centre: the back button and the Preview heading on one line, then the story and the draft, the write button under them. */}
+          {/* Centre: back, the Preview heading and the text button on one line, then the story and the draft, the write button under them. */}
           <section aria-labelledby="preview-h" className="flex min-w-0 flex-[1.6_1_560px] flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-              {backLink}
-              <div className="min-w-0 flex-1">
-                <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
-                  {t('app.write.preview')}
-                </ZoneHeading>
-              </div>
-            </div>
-            {!imageOpen && storyContext}
+            {headRow}
+            {!imageOpen && !generating && storyContext}
             {preview}
-            {!post && (
+            {!shownPost && !generating && (
               <RollButton size="lg" full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
                 {writeLabel}
               </RollButton>
@@ -539,9 +541,12 @@ export default function Write() {
           </section>
 
           {/* Right: how the post is written; once it is, what to do with it. */}
-          {post ? (
+          {shownPost ? (
             <section aria-labelledby="next-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-5 rounded-[24px] border-[1.5px] border-ink bg-card p-[26px]">
               <ZoneHeading id="next-h">{t('app.write.next')}</ZoneHeading>
+              {notice && !error && (
+                <p role="status" className="m-0 rounded-2xl bg-saffron-tint px-4 py-3 text-[15px] font-medium text-ink">{notice}</p>
+              )}
               <div ref={setActionsEl} />
             </section>
           ) : (
@@ -553,10 +558,9 @@ export default function Write() {
         </main>
       ) : (
         <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-28">
-          {!imageOpen && storyContext}
+          {!imageOpen && !generating && storyContext}
 
-
-          {!post && <section aria-label={t('app.write.voice')} className="flex flex-col gap-3">
+          {!shownPost && !generating && <section aria-label={t('app.write.voice')} className="flex flex-col gap-3">
             <button
               type="button"
               aria-expanded={optionsOpen}
@@ -586,13 +590,10 @@ export default function Write() {
           </section>}
 
           <section aria-labelledby="preview-h" className="flex flex-col gap-3">
-            <ZoneHeading id="preview-h" aside={<span className="font-mono text-[12px] text-muted">{previewMeta}</span>}>
-              {t('app.write.preview')}
-            </ZoneHeading>
             {preview}
           </section>
 
-          {!post && (
+          {!shownPost && !generating && (
             <div className="app-sticky-write fixed inset-x-0 z-20 bg-[linear-gradient(180deg,rgba(243,238,228,0)_0%,var(--color-paper)_30%)] px-4 pt-4">
               <RollButton full onClick={writeOrRefine} loading={generating} disabled={writeDisabled}>
                 {writeLabel}
