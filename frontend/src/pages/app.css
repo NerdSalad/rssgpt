@@ -209,13 +209,13 @@
   inset: 0;
 }
 .feed-map::before {
-  background: linear-gradient(160deg, rgba(240, 122, 26, .2), rgba(184, 71, 12, .16));
+  background: linear-gradient(160deg, rgba(240, 122, 26, .11), rgba(184, 71, 12, .08));
   mask: url('/post-card/akhand-bharat.png') center / contain no-repeat;
   -webkit-mask: url('/post-card/akhand-bharat.png') center / contain no-repeat;
 }
 .feed-map::after {
   background: #B8470C;
-  opacity: .55;
+  opacity: .3;
   mask: url('/post-card/akhand-bharat-line.png') center / contain no-repeat;
   -webkit-mask: url('/post-card/akhand-bharat-line.png') center / contain no-repeat;
 }
