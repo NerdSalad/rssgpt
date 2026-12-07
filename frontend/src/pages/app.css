@@ -192,7 +192,7 @@
 .feed-card:hover .party-mark, .feed-card:focus-within .party-mark { opacity: .2; }
 @media (prefers-reduced-motion: reduce) { .party-mark { transition: none; } }
 
-/* Akhand Bharat behind the feed: the map's shape as a mask, filled saffron, faint, in the
+/* Akhand Bharat behind the feed: the map's shape as a mask, filled light saffron with a deep saffron border, in the
    middle of the screen and held there while the stories scroll over it. Cards keep their own
    fill, so it shows between them. */
 .feed-map {
@@ -201,10 +201,23 @@
   translate: -50% -42%;
   height: min(86dvh, 92vw * 1196 / 1378);
   aspect-ratio: 1378 / 1196;
-  background: linear-gradient(160deg, #F07A1A, #B8470C);
-  opacity: .09;
+}
+/* The land in a light saffron, and over it the border in deep saffron so the shape reads. */
+.feed-map::before, .feed-map::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.feed-map::before {
+  background: linear-gradient(160deg, rgba(240, 122, 26, .2), rgba(184, 71, 12, .16));
   mask: url('/post-card/akhand-bharat.png') center / contain no-repeat;
   -webkit-mask: url('/post-card/akhand-bharat.png') center / contain no-repeat;
+}
+.feed-map::after {
+  background: #B8470C;
+  opacity: .55;
+  mask: url('/post-card/akhand-bharat-line.png') center / contain no-repeat;
+  -webkit-mask: url('/post-card/akhand-bharat-line.png') center / contain no-repeat;
 }
 /* What follows paints over the map; the rail keeps its sticky. */
 .feed-map ~ * { z-index: 1; }
