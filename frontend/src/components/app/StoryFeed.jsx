@@ -335,7 +335,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   const [whenChoice, setWhenChoice] = useState(null)
   const [view, setView] = useState(readView)
   const [sheetOpen, setSheetOpen] = useState(false)
-  // Phone and tablet: the feed opens split, half national stories and half one state's (the
+  // Phone and tablet only (desktop keeps the switch): the feed opens split, half national stories and half one state's (the
   // state picked from a dropdown), each with a "More" button that opens its full list. This
   // replaces hunting for the National / State switch inside the Customize sheet.
   const [split, setSplit] = useState(() => level === 'national')
@@ -649,7 +649,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     )
   }
 
-  const splitView = split && !loading && !error && stories.length > 0
+  const splitView = split && !isDesktop && !loading && !error && stories.length > 0
   const SPLIT_N = 6
   const regionOptions = [
     { value: 'all', label: t('app.feed.levels.allRegions') },
@@ -658,7 +658,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   const splitHalf = ({ id, title, picker, items, more, empty }) => (
     <section aria-labelledby={id} className="flex flex-col gap-2.5">
       <div className="flex min-h-11 flex-wrap items-center gap-2">
-        <h2 id={id} className="hd m-0 text-[22px] leading-none lg:text-[28px]" style={{ color: cat.deep }}>{title}</h2>
+        <h2 id={id} className="hd m-0 text-[22px] leading-none" style={{ color: cat.deep }}>{title}</h2>
         {picker}
         <span className="ml-auto rounded-full px-2.5 py-0.5 font-mono text-[13px] font-semibold" style={{ background: cat.tint, color: cat.deep }}>
           {t('app.feed.count', { count: items.length })}
@@ -670,21 +670,6 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
         (() => {
           const top = items.slice(0, SPLIT_N)
           const isLead = (k) => id === 'split-national' && k === 0
-          if (isDesktop && view === 'list') {
-            return (
-              <ul className="m-0 flex list-none flex-col overflow-hidden rounded-[22px] border border-line bg-card p-0">
-                {top.map((s, k) => <ListRow key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={k} />)}
-              </ul>
-            )
-          }
-          if (isDesktop) {
-            const spans = rowSpans(top.map((_, k) => (isLead(k) ? 2 : 1)), cols)
-            return (
-              <ul className="m-0 grid list-none auto-rows-[minmax(236px,auto)] grid-cols-12 gap-3.5 p-0">
-                {top.map((s, k) => <GridCard key={s.id} story={s} lead={isLead(k)} written={Boolean(written[s.id])} onSelect={onSelect} i={k} span={spans[k]} />)}
-              </ul>
-            )
-          }
           return (
             <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2')}>
               {top.map((s, k) => <PhoneCard key={s.id} story={s} lead={isLead(k)} written={Boolean(written[s.id])} onSelect={onSelect} i={k} />)}
@@ -696,7 +681,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
         <button
           type="button"
           onClick={more}
-          className="inline-flex min-h-12 w-full items-center lg:mx-auto lg:w-auto lg:px-8 justify-center gap-2 rounded-full border-[1.5px] border-ink bg-card text-[16px] font-semibold"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-ink bg-card text-[16px] font-semibold"
         >
           {t('app.feed.split.more', { count: items.length - SPLIT_N })} <Icons.ArrowRight size={16} />
         </button>
@@ -791,27 +776,15 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           </div>
           {/* The heading, then one filter bar close under it, left to right: the level, the party (opposition), the state. */}
           <div className="relative flex flex-col gap-2">
-            {splitView ? (
-              <h2 id="feed-h" className="hd feed-cat m-0 text-[24px] leading-none sm:text-[28px]" style={{ color: cat.deep }}>{t(`app.feed.head.${tab}`)}</h2>
-            ) : headlines}
+            {headlines}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-              {!split && (
-                <button
-                  type="button"
-                  onClick={() => { setSplit(true); onLevel('national'); resetPage() }}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-card px-4 text-[15px] font-semibold"
-                >
-                  <Icons.ArrowLeft size={16} /> {t('app.feed.split.back')}
-                </button>
-              )}
-              {/* In the split view each half has its own heading (and the state its dropdown), so no switch. */}
-              {!splitView && <LevelBar {...levelProps} small part="switch" />}
-              {!splitView && (oppositionFilter || level === 'state') && <span aria-hidden="true" className="h-7 w-px bg-line" />}
+              <LevelBar {...levelProps} small part="switch" />
+              {(oppositionFilter || level === 'state') && <span aria-hidden="true" className="h-7 w-px bg-line" />}
               {oppositionFilter}
               <LevelBar {...levelProps} part="regions" />
             </div>
           </div>
-          {splitView ? splitBody : body}
+          {body}
         </section>
       </div>
     )
@@ -871,7 +844,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           )}
         </>
       )}
-      {!splitView && activeChips.length > 0 && (
+      {activeChips.length > 0 && (
         <div className="-mt-1 flex flex-wrap items-center gap-2">
           {activeChips.map((c) => (
             <button
