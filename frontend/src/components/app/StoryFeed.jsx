@@ -141,33 +141,10 @@ function rowSpans(units, cols) {
   })
 }
 
-/** A grid card; the first story of the first page is the ink lead card. */
+/** A grid card; the first story of the first page is the lead: wider, a larger headline and a "Top" tag, in the same colours as the rest. */
 function GridCard({ story, lead, written, onSelect, i, span }) {
   const { t } = useTranslation()
   const cat = catFor(story)
-  if (lead) {
-    return (
-      <li
-        className="feed-rise feed-card feed-lead relative flex flex-col overflow-hidden rounded-[22px] bg-ink text-paper"
-        style={{ '--i': i, '--cat': cat.c, gridColumn: `span ${span} / span ${span}`, backgroundImage: `radial-gradient(520px 280px at 100% 0%, ${cat.c}66, transparent 70%)` }}
-      >
-        <span aria-hidden="true" className="feed-bar h-1.5 shrink-0" style={{ background: `linear-gradient(90deg, ${cat.c}, ${cat.lead})` }} />
-        <PartyMark story={story} color={cat.lead} dark />
-        <div className="relative flex min-h-0 flex-1 flex-col gap-3 p-5">
-          <span className="flex items-center gap-2">
-            <TopicTag story={story} cat={cat} dark big />
-            <span className="rounded-full bg-[#F5A524] px-3 py-1 text-[15px] leading-tight font-semibold text-ink">{t('app.feed.top')}</span>
-          </span>
-          <span className="feed-hl line-clamp-3 pb-1 font-serif text-[28px] leading-[1.5] font-bold sm:text-[31px]">{story.headline}</span>
-          <Speaker story={story} className="text-[15px] text-[#F5A524]" />
-          <span className="mt-auto flex items-center gap-3">
-            <WriteButton story={story} onSelect={onSelect} bg={cat.lead} fg="#15120E" />
-            <span className="ml-auto">{written && <Written big />}</span>
-          </span>
-        </div>
-      </li>
-    )
-  }
   return (
     <li className="feed-rise feed-card relative flex flex-col overflow-hidden rounded-[22px] border border-line bg-card" style={{ '--i': i, '--cat': cat.c, '--cat-deep': cat.deep, gridColumn: `span ${span} / span ${span}` }}>
       <span aria-hidden="true" className="feed-bar h-1.5 shrink-0" style={{ background: cat.c }} />
@@ -175,9 +152,10 @@ function GridCard({ story, lead, written, onSelect, i, span }) {
       <div className="relative flex min-h-0 flex-1 flex-col gap-3 p-5">
         <span className="flex items-center gap-2">
           <TopicTag story={story} cat={cat} big />
+          {lead && <span className="rounded-full bg-[#F5A524] px-3 py-1 text-[15px] leading-tight font-semibold text-ink">{t('app.feed.top')}</span>}
         </span>
-        <span className="feed-hl line-clamp-4 pb-1 font-serif text-[22px] leading-[1.5] font-bold sm:text-[23px]">{story.headline}</span>
-        <Speaker story={story} className="text-[14.5px]" />
+        <span className={cx('feed-hl pb-1 font-serif leading-[1.5] font-bold', lead ? 'line-clamp-3 text-[28px] sm:text-[31px]' : 'line-clamp-4 text-[22px] sm:text-[23px]')}>{story.headline}</span>
+        <Speaker story={story} className={lead ? 'text-[15px]' : 'text-[14.5px]'} />
         <span className="mt-auto flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
           <span className="ml-auto">{written && <Written big />}</span>
@@ -201,26 +179,26 @@ function ListRow({ story, written, onSelect, i }) {
   )
 }
 
-/** Phone: the lead in ink at full width, the rest compact with a round button. */
+/** Phone: the lead at full width with a larger headline, the rest compact with a round button; all in the same colours. */
 function PhoneCard({ story, lead, written, onSelect, i }) {
   const { t } = useTranslation()
   const cat = catFor(story)
   if (lead) {
     return (
       <li
-        className="feed-rise feed-card feed-lead relative col-span-full flex flex-col gap-3 overflow-hidden rounded-[20px] bg-ink p-4 pt-5 text-paper"
-        style={{ '--i': i, '--cat': cat.c, backgroundImage: `radial-gradient(360px 220px at 100% 0%, ${cat.c}66, transparent 70%)` }}
+        className="feed-rise feed-card relative col-span-full flex flex-col gap-3 overflow-hidden rounded-[20px] border border-line bg-card p-4 pt-5"
+        style={{ '--i': i, '--cat': cat.c, '--cat-deep': cat.deep }}
       >
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5" style={{ background: `linear-gradient(90deg, ${cat.c}, ${cat.lead})` }} />
-        <PartyMark story={story} color={cat.lead} dark />
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5" style={{ background: cat.c }} />
+        <PartyMark story={story} color={cat.deep} />
         <span className="relative flex items-center gap-2">
-          <TopicTag story={story} cat={cat} dark />
+          <TopicTag story={story} cat={cat} />
           <span className="rounded-full bg-[#F5A524] px-2.5 py-0.5 text-[12px] font-semibold text-ink">{t('app.feed.top')}</span>
         </span>
         <span className="feed-hl line-clamp-3 font-serif text-[20px] leading-[1.5] font-bold">{story.headline}</span>
-        <Speaker story={story} className="text-[14px] text-[#F5A524]" />
+        <Speaker story={story} className="text-[14px]" />
         <span className="flex items-center gap-3">
-          <WriteButton story={story} onSelect={onSelect} bg={cat.lead} fg="#15120E" />
+          <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
           <span className="ml-auto">{written && <Written />}</span>
         </span>
       </li>
