@@ -729,16 +729,6 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           counts={counts}
           when={when}
           onWhen={pickWhen}
-          issue={issue}
-          onIssue={(v) => {
-            onIssue(v)
-            resetPage()
-          }}
-          type={type}
-          onType={(v) => {
-            setType(v)
-            resetPage()
-          }}
           recent={recent}
           quota={quota}
         />
@@ -781,8 +771,32 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
               <LevelBar {...levelProps} small part="switch" />
               {(oppositionFilter || level === 'state') && <span aria-hidden="true" className="h-7 w-px bg-line" />}
               {oppositionFilter}
-              <LevelBar {...levelProps} part="regions" />
+              <LevelBar {...levelProps} part="regions" asDropdown />
+              {/* Topic and kind sit here, in sight, rather than down the dark rail. */}
+              <div className="ml-auto flex flex-wrap items-center gap-2.5">
+                <label className="sr-only-sb" htmlFor="feed-topic">{t('app.feed.topic')}</label>
+                <Dropdown
+                  id="feed-topic"
+                  fit
+                  value={issue || ''}
+                  onChange={(v) => { onIssue(v || null); resetPage() }}
+                  options={[{ value: '', label: t('app.write.allTopics') }, ...TOPIC_FILTERS.map((i) => ({ value: i.slug, label: t(`issues.${i.slug}.title`) }))]}
+                  className="shrink-0"
+                  buttonClassName={cx('h-11 border-[1.5px] font-semibold', issue ? 'border-ink' : 'border-line')}
+                />
+                <label className="sr-only-sb" htmlFor="feed-type">{t('app.feed.type')}</label>
+                <Dropdown
+                  id="feed-type"
+                  fit
+                  value={type}
+                  onChange={(v) => { setType(v); resetPage() }}
+                  options={['all', 'news', 'press_conference'].map((k) => ({ value: k, label: k === 'all' ? t('app.feed.allKinds') : t(`app.feed.types.${k}`) }))}
+                  className="shrink-0"
+                  buttonClassName={cx('h-11 border-[1.5px] font-semibold', type !== 'all' ? 'border-ink' : 'border-line')}
+                />
+              </div>
             </div>
+            <LevelBar {...levelProps} part="note" />
           </div>
           {body}
         </section>

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { regionName } from '../../data/regions'
-import { cx } from '../sb'
+import { cx, Dropdown } from '../sb'
 import { LEVELS, radioKeys } from './feedShared.jsx'
 
 const svg = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
@@ -18,16 +18,26 @@ const LEVEL_ICON = {
  * slides between the halves. Under "state", the states that have stories
  * follow as chips; the writer's own state is marked, and is the default.
  *
+ * `asDropdown` shows the states as one dropdown instead of chips (the desktop filter bar).
+ *
  * `part` draws only the switch or only the chips, for the desktop feed, which
  * puts a small switch (`small`) at the end of the headline row so the stories
  * still start high on a laptop. On a phone (`compact`) both stack above the search.
  */
-export default function LevelBar({ level, onLevel, levelCounts, region, onRegion, regions, userState, compact = false, small = false, part = 'both' }) {
+export default function LevelBar({ level, onLevel, levelCounts, region, onRegion, regions, userState, compact = false, small = false, part = 'both', asDropdown = false }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const values = regions.map((r) => r.region)
   const regionValues = ['all', ...values]
   const missingOwn = level === 'state' && userState && !values.includes(userState)
+  const note = missingOwn && (
+    <p className="m-0 flex items-start gap-2 text-[14px] text-muted">
+      <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full border-[1.5px] border-saffron" />
+      {t('app.feed.levels.notYet', { state: regionName(userState, lang) })}
+    </p>
+  )
+  // The note alone, for a filter bar that shows the states as a dropdown.
+  if (part === 'note') return note || null
   const showSwitch = part !== 'regions'
   const showRegions = part !== 'switch' && level === 'state'
   if (!showSwitch && !showRegions) return null
@@ -85,7 +95,22 @@ export default function LevelBar({ level, onLevel, levelCounts, region, onRegion
       </div>
       )}
 
-      {showRegions && (
+      {showRegions && asDropdown && (
+        <Dropdown
+          ariaLabel={t('app.feed.levels.regions')}
+          value={region}
+          onChange={onRegion}
+          options={regionValues.map((r) => {
+            const count = r === 'all' ? regions.reduce((n, x) => n + x.count, 0) : regions.find((x) => x.region === r)?.count || 0
+            const name = r === 'all' ? t('app.feed.levels.allRegions') : regionName(r, lang)
+            return { value: r, label: `${name} (${count})${r === userState ? ` · ${t('app.feed.levels.yours')}` : ''}` }
+          })}
+          fit
+          className="shrink-0"
+          buttonClassName="h-11 border-[1.5px] border-ink font-semibold"
+        />
+      )}
+      {showRegions && !asDropdown && (
         <div className="level-drop flex flex-col gap-2">
           <div
             role="radiogroup"
@@ -119,12 +144,7 @@ export default function LevelBar({ level, onLevel, levelCounts, region, onRegion
               )
             })}
           </div>
-          {missingOwn && (
-            <p className="m-0 flex items-start gap-2 text-[14px] text-muted">
-              <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full border-[1.5px] border-saffron" />
-              {t('app.feed.levels.notYet', { state: regionName(userState, lang) })}
-            </p>
-          )}
+          {note}
         </div>
       )}
     </div>
