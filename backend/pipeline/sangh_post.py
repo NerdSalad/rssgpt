@@ -106,6 +106,26 @@ def _drop_title(text: str) -> str:
     return text
 
 
+COUPLET_LINE_WORDS = 12
+
+
+def join_couplet(text: str) -> str:
+    """
+    The couplet's two lines in one block. The model sometimes puts a blank line between
+    them; the first block alone was then taken as the couplet, so the card showed half of
+    it and the post's words opened with the other half. Two one-line blocks of a few words
+    each, followed by the words, are one couplet.
+    """
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", (text or "").strip()) if b.strip()]
+    if len(blocks) < 3:
+        return text
+    a, b = blocks[0], blocks[1]
+    short = lambda s: "\n" not in s and not s.startswith("#") and len(s.split()) <= COUPLET_LINE_WORDS  # noqa: E731
+    if short(a) and short(b):
+        return "\n\n".join([f"{a}\n{b}", *blocks[2:]])
+    return text
+
+
 def generate_sangh_post(
     *,
     client: OpenAI,
@@ -139,7 +159,7 @@ def generate_sangh_post(
         text = _strip_ai_tells(_strip_special_tokens(resp.choices[0].message.content or "")).strip()
         if language.startswith("hi"):
             text = _danda_normalise(text)
-        text = _drop_title(text)
+        text = join_couplet(_drop_title(text))
         hits = political_words(text)
         if text and not hits:
             return text

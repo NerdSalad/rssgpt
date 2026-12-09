@@ -134,3 +134,26 @@ def test_sangh_parts_split_the_tags_off_and_suggest_sangh_ones():
     assert "#मोहन_भागवत" not in parts["suggested_hashtags"]
     assert not any(t in parts["suggested_hashtags"] for t in ("#BJP", "#भाजपा"))
     assert compose(parts, ["#RSS"]).endswith("संदेश का भाग।\n\n#RSS")
+
+
+BODY = ("ओसाका के विश्व मंच पर भारत के पवेलियन को लाखों लोगों ने देखा और उसके डिज़ाइन को सम्मान भी मिला। "
+        "यह हमारी सांस्कृतिक विरासत और वैश्विक प्रतिष्ठा का प्रमाण है।")
+
+
+def test_a_couplet_split_by_a_blank_line_stays_whole():
+    """7 Dec mail: the couplet's second line ended up in the words, and the card showed half."""
+    from backend.services.posts_service import PostsService
+
+    svc = PostsService.__new__(PostsService)
+    text = f"भारत की संस्कृति, विश्व की शान\n\nहमारी विरासत, सबका अभिमान।\n\n{BODY}\n\n#हिंदुत्व #संघ_शताब्दी"
+    parts = svc._sangh_parts(text, {})
+    assert parts["couplet"] == "भारत की संस्कृति, विश्व की शान\nहमारी विरासत, सबका अभिमान।"
+    assert parts["post"] == BODY
+    assert sangh_post.join_couplet(text).startswith("भारत की संस्कृति, विश्व की शान\nहमारी विरासत, सबका अभिमान।\n\nओसाका")
+
+
+def test_a_whole_couplet_and_a_one_line_title_are_left_as_they_are():
+    whole = f"पहली पंक्ति,\nदूसरी पंक्ति।\n\n{BODY}\n\n#संघ"
+    assert sangh_post.join_couplet(whole) == whole
+    # A long first paragraph is the words, not a couplet line.
+    assert sangh_post.join_couplet(f"{BODY}\n\nदूसरा अनुच्छेद।\n\n#संघ").startswith(BODY + "\n\n")

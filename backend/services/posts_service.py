@@ -1016,7 +1016,9 @@ class PostsService:
         """
         import re
 
-        blocks = [b.strip() for b in re.split(r"\n\s*\n", (text or "").strip()) if b.strip()]
+        from backend.pipeline.sangh_post import join_couplet
+
+        blocks = [b.strip() for b in re.split(r"\n\s*\n", join_couplet(text or "").strip()) if b.strip()]
         if len(blocks) > 1 and all(w.startswith("#") for w in blocks[-1].split()):
             blocks.pop()
         couplet = blocks.pop(0) if len(blocks) > 1 else ""
