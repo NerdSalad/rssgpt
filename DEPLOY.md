@@ -136,7 +136,7 @@ curl -s -o /dev/null -w "%{http_code}\n" ${URL}docs     # 404 in production
 
 Now set the `LAMBDA_FUNCTION_URL` variable in GitHub (step 5).
 
-**Sentinel (the social team's narrative tool, a separate app)** calls `POST /api/v1/sentinel/query` with an `X-API-Key` header. Only the key's SHA-256 hash is kept here, as `SENTINEL_API_KEY_SHA256` in `.env` (and so in the Lambda's environment). Without it, the endpoint answers 503. To change the key, make a new one, put its hash here and the key itself in Sentinel's `RSSGPT_API_KEY`. The endpoint answers only from the BJP topic cards, at 30 calls a minute per container.
+**Sentinel (the social team's narrative tool, a separate app)** calls `POST /api/v1/sentinel/query` with an `X-API-Key` header. Only the key's SHA-256 hash is kept here, as `SENTINEL_API_KEY_SHA256` in `.env` (and so in the Lambda's environment). Without it, the endpoint answers 503. To change the key, make a new one, put its hash here and the key itself in Sentinel's `RSSGPT_API_KEY`. The endpoint answers only from the BJP topic cards, at 30 calls a minute per container. It searches them with a text index that is not created by default (it took ~18 MB of the free cluster); until it exists the endpoint answers 503. When Sentinel goes live, create it once in `mongosh`: `db.topic_cards.createIndex({headline: "text", summary: "text", note: "text", hashtags: "text"}, {name: "idx_topic_cards_text", default_language: "none", weights: {headline: 4, hashtags: 3, summary: 2, note: 1}})`.
 
 ## 7. Frontend on Vercel
 
