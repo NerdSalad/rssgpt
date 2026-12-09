@@ -202,6 +202,7 @@ export default {
       advisor: 'सलाहकार',
       research: 'शोध सहयोगी',
       influencer: 'इन्फ़्लुएंसर',
+      kganalyst: 'नॉलेज ग्राफ़ विश्लेषक',
       opsmanager: 'संचालन प्रबंधक',
     },
   },

@@ -203,6 +203,7 @@ export default {
       advisor: 'Advisor',
       research: 'Research Associate',
       influencer: 'Influencer',
+      kganalyst: 'Knowledge Graph Analyst',
       opsmanager: 'Operations Manager',
     },
   },
