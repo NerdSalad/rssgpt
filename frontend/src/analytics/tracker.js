@@ -14,6 +14,7 @@
  */
 import { getConsent, onConsent } from './consent.js'
 import { getToken } from '../api/client.js'
+import { capture as capturePostHog } from '../observability/posthog.js'
 
 const BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 const OFF = import.meta.env.VITE_API_MOCK === 'true'
@@ -119,6 +120,7 @@ export function track(name, params = {}) {
   if (OFF) return
   const consent = getConsent()
   if (!consent.analytics) return
+  capturePostHog(name, params)
   try {
     const eventId = rid()
     const body = JSON.stringify({

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { track } from '../analytics/tracker.js'
+import { setOverlay } from '../observability/posthog.js'
 import { useTranslation } from 'react-i18next'
 import { useOutletContext, useSearchParams } from 'react-router'
 import * as api from '../api'
@@ -317,6 +318,9 @@ export default function Write() {
   // "Back" from the image: the story page again (the story, the voice, the write button), the draft kept aside.
   const [draftAside, setDraftAside] = useState(false)
   useEffect(() => { setDraftAside(false) }, [selectedId])
+  // PostHog reports the image as a screen of its own (/write/image).
+  useEffect(() => { setOverlay(imageOpen && selectedId ? 'image' : '') }, [imageOpen, selectedId])
+  useEffect(() => () => setOverlay('', { silent: true }), [])
   const shownPost = draftAside ? null : post
   // On a desktop, once the post is written, what can be done with it takes
   // the right column (in place of the voice); writing again means going back.

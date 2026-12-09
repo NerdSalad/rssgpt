@@ -1,16 +1,18 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useLocation } from 'react-router'
-import { capturePageview } from './posthog.js'
+import { startPostHog, trackScreen } from './posthog.js'
 
+/** Starts PostHog (once consent allows it) and reports each screen the visitor moves to. */
 export default function PostHogPageviews() {
-  const { pathname } = useLocation()
-  const previousPath = useRef()
+  const { pathname, search } = useLocation()
 
   useEffect(() => {
-    if (previousPath.current === pathname) return
-    previousPath.current = pathname
-    capturePageview(pathname)
-  }, [pathname])
+    startPostHog()
+  }, [])
+
+  useEffect(() => {
+    trackScreen()
+  }, [pathname, search])
 
   return null
 }
