@@ -118,7 +118,7 @@ jobs:
           fi
           aws lambda wait function-updated --function-name rssgpt-api
 
-      # The photo cutout's own Lambda (rssgpt-cutout: this image, its own entry, 7 GB,
+      # The photo cutout's own Lambda (rssgpt-cutout: this image, its own entry, 10 GB,
       # made once by hand): it takes the same image.
       - name: Update the cutout Lambda
         run: |

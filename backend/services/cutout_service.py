@@ -4,9 +4,9 @@ ONNX, 224 MB, baked into the Lambda image by Dockerfile.lambda) gives a mask
 cleaner than the phone's own small model can, round hair, an arm in bright
 light, or a dark trouser leg at night.
 
-The model needs some 5.5 GB while it runs, so it runs in its own Lambda
+The model needs some 6.3 GB while it runs on Lambda, so it runs in its own Lambda
 (rssgpt-cutout, the same image as the API with cutout_lambda.handler as its
-entry, 7 GB): the API checks the account and the day's cap and passes the
+entry, 10 GB): the API checks the account and the day's cap and passes the
 photo on (mask_for). Without CUTOUT_FUNCTION, outside AWS, it runs here.
 
 Only the mask goes back (a greyscale PNG the size of the photo sent): the
@@ -59,9 +59,11 @@ def _get_session():
 
             opts = ort.SessionOptions()
             opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-            # No memory arena: a run peaks near 5.3 GB rather than 6.3.
+            # No memory arena: a run peaks lower (5.3 GB rather than 6.3 here).
             opts.enable_cpu_mem_arena = False
             opts.enable_mem_pattern = False
+            # Every vCPU the function has (onnxruntime counts physical cores only, half of Lambda's).
+            opts.intra_op_num_threads = os.cpu_count() or 1
             _session = ort.InferenceSession(MODEL_PATH, sess_options=opts, providers=["CPUExecutionProvider"])
     return _session
 

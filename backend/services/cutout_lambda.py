@@ -1,6 +1,6 @@
 """
 The rssgpt-cutout Lambda's entry (the API's image, CMD
-backend.services.cutout_lambda.handler, 7 GB): a photo in, the person's mask
+backend.services.cutout_lambda.handler, 10 GB): a photo in, the person's mask
 out. Invoked by the API only (services/cutout_service.mask_for), never from
 the web; nothing here reads the database.
 """
