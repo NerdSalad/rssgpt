@@ -118,6 +118,17 @@ jobs:
           fi
           aws lambda wait function-updated --function-name rssgpt-api
 
+      # The photo cutout's own Lambda (rssgpt-cutout: this image, its own entry, 7 GB,
+      # made once by hand): it takes the same image.
+      - name: Update the cutout Lambda
+        run: |
+          if aws lambda get-function --function-name rssgpt-cutout >/dev/null 2>&1; then
+            aws lambda update-function-code --function-name rssgpt-cutout --image-uri "${IMAGE_URI}:${{ github.sha }}"
+            aws lambda wait function-updated --function-name rssgpt-cutout
+          else
+            echo "rssgpt-cutout is not made yet: skipped"
+          fi
+
       - name: Smoke test
         if: vars.LAMBDA_FUNCTION_URL != ''
         env:

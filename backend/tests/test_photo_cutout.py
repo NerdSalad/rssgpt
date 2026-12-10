@@ -54,7 +54,7 @@ def test_the_days_cap(monkeypatch):
 def test_the_route(monkeypatch):
     db = mongomock.MongoClient().db
     monkeypatch.setattr(photo_api, "_db", lambda: db)
-    monkeypatch.setattr(cs, "person_mask", lambda b: b"PNG" if b else b"")
+    monkeypatch.setattr(cs, "mask_for", lambda b: b"PNG" if b else b"")
     client = TestClient(app)
     assert client.post("/api/v1/photo/mask", content=_jpeg(), headers={"Content-Type": "image/jpeg"}).status_code == 401
     app.dependency_overrides[get_current_user_id] = lambda: "u1"
@@ -66,7 +66,33 @@ def test_the_route(monkeypatch):
         def missing(_):
             raise cs.CutoutUnavailable("no model")
 
-        monkeypatch.setattr(cs, "person_mask", missing)
+        monkeypatch.setattr(cs, "mask_for", missing)
         assert client.post("/api/v1/photo/mask", content=_jpeg()).status_code == 503
     finally:
         app.dependency_overrides.pop(get_current_user_id, None)
+
+
+def test_the_api_passes_the_photo_to_the_cutout_lambda_and_back():
+    import base64
+
+    seen = {}
+
+    def lam(req):
+        seen["photo"] = base64.b64decode(req["image_b64"])
+        return {"mask_b64": base64.b64encode(b"MASK").decode()}
+
+    assert cs.mask_for(b"PHOTO", invoke=lam) == b"MASK" and seen["photo"] == b"PHOTO"
+    with pytest.raises(ValueError):
+        cs.mask_for(b"x", invoke=lambda r: {"error": "not_image"})
+    with pytest.raises(cs.CutoutUnavailable):
+        cs.mask_for(b"x", invoke=lambda r: {})
+
+
+def test_the_cutout_lambdas_own_entry(monkeypatch):
+    import base64
+
+    from backend.services import cutout_lambda
+
+    monkeypatch.setattr(cs, "person_mask", lambda b: b"M" if b == b"P" else (_ for _ in ()).throw(ValueError("no")))
+    assert cutout_lambda.handler({"image_b64": base64.b64encode(b"P").decode()}, None) == {"mask_b64": base64.b64encode(b"M").decode()}
+    assert cutout_lambda.handler({"image_b64": base64.b64encode(b"Q").decode()}, None) == {"error": "not_image"}

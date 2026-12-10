@@ -32,7 +32,7 @@ async def photo_mask(request: Request, user_id: str = Depends(get_current_user_i
     except cutout_service.TooMany:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many photos today. Please try again tomorrow.")
     try:
-        png = cutout_service.person_mask(body)
+        png = cutout_service.mask_for(body)
     except ValueError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "That is not a photo.")
     except cutout_service.CutoutUnavailable:

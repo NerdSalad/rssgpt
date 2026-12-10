@@ -4,6 +4,11 @@ ONNX, 224 MB, baked into the Lambda image by Dockerfile.lambda) gives a mask
 cleaner than the phone's own small model can, round hair, an arm in bright
 light, or a dark trouser leg at night.
 
+The model needs some 5.5 GB while it runs, so it runs in its own Lambda
+(rssgpt-cutout, the same image as the API with cutout_lambda.handler as its
+entry, 7 GB): the API checks the account and the day's cap and passes the
+photo on (mask_for). Without CUTOUT_FUNCTION, outside AWS, it runs here.
+
 Only the mask goes back (a greyscale PNG the size of the photo sent): the
 phone lays it over its own copy and crops, as before. The photo is not kept.
 
@@ -26,6 +31,9 @@ DAILY_CAP = int(os.getenv("CUTOUT_DAILY_CAP", "40"))
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 IST = timezone(timedelta(hours=5, minutes=30))
+
+# The Lambda that runs the model; set by default when this is the rssgpt-api function itself.
+CUTOUT_FUNCTION = os.getenv("CUTOUT_FUNCTION") or ("rssgpt-cutout" if os.getenv("AWS_LAMBDA_FUNCTION_NAME") == "rssgpt-api" else "")
 
 _session = None
 _lock = threading.Lock()
@@ -51,6 +59,9 @@ def _get_session():
 
             opts = ort.SessionOptions()
             opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            # No memory arena: a run peaks near 5.3 GB rather than 6.3.
+            opts.enable_cpu_mem_arena = False
+            opts.enable_mem_pattern = False
             _session = ort.InferenceSession(MODEL_PATH, sess_options=opts, providers=["CPUExecutionProvider"])
     return _session
 
@@ -85,6 +96,38 @@ def person_mask(image_bytes: bytes, run=None) -> bytes:
     out = io.BytesIO()
     mask.save(out, format="PNG", optimize=True)
     return out.getvalue()
+
+
+def mask_for(image_bytes: bytes, invoke=None) -> bytes:
+    """The mask, from the cutout Lambda (CUTOUT_FUNCTION) or, without one, here.
+
+    `invoke`: for tests, a function from the request dict to the reply dict.
+    """
+    if not CUTOUT_FUNCTION and invoke is None:
+        return person_mask(image_bytes)
+    import base64
+    import json
+
+    req = {"image_b64": base64.b64encode(image_bytes).decode("ascii")}
+    if invoke is None:
+        import boto3
+        from botocore.config import Config
+
+        try:
+            client = boto3.client("lambda", config=Config(read_timeout=90, connect_timeout=10, retries={"max_attempts": 0}))
+            res = client.invoke(FunctionName=CUTOUT_FUNCTION, Payload=json.dumps(req).encode("ascii"))
+            reply = json.loads(res["Payload"].read() or b"{}")
+        except Exception as exc:  # unreachable, too slow, not allowed: the phone does it
+            raise CutoutUnavailable(f"the cutout function could not be reached: {exc}") from exc
+        if res.get("FunctionError"):
+            raise CutoutUnavailable(f"the cutout function failed: {str(reply)[:200]}")
+    else:
+        reply = invoke(req)
+    if reply.get("error") == "not_image":
+        raise ValueError("not an image")
+    if not reply.get("mask_b64"):
+        raise CutoutUnavailable("no mask came back")
+    return base64.b64decode(reply["mask_b64"])
 
 
 def count_use(db, user_id: str, now: datetime | None = None) -> int:
