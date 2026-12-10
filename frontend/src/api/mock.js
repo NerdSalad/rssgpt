@@ -66,7 +66,7 @@ export async function passwordLogin({ identifier }) {
   const user = {
     id: 'u_local', name: 'विक्रम आर्यावर्त', state: 'Madhya Pradesh', city: 'Bhopal', role: 'mandal_adhyaksh',
     email: id.includes('@') ? id : 'local@rssgpt.in', phone: id.includes('@') ? '9826041721' : id || '9826041721',
-    profileComplete: true,
+    profileComplete: true, canSchedule: true,
   }
   save(USER_KEY, user)
   return { token: 'mock.' + user.id, user }

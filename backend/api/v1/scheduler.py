@@ -42,78 +42,88 @@ def _not_guest(user_id: str) -> dict:
     return user
 
 
+def scheduler_user(user_id: str = Depends(get_current_user_id)) -> str:
+    """Every /me route: while the Scheduler is not finished it is open to admins only (scheduler_open)."""
+    from backend.services.scheduler_service import scheduler_open
+
+    if not scheduler_open(_not_guest(user_id)):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="The Scheduler is not open yet.")
+    return user_id
+
+
 @router.get("/plans")
 def plans() -> dict:
     return catalogue()
 
 
 @router.get("/me")
-def my_schedule(user_id: str = Depends(get_current_user_id)) -> dict:
+def my_schedule(user_id: str = Depends(scheduler_user)) -> dict:
     return {"schedule": service().get(user_id)}
 
 
 @router.put("/me")
-def save_schedule(form: ScheduleIn, user_id: str = Depends(get_current_user_id)) -> dict:
-    _not_guest(user_id)
+def save_schedule(form: ScheduleIn, user_id: str = Depends(scheduler_user)) -> dict:
     return {"schedule": service().save(user_id, form)}
 
 
 @router.put("/me/photo", status_code=status.HTTP_204_NO_CONTENT)
-def save_photo(body: PhotoIn, user_id: str = Depends(get_current_user_id)) -> Response:
-    _not_guest(user_id)
+def save_photo(body: PhotoIn, user_id: str = Depends(scheduler_user)) -> Response:
     service().save_photo(user_id, body.data_url)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/me/photo")
-def get_photo(user_id: str = Depends(get_current_user_id)) -> dict:
+def get_photo(user_id: str = Depends(scheduler_user)) -> dict:
     return {"data_url": service().repo.photo(user_id) or None}
 
 
 @router.delete("/me/photo", status_code=status.HTTP_204_NO_CONTENT)
-def delete_photo(user_id: str = Depends(get_current_user_id)) -> Response:
+def delete_photo(user_id: str = Depends(scheduler_user)) -> Response:
     service().delete_photo(user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/me/checkout")
-def checkout(user_id: str = Depends(get_current_user_id)) -> dict:
+def checkout(user_id: str = Depends(scheduler_user)) -> dict:
+    from backend.services.scheduler_service import is_admin
+
     user = _not_guest(user_id)
-    return service().checkout(user_id, user.get("email"), settings.frontend_base_url)
+    # An admin's schedule starts on "Pay" with no payment: the Scheduler is tried on admin accounts first.
+    return service().checkout(user_id, user.get("email"), settings.frontend_base_url, admin=is_admin(user))
 
 
 @router.post("/me/confirm")
-def confirm(body: ConfirmIn, user_id: str = Depends(get_current_user_id)) -> dict:
+def confirm(body: ConfirmIn, user_id: str = Depends(scheduler_user)) -> dict:
     return {"schedule": service().confirm(user_id, body)}
 
 
 @router.post("/me/pause")
-def pause(body: PauseIn, user_id: str = Depends(get_current_user_id)) -> dict:
+def pause(body: PauseIn, user_id: str = Depends(scheduler_user)) -> dict:
     return {"schedule": service().pause(user_id, body.days)}
 
 
 @router.post("/me/resume")
-def resume(user_id: str = Depends(get_current_user_id)) -> dict:
+def resume(user_id: str = Depends(scheduler_user)) -> dict:
     return {"schedule": service().resume(user_id)}
 
 
 @router.post("/me/cancel")
-def cancel(user_id: str = Depends(get_current_user_id)) -> dict:
+def cancel(user_id: str = Depends(scheduler_user)) -> dict:
     return {"schedule": service().cancel(user_id)}
 
 
 @router.put("/me/plan")
-def change_plan(form: ScheduleIn, user_id: str = Depends(get_current_user_id)) -> dict:
+def change_plan(form: ScheduleIn, user_id: str = Depends(scheduler_user)) -> dict:
     return {"schedule": service().change_plan(user_id, form)}
 
 
 @router.post("/me/test")
-def send_sample(user_id: str = Depends(get_current_user_id)) -> dict:
+def send_sample(user_id: str = Depends(scheduler_user)) -> dict:
     return {"schedule": service().request_test(user_id)}
 
 
 @router.get("/me/deliveries")
-def deliveries(user_id: str = Depends(get_current_user_id)) -> dict:
+def deliveries(user_id: str = Depends(scheduler_user)) -> dict:
     return {"deliveries": service().deliveries(user_id)}
 
 

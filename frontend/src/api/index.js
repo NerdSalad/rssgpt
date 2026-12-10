@@ -40,6 +40,8 @@ function toUser(u) {
     isGuest: Boolean(u.is_guest),
     // A guest's side: 'neta' (BJP) or 'sangh' (swayamsevak); fixed, never asked.
     guestAudience: u.is_guest ? (u.guest_audience === 'sangh' ? 'sangh' : 'neta') : '',
+    // The Scheduler is open to this account: admins only while it is unfinished.
+    canSchedule: Boolean(u.can_schedule) && !u.is_guest,
   }
 }
 

@@ -7,7 +7,7 @@ gets the latest stories as ready image cards (their photo and name on them) on W
 |----------|-------------------------|---------------------|-------------|-------------------------------------|---------------------------------|
 | Ek       | 1 (one choice)          | WhatsApp or email   | 1           | the card and its "vistar se" slide | ₹79 / ₹149 / ₹1,490            |
 | Do       | 2 (two choices)         | WhatsApp or email   | 1           | two cards, their slides, caption, hashtags | ₹149 / ₹299 / ₹2,990            |
-| Sampoorn | every new story (≤12)   | WhatsApp and email  | up to 2     | card, "vistar se" slide, caption, hashtags | ₹299 / ₹599 / ₹5,990     |
+| Sampoorn | every new story (≤12)   | WhatsApp, email, or both | up to 2     | card, "vistar se" slide, caption, hashtags | ₹299 / ₹599 / ₹5,990     |
 
 A year is ten months (two free); a week is about half a month, so four weeks cost about twice a month and a month is plainly the better deal. A paid
 schedule keeps its period (the gateways change a plan only within one); to change it, cancel and start again.
@@ -33,6 +33,15 @@ Other regions' prices: `backend/services/scheduler_plans.py` (and the same table
 
 States: `draft → pending_payment → active ⇄ paused`, `active → past_due` when a renewal fails (sends for
 3 more days), `→ expired` when cancelled and run out or never paid.
+
+## Admins only, for now
+
+The Scheduler is unfinished, so it is open only to admin accounts: the analytics admins (`ANALYTICS_ADMINS`, or
+an admin granted on the Analytics page). Everyone else, guests included, sees no Scheduler tab, no strip on the
+feed, and is sent from `/schedule` to the feed; the API answers 403 (`backend/services/scheduler_service.py`
+`scheduler_open`, the user's `can_schedule`). An admin pays nothing: "Pay" starts the schedule at once
+(provider `admin`, a year at a time). Email is live; WhatsApp waits for the Cloud API number (step 3).
+`SCHEDULER_OPEN=1` on the Lambda opens it to every signed-up account.
 
 ## Setting it up
 

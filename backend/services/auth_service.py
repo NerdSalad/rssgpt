@@ -45,6 +45,16 @@ def normalize_phone(raw: str) -> str:
     return "+91" + digits
 
 
+def _can_schedule(user: dict) -> bool:
+    """The Scheduler is shown to this account (admins only while it is unfinished)."""
+    try:
+        from backend.services.scheduler_service import scheduler_open
+
+        return scheduler_open(user)
+    except Exception:  # noqa: BLE001 - never stop a sign-in over it
+        return False
+
+
 class AuthService:
     def __init__(self) -> None:
         self.users_repo = UsersRepository()
@@ -516,6 +526,7 @@ class AuthService:
             ),
             is_email_verified=bool(user.get("is_email_verified")),
             is_phone_verified=bool(user.get("is_phone_verified")),
+            can_schedule=_can_schedule(user),
             auth_providers=user.get("auth_providers", []),
             created_at=user["created_at"],
         )

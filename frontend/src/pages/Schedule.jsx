@@ -311,7 +311,7 @@ export function SchedulePay() {
     setMessage('')
     try {
       const r = await startCheckout()
-      if (r.provider === 'dev') return navigate('/schedule/done')
+      if (r.provider === 'dev' || r.provider === 'admin') return navigate('/schedule/done')
       if (r.provider === 'stripe') {
         window.location.assign(r.url)
         return

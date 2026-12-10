@@ -30,7 +30,7 @@ export default {
     feats: {
       ek: [['y', 'A ready image of 1 story a day'], ['y', 'WhatsApp or email, pick one'], ['y', '1 choice: whose news, from where'], ['y', 'Once a day'], ['y', 'The "In detail" post with it'], ['n', 'Caption and hashtags']],
       do: [['y', 'Ready images of 2 stories a day'], ['y', 'WhatsApp or email, pick one'], ['y', '2 choices, e.g. one party, one opposition'], ['y', 'Once a day'], ['y', 'The "In detail" post with it'], ['h', 'A caption and hashtags with every image']],
-      sampoorn: [['y', 'Images of every new story of the day'], ['y', 'WhatsApp and email, both'], ['y', 'The "In detail" post with it'], ['y', 'Up to twice a day'], ['y', 'A caption and hashtags with every image']],
+      sampoorn: [['y', 'Images of every new story of the day'], ['y', 'WhatsApp, email or both'], ['y', 'The "In detail" post with it'], ['y', 'Up to twice a day'], ['y', 'A caption and hashtags with every image']],
     },
     guest: 'Create your account to start a schedule.',
     signUp: 'Create account',
@@ -41,8 +41,7 @@ export default {
     plan: 'Plan',
     where: 'Where to send',
     whereOne: 'Pick one',
-    whereBoth: 'Sampoorn: both',
-    bothNote: 'Sampoorn sends to both: images in the WhatsApp chat, everything in one email.',
+    whereBoth: 'Sampoorn: one or both',
     wa: 'WhatsApp', waHint: 'Images right in the chat',
     mail: 'Email', mailHint: 'Images as attachments',
     waNumber: 'WhatsApp number',

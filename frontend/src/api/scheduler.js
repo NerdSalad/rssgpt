@@ -92,7 +92,7 @@ export function reshapeForm(form, plan, user) {
   next.wa_opt_in = form.wa_opt_in
   next.card = form.card
   next.caption_lang = form.caption_lang
-  next.channels = rules.channelsMax === 2 ? [...new Set([...form.channels, 'whatsapp', 'email'])] : [form.channels[0] || 'whatsapp']
+  next.channels = rules.channelsMax === 2 ? (form.channels.length ? form.channels : ['whatsapp']) : [form.channels[0] || 'whatsapp']
   next.times = form.times.slice(0, rules.timesMax)
   if (rules.timesMax === 2 && next.times.length < 2) next.times = [...new Set([...next.times, '19:00'])].sort()
   if (rules.choices) {

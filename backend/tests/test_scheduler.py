@@ -386,6 +386,12 @@ def test_routes(svc, dev_payments, monkeypatch):
     monkeypatch.setattr(routes, "_not_guest", lambda uid: {"email": "a@example.com"})
     client = TestClient(app)
     assert client.get("/api/v1/scheduler/plans").json()["regions"]["in"]["ek"]["month"]["label"] == "₹149"
+    from backend.services import scheduler_service as ss
+
+    monkeypatch.delenv("SCHEDULER_OPEN", raising=False)
+    monkeypatch.setattr(ss, "is_admin", lambda u: False)
+    assert client.get("/api/v1/scheduler/me").status_code == 403  # not an admin: closed for now
+    monkeypatch.setenv("SCHEDULER_OPEN", "1")
     assert client.get("/api/v1/scheduler/me").json() == {"schedule": None}
     body = form("ek").model_dump()
     assert client.put("/api/v1/scheduler/me", json=body).json()["schedule"]["status"] == "draft"
@@ -397,3 +403,31 @@ def test_routes(svc, dev_payments, monkeypatch):
     monkeypatch.setenv("WHATSAPP_VERIFY_TOKEN", "tok")
     r = client.get("/api/v1/scheduler/webhooks/whatsapp", params={"hub.mode": "subscribe", "hub.verify_token": "tok", "hub.challenge": "42"})
     assert r.text == "42"
+
+
+# ── admins only, for now ───────────────────────────────────────────────────
+def test_only_admins_see_the_scheduler_until_it_opens(monkeypatch):
+    from backend.services import analytics_service, scheduler_service as ss
+
+    monkeypatch.delenv("SCHEDULER_OPEN", raising=False)
+    monkeypatch.setattr(analytics_service, "role_of", lambda u: "admin" if u.get("email") == "boss@x.in" else "user")
+    assert ss.scheduler_open({"_id": "1", "email": "boss@x.in"})
+    assert not ss.scheduler_open({"_id": "2", "email": "someone@x.in"})
+    assert not ss.scheduler_open({"_id": "3", "email": "boss@x.in", "is_guest": True})
+    monkeypatch.setenv("SCHEDULER_OPEN", "1")
+    assert ss.scheduler_open({"_id": "2", "email": "someone@x.in"})
+    assert not ss.scheduler_open({"_id": "3", "is_guest": True})
+
+
+def test_an_admins_schedule_starts_on_pay_with_no_payment(svc, monkeypatch):
+    for k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "STRIPE_SECRET_KEY", "SCHEDULER_DEV_PAYMENTS"):
+        monkeypatch.delenv(k, raising=False)
+    svc.save("u1", form("ek"))
+    pay = svc.checkout("u1", None, "x", admin=True)
+    assert pay["provider"] == "admin" and pay["amount"] == 14900
+    doc = svc.get("u1")
+    assert doc["status"] == "active"
+    with pytest.raises(HTTPException) as e:  # no payment set up: anyone else is turned away
+        svc.save("u2", form("ek"))
+        svc.checkout("u2", None, "x")
+    assert e.value.status_code == 503

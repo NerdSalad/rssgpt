@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { useLoader } from './components/sb/TransitionLoader.jsx'
-import { NotForGuest, RequireAuth } from './auth/AuthContext.jsx'
+import { NotForGuest, RequireAuth, SchedulerOnly } from './auth/AuthContext.jsx'
 import { useRouteSeo } from './utils/seo.js'
 
 const Landing = lazy(() => import('./pages/Landing.jsx'))
@@ -63,10 +63,10 @@ export default function App() {
           <Route path="/settings" element={<NotForGuest><Settings /></NotForGuest>} />
           <Route path="/analytics" element={<NotForGuest><Analytics /></NotForGuest>} />
           <Route path="/welcome" element={<NotForGuest><Welcome /></NotForGuest>} />
-          <Route path="/schedule" element={<ScheduleHome />} />
-          <Route path="/schedule/setup" element={<NotForGuest to="/schedule"><ScheduleSetup /></NotForGuest>} />
-          <Route path="/schedule/pay" element={<NotForGuest to="/schedule"><SchedulePay /></NotForGuest>} />
-          <Route path="/schedule/done" element={<NotForGuest to="/schedule"><ScheduleDone /></NotForGuest>} />
+          <Route path="/schedule" element={<SchedulerOnly><ScheduleHome /></SchedulerOnly>} />
+          <Route path="/schedule/setup" element={<SchedulerOnly><ScheduleSetup /></SchedulerOnly>} />
+          <Route path="/schedule/pay" element={<SchedulerOnly><SchedulePay /></SchedulerOnly>} />
+          <Route path="/schedule/done" element={<SchedulerOnly><ScheduleDone /></SchedulerOnly>} />
         </Route>
         {SbKit && <Route path="/sb-kit" element={<SbKit />} />}
         {REMOVED.map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}

@@ -135,9 +135,9 @@ class ScheduleOut(ScheduleIn):
 
 
 class CheckoutOut(BaseModel):
-    """How the page takes the payment: Razorpay's checkout, Stripe's page, or (development only) nothing."""
+    """How the page takes the payment: Razorpay's checkout, Stripe's page, or nothing (development, or an admin's account)."""
 
-    provider: Literal["razorpay", "stripe", "dev"]
+    provider: Literal["razorpay", "stripe", "dev", "admin"]
     key_id: Optional[str] = None  # Razorpay
     subscription_id: Optional[str] = None  # Razorpay
     url: Optional[str] = None  # Stripe Checkout

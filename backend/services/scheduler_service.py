@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import base64
 import logging
+import os
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Iterable, Optional
@@ -223,6 +224,26 @@ def pick_stories(doc: dict, stories: list[dict], sent: set[str], now: datetime) 
 
 
 # ── the API's side ─────────────────────────────────────────────────────────
+def is_admin(user: dict | None) -> bool:
+    """An admin account: the analytics admins (ANALYTICS_ADMINS, or granted on the Analytics page)."""
+    if not user or user.get("is_guest"):
+        return False
+    try:
+        from backend.services.analytics_service import role_of
+
+        return role_of(user) == "admin"
+    except Exception:  # noqa: BLE001 - no database: not an admin
+        logger.warning("Admin check failed", exc_info=True)
+        return False
+
+
+def scheduler_open(user: dict | None) -> bool:
+    """Who may use the Scheduler: admins only until it is finished; SCHEDULER_OPEN=1 opens it to every account."""
+    if not user or user.get("is_guest"):
+        return False
+    return os.getenv("SCHEDULER_OPEN", "").strip() == "1" or is_admin(user)
+
+
 class SchedulerService:
     def __init__(self, repo=None) -> None:
         if repo is None:
@@ -300,12 +321,16 @@ class SchedulerService:
         self.repo.delete_photo(user_id)
 
     # paying
-    def checkout(self, user_id: str, email: Optional[str], frontend_url: str) -> dict:
+    def checkout(self, user_id: str, email: Optional[str], frontend_url: str, admin: bool = False) -> dict:
         doc = self._must(user_id)
         if doc.get("status") in ("active", "paused", "past_due"):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This schedule is already paid.")
         plan, region, period = doc["plan"], doc.get("region") or "in", _period(doc)
         price = money(region, plan, period)
+        if admin:
+            # No payment: an admin's schedule runs at once, for a year at a time (it never asks to renew).
+            self._activate(user_id, "admin", f"admin_{user_id}", _now() + timedelta(days=PERIOD_DAYS["year"]))
+            return CheckoutOut(provider="admin", amount=price["amount"], currency=price["currency"], description=f"{plan} · {period}").model_dump()
         try:
             provider = payments.provider_for(region, plan, period)
         except payments.PaymentUnavailable as exc:

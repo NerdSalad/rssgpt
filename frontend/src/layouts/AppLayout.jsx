@@ -22,10 +22,10 @@ const NAV = [
   { to: '/settings', key: 'settings', Icon: Icons.Gear },
 ]
 
-/** A guest has no profile or settings of its own. */
+/** A guest has no profile or settings of its own; the Scheduler shows only where it is open (admins, for now). */
 function useNav() {
   const { user } = useAuth()
-  return user?.isGuest ? NAV.filter((n) => n.key !== 'settings') : NAV
+  return NAV.filter((n) => !(n.key === 'settings' && user?.isGuest) && !(n.key === 'schedule' && !user?.canSchedule))
 }
 
 /** Centred pill nav; the ink selection and its saffron dot slide between items (M14). */

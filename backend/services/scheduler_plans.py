@@ -6,7 +6,7 @@ A plan decides how many stories a day are sent, where, how often and with what:
     ek        1 story a day (one choice), WhatsApp or email, once a day, the card and its "vistar se" slide
     do        2 stories a day (two choices), WhatsApp or email, once a day, two cards and their slides,
               with a caption and hashtags
-    sampoorn  every new story of the day (filters), WhatsApp and email, up to twice a day,
+    sampoorn  every new story of the day (filters), WhatsApp, email or both, up to twice a day,
               the card, the "vistar se" slide, a caption and hashtags
 
 Each plan is paid by the week, the month or the year, by region, at prices set for what people

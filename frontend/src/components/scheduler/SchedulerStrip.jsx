@@ -18,7 +18,7 @@ export default function SchedulerStrip({ className }) {
   const [show, setShow] = useState(false)
 
   useEffect(() => {
-    if (closed() || !user) return
+    if (closed() || !user?.canSchedule) return
     let alive = true
     getSchedule()
       .then((s) => alive && setShow(!s || !['active', 'paused', 'past_due'].includes(s.status)))

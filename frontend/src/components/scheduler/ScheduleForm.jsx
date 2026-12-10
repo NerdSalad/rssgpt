@@ -164,29 +164,30 @@ export default function ScheduleForm({ form, onChange, user, photo, errors = {} 
   return (
     <div className="flex flex-col gap-5">
       <Section n="1" title={t('scheduler.form.where')} hint={both ? t('scheduler.form.whereBoth') : t('scheduler.form.whereOne')}>
-        {both ? (
-          <p className="m-0 rounded-xl bg-saffron-tint px-3.5 py-2.5 text-[15px] text-[#7A2F08]">{t('scheduler.form.bothNote')}</p>
-        ) : (
-          <div role="radiogroup" aria-label={t('scheduler.form.where')} className="grid gap-3 sm:grid-cols-2">
-            {[['whatsapp', 'wa', ChatIcon], ['email', 'mail', MailIcon]].map(([id, k, Icon]) => {
-              const on = form.channels[0] === id
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => set({ channels: [id] })}
-                  className={cx('flex items-center gap-3.5 rounded-[18px] p-3.5 text-left transition-colors', on ? 'border-2 border-saffron bg-[#FFF6EE]' : 'border-[1.5px] border-line bg-white')}
-                >
-                  <span className={cx('grid size-11 place-items-center rounded-xl text-ink', on ? 'bg-saffron' : 'bg-paper')}><Icon size={22} /></span>
-                  <span className="flex flex-col leading-tight"><b className="font-display text-[20px]">{t(`scheduler.form.${k}`)}</b><span className="text-[14px] text-muted">{t(`scheduler.form.${k}Hint`)}</span></span>
+        {/* Ek and Do: one of the two (a radio). Sampoorn: either or both (each a tick box; one stays on). */}
+        <div role={both ? 'group' : 'radiogroup'} aria-label={t('scheduler.form.where')} className="grid gap-3 sm:grid-cols-2">
+          {[['whatsapp', 'wa', ChatIcon], ['email', 'mail', MailIcon]].map(([id, k, Icon]) => {
+            const on = form.channels.includes(id)
+            return (
+              <button
+                key={id}
+                type="button"
+                role={both ? 'checkbox' : 'radio'}
+                aria-checked={on}
+                onClick={() => set({ channels: both ? toggleIn(form.channels, id) : [id] })}
+                className={cx('flex items-center gap-3.5 rounded-[18px] p-3.5 text-left transition-colors', on ? 'border-2 border-saffron bg-[#FFF6EE]' : 'border-[1.5px] border-line bg-white')}
+              >
+                <span className={cx('grid size-11 place-items-center rounded-xl text-ink', on ? 'bg-saffron' : 'bg-paper')}><Icon size={22} /></span>
+                <span className="flex flex-col leading-tight"><b className="font-display text-[20px]">{t(`scheduler.form.${k}`)}</b><span className="text-[14px] text-muted">{t(`scheduler.form.${k}Hint`)}</span></span>
+                {both ? (
+                  <span className={cx('ml-auto grid size-[22px] place-items-center rounded-md border-2', on ? 'border-saffron bg-saffron text-white' : 'border-ink')}>{on && <Icons.Check size={14} />}</span>
+                ) : (
                   <span className="ml-auto grid size-[22px] place-items-center rounded-full border-2 border-ink"><span className={cx('size-2.5 rounded-full', on && 'bg-saffron')} /></span>
-                </button>
-              )
-            })}
-          </div>
-        )}
+                )}
+              </button>
+            )
+          })}
+        </div>
         <div className={cx('grid gap-3', showWa && showMail && 'sm:grid-cols-2')}>
           {showWa && (
             <label className="flex flex-col gap-1.5">

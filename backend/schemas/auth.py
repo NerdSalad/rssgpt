@@ -124,6 +124,8 @@ class UserPublic(BaseModel):
     guest_audience: str | None = None
     is_email_verified: bool
     is_phone_verified: bool
+    # The Scheduler is open to this account (admins only while it is unfinished).
+    can_schedule: bool = False
     auth_providers: list[str]
     created_at: datetime
 
