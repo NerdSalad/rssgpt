@@ -41,7 +41,7 @@ export function QuotaCard({ quota }) {
 function RecentPosts({ posts }) {
   const { t } = useTranslation()
   return (
-    <div className="flex min-h-0 shrink flex-col gap-2 overflow-hidden">
+    <div className="flex shrink-0 flex-col gap-2">
       <div className="flex items-center justify-between">
         <span className="font-mono text-[12.5px] tracking-[.12em] text-[#CFC4B4] uppercase">{t('app.feed.recent')}</span>
         <Link to="/posts" className="rail-focus text-[13px] font-semibold text-[#F5A524] no-underline hover:underline">
@@ -51,9 +51,8 @@ function RecentPosts({ posts }) {
       {posts.length === 0 ? (
         <p className="m-0 text-[13.5px] text-[#CFC4B4]">{t('app.feed.recentEmpty')}</p>
       ) : (
-        // flex-wrap: an item that doesn't fit moves to a second, clipped column,
-        // so a short screen shows fewer posts rather than half of one.
-        <ul className="m-0 flex min-h-0 list-none flex-col flex-wrap gap-2 overflow-hidden p-0">
+        // Shown whole: on a short screen the rail scrolls to them.
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {posts.map((p) => {
             const plat = PLATFORM_BRAND[p.platform] ? p.platform : 'x'
             const tile = PLATFORM_BRAND[plat]
