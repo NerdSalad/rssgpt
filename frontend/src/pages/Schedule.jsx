@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { useGuestSignUp } from '../components/app/GuestLock.jsx'
 import {
   PERIODS, PLAN_IDS, PRICES, blankForm, priceOf, changePlan, confirmPayment, deleteSchedulePhoto, getSchedule, getSchedulePhoto,
   guessRegion, loadRazorpay, reshapeForm, saveSchedule, saveSchedulePhoto, sendSample, startCheckout,
@@ -60,11 +61,14 @@ function Plans({ draft }) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const navigate = useNavigate()
+  // A guest sees the plans; choosing one ends the guest session and opens sign-up (signed in as a
+  // guest, /signup would send it back to /write).
+  const guestSignUp = useGuestSignUp()
   const [region, setRegion] = useState(draft?.region || guessRegion())
   const [period, setPeriod] = useState(draft?.period || 'month')
   const every = t(`scheduler.plans.every.${period}`)
   const pick = (plan) => {
-    if (user?.isGuest) return navigate('/signup')
+    if (user?.isGuest) return guestSignUp()
     navigate(`/schedule/setup?plan=${plan}&region=${region}&period=${period}`)
   }
   return (
@@ -91,7 +95,7 @@ function Plans({ draft }) {
       </ol>
       {user?.isGuest && (
         <p className="m-0 flex flex-wrap items-center gap-3 rounded-[18px] bg-ink px-5 py-4 text-paper">
-          {t('scheduler.plans.guest')} <Link to="/signup" className="font-semibold text-saffron">{t('scheduler.plans.signUp')} →</Link>
+          {t('scheduler.plans.guest')} <button type="button" onClick={guestSignUp} className="font-semibold text-saffron">{t('scheduler.plans.signUp')} →</button>
         </p>
       )}
       <PeriodPicker period={period} onChange={setPeriod} />

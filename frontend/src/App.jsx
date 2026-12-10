@@ -64,9 +64,9 @@ export default function App() {
           <Route path="/analytics" element={<NotForGuest><Analytics /></NotForGuest>} />
           <Route path="/welcome" element={<NotForGuest><Welcome /></NotForGuest>} />
           <Route path="/schedule" element={<ScheduleHome />} />
-          <Route path="/schedule/setup" element={<NotForGuest><ScheduleSetup /></NotForGuest>} />
-          <Route path="/schedule/pay" element={<NotForGuest><SchedulePay /></NotForGuest>} />
-          <Route path="/schedule/done" element={<NotForGuest><ScheduleDone /></NotForGuest>} />
+          <Route path="/schedule/setup" element={<NotForGuest to="/schedule"><ScheduleSetup /></NotForGuest>} />
+          <Route path="/schedule/pay" element={<NotForGuest to="/schedule"><SchedulePay /></NotForGuest>} />
+          <Route path="/schedule/done" element={<NotForGuest to="/schedule"><ScheduleDone /></NotForGuest>} />
         </Route>
         {SbKit && <Route path="/sb-kit" element={<SbKit />} />}
         {REMOVED.map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}

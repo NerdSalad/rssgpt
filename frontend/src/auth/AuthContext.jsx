@@ -87,8 +87,8 @@ export function RequireAuth({ children }) {
 }
 
 /** A page a guest account has no use for (its profile is ready-made): back to the news. */
-export function NotForGuest({ children }) {
+export function NotForGuest({ children, to = '/write' }) {
   const { user } = useAuth()
-  if (user?.isGuest) return <Navigate to="/write" replace />
+  if (user?.isGuest) return <Navigate to={to} replace />
   return children
 }
