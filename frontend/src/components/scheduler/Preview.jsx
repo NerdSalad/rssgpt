@@ -48,10 +48,13 @@ export function MiniCard({ headline, tenant = 'bjp', look, layout, author, role,
 }
 
 export default function Preview({ form, author, role, photo, compact = false }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // The cards are Hindi, as they are sent; the caption is in the language the form chose.
+  const hi = i18n.getFixedT('hi')
+  const capT = i18n.getFixedT(form.caption_lang === 'en' ? 'en' : 'hi')
   const mailOnly = form.channels.length === 1 && form.channels[0] === 'email'
   const ch = form.channels.map((c) => t(c === 'whatsapp' ? 'scheduler.form.wa' : 'scheduler.form.mail')).join(' + ')
-  const cards = previewCards(form, t)
+  const cards = previewCards(form, hi)
   const ex = form.extras || {}
   return (
     <div className="sched-pop rounded-[28px] bg-ink p-2.5" key={`${form.plan}-${mailOnly}`}>
@@ -66,10 +69,16 @@ export default function Preview({ form, author, role, photo, compact = false }) 
           </span>
         </div>
         <div className={cx('flex flex-col gap-2.5 p-3.5', compact ? 'min-h-0' : 'min-h-[360px]')}>
+          {ex.slide && (
+            <p className="m-0 flex items-start gap-2 self-stretch rounded-xl bg-white/70 px-3 py-2 text-[13px] leading-[1.45] text-ink-2">
+              <span aria-hidden="true" className="mt-px grid size-[18px] shrink-0 place-items-center rounded-full bg-saffron text-[11px] font-bold text-white">+</span>
+              {t('scheduler.form.pvSlideNote')}
+            </p>
+          )}
           {cards.map((c, i) => (
             <div key={`${c.headline}-${i}-${c.slide ? 's' : 'c'}`} className={cx('self-start rounded-[14px] bg-white p-1.5 shadow-[0_1px_1px_rgba(0,0,0,.15)]', mailOnly ? 'w-[62%]' : 'w-[78%]')}>
               <MiniCard
-                headline={c.slide ? t('scheduler.form.pvSlide') : c.headline}
+                headline={c.slide ? hi('scheduler.form.pvSlide') : c.headline}
                 tenant={c.tenant}
                 look={form.card.look}
                 layout={form.card.layout}
@@ -77,11 +86,11 @@ export default function Preview({ form, author, role, photo, compact = false }) 
                 role={role}
                 photo={photo}
                 slide={c.slide}
-                slideBody={t('scheduler.form.pvSlideBody')}
+                slideBody={hi('scheduler.form.pvSlideBody')}
               />
               {c.caption && (ex.caption || ex.hashtags) && (
                 <p className="m-1 mt-1.5 text-[13px] leading-[1.45] text-ink">
-                  {ex.caption ? t('scheduler.form.pvCaption') : c.headline} {ex.hashtags && <span className="text-[#1A5FB4]">{t('scheduler.form.pvTags')}</span>}
+                  {ex.caption ? capT('scheduler.form.pvCaption') : c.headline} {ex.hashtags && <span className="text-[#1A5FB4]">{capT('scheduler.form.pvTags')}</span>}
                 </p>
               )}
             </div>

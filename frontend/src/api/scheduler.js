@@ -6,8 +6,8 @@ import { track } from '../analytics/tracker.js'
 // The same table as backend/services/scheduler_plans.py: the page can draw before /plans answers.
 export const PLAN_IDS = ['ek', 'do', 'sampoorn']
 export const PLAN_RULES = {
-  ek: { choices: 1, channelsMax: 1, timesMax: 1, slide: false, caption: false, stories: 1 },
-  do: { choices: 2, channelsMax: 1, timesMax: 1, slide: false, caption: true, stories: 2 },
+  ek: { choices: 1, channelsMax: 1, timesMax: 1, slide: true, caption: false, stories: 1 },
+  do: { choices: 2, channelsMax: 1, timesMax: 1, slide: true, caption: true, stories: 2 },
   sampoorn: { choices: 0, channelsMax: 2, timesMax: 2, slide: true, caption: true, stories: null },
 }
 // Billed every week, month or year. A year is ten months (two free); a week is about half a month.
@@ -76,7 +76,7 @@ export function blankForm(plan, user, region = 'in', period = 'month') {
     whatsapp: user?.phone || '', email: user?.email || '', wa_opt_in: false,
     choices: plan === 'ek' ? [choice('party', 'national')] : plan === 'do' ? [choice('party', 'national'), choice('opposition', 'state')] : [],
     filters: plan === 'sampoorn' ? { parties: ['bjp', 'congress', 'samajwadi'], levels: ['national', 'state'], states: [], issues: [] } : null,
-    extras: { slide: plan === 'sampoorn', caption: plan !== 'ek', hashtags: plan !== 'ek' },
+    extras: { slide: true, caption: plan !== 'ek', hashtags: plan !== 'ek' },
     caption_lang: 'hi',
     times: plan === 'sampoorn' ? ['08:00', '19:00'] : ['08:00'],
     card: { look: 'dark', layout: 'classic', name: '', role: '' },

@@ -5,8 +5,8 @@ gets the latest stories as ready image cards (their photo and name on them) on W
 
 | Plan     | Stories                 | Where               | Times a day | With the card                       | India: week / month / year |
 |----------|-------------------------|---------------------|-------------|-------------------------------------|---------------------------------|
-| Ek       | 1 (one choice)          | WhatsApp or email   | 1           | the headline card                   | ₹79 / ₹149 / ₹1,490            |
-| Do       | 2 (two choices)         | WhatsApp or email   | 1           | two headline cards, caption, hashtags | ₹149 / ₹299 / ₹2,990            |
+| Ek       | 1 (one choice)          | WhatsApp or email   | 1           | the card and its "vistar se" slide | ₹79 / ₹149 / ₹1,490            |
+| Do       | 2 (two choices)         | WhatsApp or email   | 1           | two cards, their slides, caption, hashtags | ₹149 / ₹299 / ₹2,990            |
 | Sampoorn | every new story (≤12)   | WhatsApp and email  | up to 2     | card, "vistar se" slide, caption, hashtags | ₹299 / ₹599 / ₹5,990     |
 
 A year is ten months (two free); a week is about half a month, so four weeks cost about twice a month and a month is plainly the better deal. A paid

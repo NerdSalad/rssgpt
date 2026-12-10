@@ -3,8 +3,8 @@ The Scheduler's three plans and their prices: one place for the API, the worker 
 
 A plan decides how many stories a day are sent, where, how often and with what:
 
-    ek        1 story a day (one choice), WhatsApp or email, once a day, the headline card
-    do        2 stories a day (two choices), WhatsApp or email, once a day, two headline cards
+    ek        1 story a day (one choice), WhatsApp or email, once a day, the card and its "vistar se" slide
+    do        2 stories a day (two choices), WhatsApp or email, once a day, two cards and their slides,
               with a caption and hashtags
     sampoorn  every new story of the day (filters), WhatsApp and email, up to twice a day,
               the card, the "vistar se" slide, a caption and hashtags
@@ -41,8 +41,8 @@ class Plan:
 
 
 PLANS: dict[str, Plan] = {
-    "ek": Plan("ek", 1, 1, 1, 1, False, False),
-    "do": Plan("do", 2, 2, 1, 1, False, True),
+    "ek": Plan("ek", 1, 1, 1, 1, True, False),
+    "do": Plan("do", 2, 2, 1, 1, True, True),
     "sampoorn": Plan("sampoorn", None, 0, 2, 2, True, True),
 }
 

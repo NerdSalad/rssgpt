@@ -53,7 +53,7 @@ def test_ek_and_do_send_to_one_channel_once_a_day():
     with pytest.raises(ValidationError):
         form("do", choices=[{"source": "party"}])  # Do asks for two
     f = form("ek", extras={"slide": True, "caption": True, "hashtags": True})
-    assert f.extras.slide is f.extras.caption is f.extras.hashtags is False  # not in Ek
+    assert f.extras.caption is f.extras.hashtags is False and f.extras.slide  # Ek: the slide, no caption
 
 
 def test_sampoorn_sends_both_twice_with_filters_not_choices():
@@ -179,12 +179,12 @@ def test_week_month_and_year_prices():
 
 
 
-def test_do_sends_captions_and_hashtags_but_not_the_slide():
+def test_every_plan_sends_the_slide_and_do_the_captions():
     two = [{"source": "party"}, {"source": "opposition"}]
     do = form("do", choices=two, extras={"slide": True, "caption": True, "hashtags": True})
-    assert (do.extras.caption, do.extras.hashtags, do.extras.slide) == (True, True, False)
-    ek = form("ek", extras={"caption": True, "hashtags": True})
-    assert (ek.extras.caption, ek.extras.hashtags) == (False, False)
+    assert (do.extras.caption, do.extras.hashtags, do.extras.slide) == (True, True, True)
+    ek = form("ek", extras={"slide": True, "caption": True, "hashtags": True})
+    assert (ek.extras.caption, ek.extras.hashtags, ek.extras.slide) == (False, False, True)
 
 def test_period_is_saved_charged_and_kept(svc, dev_payments, monkeypatch):
     out = svc.save("u1", form("ek", period="year"))

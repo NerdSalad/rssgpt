@@ -4,7 +4,6 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PLAN_RULES, TIMES } from '../../api/scheduler'
-import { TOPIC_FILTERS } from '../../data/issues'
 import { STATE_NAMES } from '../../data/indianStatesCities'
 import { regionName } from '../../data/regions'
 import { cx, Icons, Select, TextInput } from '../sb'
@@ -39,6 +38,26 @@ function Label({ children }) {
   return <span className="text-[13px] font-semibold text-muted">{children}</span>
 }
 
+/** A dropdown with its label; once something is picked, a green tick before it says so. */
+function Picked({ label, value, onChange, invalid, children }) {
+  const on = value != null && value !== ''
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label>{label}</Label>
+      <div className="relative">
+        <Select value={value || ''} onChange={onChange} invalid={invalid} aria-label={label} className={cx('h-12 bg-card', on && 'border-success! pl-12!')}>
+          {children}
+        </Select>
+        {on && (
+          <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-success text-white">
+            <Icons.Check size={14} />
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function ChoiceCard({ choice, index, titled, onChange, userState, error }) {
   const { t, i18n } = useTranslation()
   const set = (patch) => onChange({ ...choice, ...patch })
@@ -46,46 +65,32 @@ function ChoiceCard({ choice, index, titled, onChange, userState, error }) {
   return (
     <div className="flex flex-col gap-3 rounded-[18px] border-[1.5px] border-line bg-paper p-4">
       {titled && <b className="font-display text-[22px] leading-none">{t('scheduler.form.story', { n: index + 1 })}</b>}
-      <div className="flex flex-col gap-1.5">
-        <Label>{t('scheduler.form.whose')}</Label>
-        <div className="flex flex-wrap gap-2">
-          {['party', 'opposition'].map((s) => (
-            <Chip key={s} on={choice.source === s} onClick={() => set({ source: s })}>{t(`scheduler.form.${s}`)}</Chip>
-          ))}
-        </div>
-      </div>
+      <Picked label={t('scheduler.form.whose')} value={choice.source} onChange={(e) => set({ source: e.target.value })}>
+        {['party', 'opposition'].map((v) => <option key={v} value={v}>{t(`scheduler.form.${v}`)}</option>)}
+      </Picked>
       {choice.source === 'opposition' && (
-        <div className="sched-rise flex flex-col gap-1.5">
-          <Label>{t('scheduler.form.whichOpp')}</Label>
-          <div className="flex flex-wrap gap-2">
-            {[['all', 'oppAll'], ['congress', 'congress'], ['samajwadi', 'samajwadi']].map(([v, k]) => (
-              <Chip key={v} on={choice.opposition === v} onClick={() => set({ opposition: v })}>{t(`scheduler.form.${k}`)}</Chip>
-            ))}
-          </div>
+        <div className="sched-rise">
+          <Picked label={t('scheduler.form.whichOpp')} value={choice.opposition} onChange={(e) => set({ opposition: e.target.value })}>
+            {[['all', 'oppAll'], ['congress', 'congress'], ['samajwadi', 'samajwadi']].map(([v, k]) => <option key={v} value={v}>{t(`scheduler.form.${k}`)}</option>)}
+          </Picked>
         </div>
       )}
-      <div className="flex flex-col gap-1.5">
-        <Label>{t('scheduler.form.level')}</Label>
-        <div className="flex flex-wrap gap-2">
-          <Chip on={choice.level === 'national'} onClick={() => set({ level: 'national', state: null })}>{t('scheduler.form.national')}</Chip>
-          <Chip on={choice.level === 'state'} onClick={() => set({ level: 'state', state })}>
-            {t('scheduler.form.stateLevel')}{choice.level === 'state' && state ? ` · ${regionName(state, i18n.language)}` : ''}
-          </Chip>
-        </div>
-        {choice.level === 'state' && (
-          <Select value={choice.state || ''} onChange={(e) => set({ state: e.target.value })} invalid={error === 'state'} aria-label={t('scheduler.form.pickState')} className="mt-1 h-12 bg-card">
+      <Picked
+        label={t('scheduler.form.level')}
+        value={choice.level}
+        onChange={(e) => set(e.target.value === 'state' ? { level: 'state', state } : { level: 'national', state: null })}
+      >
+        <option value="national">{t('scheduler.form.national')}</option>
+        <option value="state">{t('scheduler.form.stateLevel')}</option>
+      </Picked>
+      {choice.level === 'state' && (
+        <div className="sched-rise">
+          <Picked label={t('scheduler.form.whichState')} value={choice.state} onChange={(e) => set({ state: e.target.value })} invalid={error === 'state'}>
             <option value="">{t('scheduler.form.pickState')}</option>
-            {STATE_NAMES.map((s) => <option key={s} value={s}>{regionName(s, i18n.language)}</option>)}
-          </Select>
-        )}
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>{t('scheduler.form.issue')}</Label>
-        <Select value={choice.issue || ''} onChange={(e) => set({ issue: e.target.value || null })} aria-label={t('scheduler.form.issue')} className="h-12 bg-card">
-          <option value="">{t('scheduler.form.anyIssue')}</option>
-          {TOPIC_FILTERS.map((i) => <option key={i.slug} value={i.slug}>{t(`issues.${i.slug}.title`)}</option>)}
-        </Select>
-      </div>
+            {STATE_NAMES.map((v) => <option key={v} value={v}>{regionName(v, i18n.language)}</option>)}
+          </Picked>
+        </div>
+      )}
     </div>
   )
 }
@@ -263,15 +268,13 @@ export default function ScheduleForm({ form, onChange, user, photo, errors = {} 
             <p className="m-0 text-[14px] text-muted">{t('scheduler.form.allNote')}</p>
           </>
         )}
-        <div className="grid gap-4 border-t border-line pt-4 md:grid-cols-[auto_auto_1fr]">
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('scheduler.form.look')}</Label>
-            <div className="flex gap-2">{['dark', 'light'].map((v) => <Chip key={v} on={form.card.look === v} onClick={() => set({ card: { ...form.card, look: v } })}>{t(`scheduler.form.${v}`)}</Chip>)}</div>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('scheduler.form.layout')}</Label>
-            <div className="flex flex-wrap gap-2">{['classic', 'banner', 'stage'].map((v) => <Chip key={v} on={form.card.layout === v} onClick={() => set({ card: { ...form.card, layout: v } })}>{t(`scheduler.form.${v}`)}</Chip>)}</div>
-          </div>
+        <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+          <Picked label={t('scheduler.form.look')} value={form.card.look} onChange={(e) => set({ card: { ...form.card, look: e.target.value } })}>
+            {['dark', 'light'].map((v) => <option key={v} value={v}>{t(`scheduler.form.${v}`)}</option>)}
+          </Picked>
+          <Picked label={t('scheduler.form.layout')} value={form.card.layout} onChange={(e) => set({ card: { ...form.card, layout: e.target.value } })}>
+            {['classic', 'banner', 'stage'].map((v) => <option key={v} value={v}>{t(`scheduler.form.${v}`)}</option>)}
+          </Picked>
         </div>
         <div className="border-t border-line pt-4">
           <PhotoRow photo={photo} author={user?.name} role={profileRole(user)} card={form.card} onCard={(p) => set({ card: { ...form.card, ...p } })} />
