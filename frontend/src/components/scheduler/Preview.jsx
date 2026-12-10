@@ -2,6 +2,7 @@
 // code, with their photo and name) in a chat, or in a mail on the email channel.
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { bjpCardOptions } from '../../data/bjpLeaders'
 import { cx } from '../sb'
 import { previewCards, timesText } from './format'
 
@@ -26,7 +27,7 @@ export function MiniCard({ headline, tenant = 'bjp', look, layout, author, role,
           const { drawPostImage } = await import('../../utils/postImage.js')
           await drawPostImage(canvas, {
             ...base, headline, body: '', photo, placeholder: !photo,
-            template: opposition ? 'attack' : layout, against: opposition ? tenant : 'congress',
+            ...(opposition ? { template: 'attack', look: 'light', against: tenant } : bjpCardOptions(layout, look)),
           })
         }
         if (alive) setReady(true)

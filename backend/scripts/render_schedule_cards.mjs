@@ -45,6 +45,7 @@ try {
         const m = await import('/src/utils/postImage.js')
         const d = await import('/src/utils/detailImage.js')
         const pr = await import('/src/data/partyRoles.js')
+        const bl = await import('/src/data/bjpLeaders.js')
         // A profile post is an id (rashtriya_pravakta); the card shows its Hindi name. Typed text stays as it is.
         const role = pr.findRole(item.role) ? pr.roleLabel(item.role, 'hi', item.morchaPost) : item.role || ''
         const scale = item.scale || 1
@@ -54,7 +55,9 @@ try {
           hashtags: [], card: { kicker: item.kicker || '' },
         }
         const card = document.createElement('canvas')
-        await m.drawPostImage(card, { ...base, headline: item.headline, body: '', photo: item.photo || '', template: item.template || 'classic', against: item.against || 'congress' })
+        // The app's current card: the template with its leaders and look (bjpCardOptions), as the preview draws it.
+        const tpl = opposition ? { template: 'attack', look: 'light', against: item.against || 'congress' } : bl.bjpCardOptions(item.template || 'classic', item.look || 'dark')
+        await m.drawPostImage(card, { ...base, headline: item.headline, body: '', photo: item.photo || '', ...tpl })
         const a = card.toDataURL('image/jpeg', 0.92)
         card.width = 0; card.height = 0
         let b = ''

@@ -114,6 +114,18 @@ export function stageLeaders(team) {
   return { front: [`/leaders/${STAGE_MIDDLE}.webp`], team: row.map((s) => `/leaders/${s}.webp`) }
 }
 
+/**
+ * Everything the card's drawing needs for a BJP template, as the app draws it: the template, its
+ * leaders and its look (banner and stage have the light one only). The Scheduler's preview and its
+ * server renderer use this too, so the cards they show and send are the app's current ones.
+ */
+export function bjpCardOptions(template, look = 'dark', front = DEFAULT_FRONT, team = DEFAULT_TEAM) {
+  const one = ONE_LOOK.includes(template) ? 'light' : look
+  if (template === 'stage') return { template, look: one, ...stageLeaders(team) }
+  if (template === 'banner') return { template, look: one, ...bannerLeaders(front, team) }
+  return { template: 'classic', look, ...cardLeaders(front, team) }
+}
+
 /** The writer's choice, kept on this device. */
 const KEY = 'rssgpt.bjpCard'
 export function savedCardChoice() {
