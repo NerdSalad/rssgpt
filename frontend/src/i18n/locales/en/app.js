@@ -412,6 +412,7 @@ export default {
   guest: {
     name: 'Vikram Aryavart',
     initial: 'N',
+    badge: 'Guest account',
     signUp: 'Sign up free',
     locked: 'This is for signed-up accounts. Sign up free.',
   },

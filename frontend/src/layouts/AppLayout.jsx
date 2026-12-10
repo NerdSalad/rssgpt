@@ -155,6 +155,9 @@ function AccountMenu({ onAudience }) {
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border-[1.5px] border-ink bg-saffron font-display text-[17px] font-bold text-ink">{initial}</span>
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-[15px] font-semibold text-ink">{user?.isGuest ? t('app.guest.name') : (user?.name || t('app.account'))}</span>
+              {user?.isGuest && (
+                <span className="mt-0.5 self-start rounded-full bg-saffron-tint px-2 py-0.5 text-[12px] font-semibold text-saffron-deep">{t('app.guest.badge')}</span>
+              )}
               {!user?.isGuest && (user?.email || user?.phone) && (
                 <span className="truncate text-[13px] text-muted">{user.email || showPhone(user.phone)}</span>
               )}
