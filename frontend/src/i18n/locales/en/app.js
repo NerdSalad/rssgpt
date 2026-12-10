@@ -32,7 +32,7 @@ export default {
     photoTurnRight: 'Turn right',
     photoTurnNote: 'Photo on its side? Turn it straight with the arrows.',
     photoWorking: 'Removing the background…',
-    photoNote: 'Its background is removed on this phone. When you make an image, a small preview of the card, with your photo, is kept for our team.',
+    photoNote: 'Its background is removed on our server (the photo is not kept there). When you make an image, a small preview of the card, with your photo, is kept for our team.',
     photoFailed: 'Could not find a person in that photo. Try a clear photo of you, facing the camera.',
     make: 'Make an image',
     preview: 'The narrative as an image',

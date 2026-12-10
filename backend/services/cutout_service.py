@@ -1,0 +1,102 @@
+"""
+The writer's photo, its person marked on the server: BiRefNet (MIT; the lite
+ONNX, 224 MB, baked into the Lambda image by Dockerfile.lambda) gives a mask
+cleaner than the phone's own small model can, round hair, an arm in bright
+light, or a dark trouser leg at night.
+
+Only the mask goes back (a greyscale PNG the size of the photo sent): the
+phone lays it over its own copy and crops, as before. The photo is not kept.
+
+A day's cap per account keeps a misused account from running up the bill.
+"""
+from __future__ import annotations
+
+import io
+import os
+import threading
+from datetime import datetime, timedelta, timezone
+
+import numpy as np
+
+# Put there by Dockerfile.lambda; elsewhere set CUTOUT_MODEL (rembg keeps it in ~/.rembg/models/birefnet-general-lite/).
+MODEL_PATH = os.getenv("CUTOUT_MODEL", "/opt/cutout/birefnet-general-lite.onnx")
+SIZE = 1024  # the model's own input
+MAX_SIDE = 1600  # the photo is taken at up to this size; larger is shrunk
+DAILY_CAP = int(os.getenv("CUTOUT_DAILY_CAP", "40"))
+MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+IST = timezone(timedelta(hours=5, minutes=30))
+
+_session = None
+_lock = threading.Lock()
+
+
+class CutoutUnavailable(RuntimeError):
+    """No model here (a local run without it): the phone uses its own."""
+
+
+class TooMany(RuntimeError):
+    """The day's cap is used."""
+
+
+def _get_session():
+    global _session
+    if _session is not None:
+        return _session
+    with _lock:
+        if _session is None:
+            if not os.path.exists(MODEL_PATH):
+                raise CutoutUnavailable("the cutout model is not here")
+            import onnxruntime as ort
+
+            opts = ort.SessionOptions()
+            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            _session = ort.InferenceSession(MODEL_PATH, sess_options=opts, providers=["CPUExecutionProvider"])
+    return _session
+
+
+def person_mask(image_bytes: bytes, run=None) -> bytes:
+    """A photo (JPEG / PNG / WebP bytes) -> the person's mask, a greyscale PNG of the photo's size.
+
+    `run`: the model, for tests (a function from the 1x3x1024x1024 input to its logits).
+    """
+    from PIL import Image, ImageOps
+
+    try:
+        img = Image.open(io.BytesIO(image_bytes))
+        img = ImageOps.exif_transpose(img).convert("RGB")
+    except Exception as exc:  # not an image
+        raise ValueError("not an image") from exc
+    if max(img.size) > MAX_SIDE:
+        img.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
+
+    x = np.asarray(img.resize((SIZE, SIZE), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
+    x = ((x - MEAN) / STD).transpose(2, 0, 1)[None].astype(np.float32)
+    if run is None:
+        session = _get_session()
+        name = session.get_inputs()[0].name
+        logits = session.run(None, {name: x})[0]
+    else:
+        logits = run(x)
+    pred = 1.0 / (1.0 + np.exp(-np.asarray(logits, dtype=np.float32)[0, 0]))
+    lo, hi = float(pred.min()), float(pred.max())
+    pred = (pred - lo) / (hi - lo) if hi > lo else np.zeros_like(pred)
+    mask = Image.fromarray((pred * 255).astype("uint8"), mode="L").resize(img.size, Image.Resampling.BILINEAR)
+    out = io.BytesIO()
+    mask.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+def count_use(db, user_id: str, now: datetime | None = None) -> int:
+    """One more cutout for this account today (India time); TooMany past the cap."""
+    day = (now or datetime.now(timezone.utc)).astimezone(IST).strftime("%Y-%m-%d")
+    doc = db["photo_cutouts"].find_one_and_update(
+        {"user_id": user_id, "day": day},
+        {"$inc": {"n": 1}, "$setOnInsert": {"created_at": datetime.now(timezone.utc)}},
+        upsert=True,
+        return_document=True,
+    )
+    n = int((doc or {}).get("n", 1))
+    if n > DAILY_CAP:
+        raise TooMany("too many photos today")
+    return n

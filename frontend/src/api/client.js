@@ -140,3 +140,19 @@ export async function request(path, { method = 'GET', body, query, signal, auth 
   trackApi(method, path, data)
   return data
 }
+
+/**
+ * A POST of raw bytes (a photo) whose answer is bytes too (an image): a Blob.
+ * Signed in as for request(): one refresh on a 401, then one try more.
+ */
+export async function postBytes(path, blob, { signal, retry = true } = {}) {
+  const token = getToken()
+  const headers = { Accept: 'image/png', 'Content-Type': blob.type || 'application/octet-stream' }
+  if (token) headers.Authorization = `Bearer ${token}`
+  const res = await rawFetch(new URL(BASE + path, window.location.origin), { method: 'POST', headers, body: blob, signal })
+  if (res.status === 401 && token && retry && getToken() === token && (await refreshSession())) {
+    return postBytes(path, blob, { signal, retry: false })
+  }
+  if (!res.ok) throw toApiError(res, await res.json().catch(() => null))
+  return res.blob()
+}
