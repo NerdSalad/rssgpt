@@ -41,8 +41,9 @@ function Label({ children }) {
 /** A dropdown with its label; once something is picked, a green tick before it says so. */
 function Picked({ label, value, onChange, invalid, children }) {
   const on = value != null && value !== ''
+  // The open one is lifted over the dropdowns below it (its list would otherwise slide under the next one).
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="relative flex flex-col gap-1.5 focus-within:z-30">
       <Label>{label}</Label>
       <div className="relative">
         <Select value={value || ''} onChange={onChange} invalid={invalid} aria-label={label} className={cx('h-12 bg-card', on && 'border-success! pl-12!')}>
@@ -69,7 +70,7 @@ function ChoiceCard({ choice, index, titled, onChange, userState, error }) {
         {['party', 'opposition'].map((v) => <option key={v} value={v}>{t(`scheduler.form.${v}`)}</option>)}
       </Picked>
       {choice.source === 'opposition' && (
-        <div className="sched-rise">
+        <div className="sched-rise relative focus-within:z-30">
           <Picked label={t('scheduler.form.whichOpp')} value={choice.opposition} onChange={(e) => set({ opposition: e.target.value })}>
             {[['all', 'oppAll'], ['congress', 'congress'], ['samajwadi', 'samajwadi']].map(([v, k]) => <option key={v} value={v}>{t(`scheduler.form.${k}`)}</option>)}
           </Picked>
@@ -84,7 +85,7 @@ function ChoiceCard({ choice, index, titled, onChange, userState, error }) {
         <option value="state">{t('scheduler.form.stateLevel')}</option>
       </Picked>
       {choice.level === 'state' && (
-        <div className="sched-rise">
+        <div className="sched-rise relative focus-within:z-30">
           <Picked label={t('scheduler.form.whichState')} value={choice.state} onChange={(e) => set({ state: e.target.value })} invalid={error === 'state'}>
             <option value="">{t('scheduler.form.pickState')}</option>
             {STATE_NAMES.map((v) => <option key={v} value={v}>{regionName(v, i18n.language)}</option>)}
