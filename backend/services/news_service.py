@@ -20,11 +20,15 @@ _SPEAKER_ALIASES = {
 def _speaker(doc: dict) -> dict | None:
     """
     Who spoke, as {"hi", "en"}: RSS-GPT's topic card for a party story, or the
-    name on a Sangh story ("अज्ञात", unknown, is left out).
+    name on a Sangh story ("अज्ञात", unknown, is left out). A card with no name whose
+    words are an anchor's or reporter's says so ({"hi": "एंकर", "en": "Anchor", "anchor": True}).
     """
-    card = (doc.get("rss_card") or {}).get("speaker") or {}
+    rss_card = doc.get("rss_card") or {}
+    card = rss_card.get("speaker") or {}
     if card.get("hi"):
-        return card
+        return {"hi": card["hi"], "en": card.get("en") or card["hi"]}
+    if rss_card.get("speaker_anchor"):
+        return {"hi": "एंकर", "en": "Anchor", "anchor": True}
     name = doc.get("speaker")
     if isinstance(name, str) and name.strip() and name.strip() != "अज्ञात":
         name = _SPEAKER_ALIASES.get(name.strip(), name.strip())

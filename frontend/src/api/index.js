@@ -145,7 +145,8 @@ function toStory(n, lang) {
     // Who held the press conference or gave the speech (the main one).
     speaker: (lang === 'en' ? n.speaker?.en : n.speaker?.hi) || n.speaker?.hi || '',
     // The same in Hindi, for the image card (always Hindi).
-    speakerHi: n.speaker?.hi || '',
+    // An anchor is shown as the speaker, but no card names the anchor as who made a claim.
+    speakerHi: n.speaker?.anchor ? '' : n.speaker?.hi || '',
   }
 }
 

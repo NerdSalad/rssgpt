@@ -250,14 +250,18 @@ How to tell who it is, from what is there only:
   लोकसभा में नेता प्रतिपक्ष (Leader of Opposition) = राहुल गांधी / Rahul Gandhi; कांग्रेस अध्यक्ष = मल्लिकार्जुन खड़गे / Mallikarjun Kharge;
   समाजवादी पार्टी के अध्यक्ष = अखिलेश यादव / Akhilesh Yadav.
 If none of these makes it certain (a narrator's explainer, a news report, people in the street, a voice with no name or office), answer with empty strings. Never guess from style or topic alone.
-Return only one JSON object: {"hi": "the name in Hindi (Devanagari), with no honorific like श्री or जी", "en": "the name in English, with no honorific"}"""
+"anchor": true when no leader can be named and the words are mostly an anchor's, presenter's, reporter's or narrator's (a news bulletin, an explainer, a host talking to the camera); otherwise false. A leader you name is never the anchor.
+Return only one JSON object: {"hi": "the name in Hindi (Devanagari), with no honorific like श्री or जी", "en": "the name in English, with no honorific", "anchor": false}"""
 
 
 def find_speaker(*, client, model: str, title: str, lines: list[str], channel: str = "", more: list[str] | None = None,
                  description: str = "") -> dict[str, str]:
-    """{"hi", "en"}: the video's main speaker from its channel, title, description and transcript, or empty strings."""
+    """
+    {"hi", "en", "anchor"}: the video's main speaker from its channel, title, description and transcript, or empty
+    strings; "anchor" is True when nobody is named and an anchor, reporter or narrator does the talking.
+    """
     if not title and not lines:
-        return {"hi": "", "en": ""}
+        return {"hi": "", "en": "", "anchor": False}
     desc = f"\nVideo description:\n{description[:1500]}\n" if description.strip() else ""
     user_msg = (f"Channel: {channel or '(unknown)'}\nVideo title: {title or '(unknown)'}\n{desc}\nOpening of the transcript:\n"
                 + "\n".join(lines[:25]) + ("\n\nLines from its topics:\n" + "\n".join((more or [])[:60]) if more else ""))
@@ -271,7 +275,8 @@ def find_speaker(*, client, model: str, title: str, lines: list[str], channel: s
     data = _json(resp.choices[0].message.content or "")
     data = data if isinstance(data, dict) else {}
     clean = lambda v: re.sub(r"^(श्री|श्रीमती|डॉ\.?|Shri|Smt\.?|Dr\.?)\s+|\s+जी$", "", str(v or "").strip()).strip()[:60]
-    return {"hi": clean(data.get("hi")), "en": clean(data.get("en"))}
+    hi, en = clean(data.get("hi")), clean(data.get("en"))
+    return {"hi": hi, "en": en, "anchor": not hi and data.get("anchor") is True}
 
 
 # ---------------------------------------------------------------- step 2: a post

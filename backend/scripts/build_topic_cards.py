@@ -316,9 +316,9 @@ def speakers_from_descriptions(cards, docs: list[dict], client=None) -> None:
             except Exception as exc:  # noqa: BLE001
                 print(f"  speaker (description) failed: {exc}", flush=True)
                 continue
-            upd = {"speaker_v": SPEAKER_V_DESCRIPTION}
+            upd = {"speaker_v": SPEAKER_V_DESCRIPTION, "speaker_anchor": speaker["anchor"]}
             if speaker["hi"]:
-                upd.update(speaker=speaker, speaker_src="description")
+                upd.update(speaker={"hi": speaker["hi"], "en": speaker["en"]}, speaker_src="description")
             for d in group:
                 cards.update_one({"news_oid": d["_id"], "speaker.hi": ""}, {"$set": upd})
             found += bool(speaker["hi"])
@@ -394,8 +394,10 @@ def add_speakers(cards, docs: list[dict], client=None) -> None:
     by_id = {d["_id"]: d for d in docs}
     # No speaker yet, or none found before the transcript openings were read.
     # Version 3 reads the channel and the offices too: cards left nameless before are tried again.
+    # A nameless card not yet asked whether an anchor does the talking (speaker_anchor) is asked once more.
     missing = list(cards.find({"news_oid": {"$in": list(by_id)}, "$or": [
-        {"speaker": {"$exists": False}}, {"speaker.hi": "", "speaker_v": {"$lt": 3}}]}, {"news_oid": 1}))
+        {"speaker": {"$exists": False}}, {"speaker.hi": "", "speaker_v": {"$lt": 3}},
+        {"speaker.hi": "", "speaker_anchor": {"$exists": False}}]}, {"news_oid": 1}))
     if not missing:
         return
     titles = video_titles()
@@ -420,10 +422,16 @@ def add_speakers(cards, docs: list[dict], client=None) -> None:
             except Exception as exc:  # noqa: BLE001
                 print(f"  speaker failed: {exc}", flush=True)
                 continue
+            # Only a nameless card is written (a name found by another pass stays); the version never goes back.
             for d in group:
-                cards.update_one({"news_oid": d["_id"]}, {"$set": {"speaker": speaker, "speaker_v": 3}})
+                cards.update_one(
+                    {"news_oid": d["_id"], "$or": [{"speaker": {"$exists": False}}, {"speaker.hi": ""}]},
+                    {"$set": {"speaker": {"hi": speaker["hi"], "en": speaker["en"]}, "speaker_anchor": speaker["anchor"]},
+                     "$max": {"speaker_v": 3}},
+                )
             found += bool(speaker["hi"])
-            print(f"  speaker {vid}: {speaker['hi'] or '-'} / {speaker['en'] or '-'}  ({titles.get(vid, '')[:60]})", flush=True)
+            who = speaker["hi"] or ("(anchor)" if speaker["anchor"] else "-")
+            print(f"  speaker {vid}: {who} / {speaker['en'] or '-'}  ({titles.get(vid, '')[:60]})", flush=True)
     print(f"speakers: {found} of {len(per_video)} videos named", flush=True)
 
 
