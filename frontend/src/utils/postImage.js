@@ -1064,7 +1064,7 @@ export const AGAINST = {
  */
 async function drawAttack(canvas, {
   headline, body = '', card = {}, author = '', role = '', photo = '', against = 'congress',
-  placeholder = false, photoLabel = '', handles = null, format = 'square', scale = 1, split = false, speaker = '',
+  placeholder = false, photoLabel = '', handles = null, format = 'square', scale = 1, split = false, speaker = '', team = null,
 }) {
   const A = AGAINST[against] || AGAINST.congress;
   const T = LOOKS.light.bjp;
@@ -1078,7 +1078,10 @@ async function drawAttack(canvas, {
   canvas.height = Math.round(HT * scale);
   const ctx = canvas.getContext('2d');
   await loadFonts();
-  const [logo, meImg, sym] = await Promise.all([loadImage(PARTIES.bjp.logo), loadImage(photo || (placeholder ? SAMPLE_MAN : '')), loadImage(A.symbol)]);
+  // The party's leaders (up to four, round, top left); none keeps the BJP's mark in the middle.
+  const teamSrc = (Array.isArray(team) ? team : []).filter(Boolean).slice(0, 4);
+  const [logo, meImg, sym, ...teamImgs] = await Promise.all([loadImage(PARTIES.bjp.logo), loadImage(photo || (placeholder ? SAMPLE_MAN : '')), loadImage(A.symbol), ...teamSrc.map((src) => loadSharp(src, scale))]);
+  const leaders = teamImgs.filter(Boolean);
   RES = scale;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   scaleShadows(ctx);
@@ -1146,17 +1149,37 @@ async function drawAttack(canvas, {
     ctx.restore();
   }
 
-  // ── The BJP, in the middle at the top: the lotus on a white disc, the name and the line ──
+  // ── The leaders, round, top left, in a row ───────────────────────────────
+  const TR = 46;
+  const TGAP = 14;
+  const rowEnd = leaders.length ? 40 + leaders.length * 2 * TR + (leaders.length - 1) * TGAP : 0;
+  leaders.forEach((img, i) => {
+    const cx = 40 + TR + i * (2 * TR + TGAP);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.38)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+    ctx.beginPath(); ctx.arc(cx, hcy, TR, 0, Math.PI * 2); ctx.fillStyle = '#ff9933'; ctx.fill();
+    ctx.restore();
+    const ri = TR - 4;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, hcy, ri, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = '#fff6ec'; ctx.fillRect(cx - ri, hcy - ri, 2 * ri, 2 * ri);
+    const { sx, sy, sw } = personSquare(img);
+    ctx.drawImage(img, sx, sy, sw, sw, cx - ri, hcy - ri, 2 * ri, 2 * ri);
+    ctx.restore();
+  });
+
+  // ── The BJP at the top: the lotus on a white disc, the name and the line; in the
+  // middle, or on the right when the leaders take the left ──
   {
     const name = PARTIES.bjp.name;
     const line = PARTIES.bjp.line;
     let ns = 56;
     let ls = 32;
-    const room = SIZE - 2 * 60 - (2 * R + 20);
+    const room = leaders.length ? SIZE - 44 - rowEnd - 30 - (2 * R + 20) : SIZE - 2 * 60 - (2 * R + 20);
     while (ns > 34 && width(`700 ${ns}px ${HIND}`, name) > room) ns -= 1;
     while (ls > 22 && width(`600 ${ls}px ${HIND}`, line) > room) ls -= 1;
     const tw = Math.max(width(`700 ${ns}px ${HIND}`, name), width(`600 ${ls}px ${HIND}`, line));
-    const x0 = (SIZE - (2 * R + 20 + tw)) / 2;
+    const x0 = leaders.length ? SIZE - 44 - (2 * R + 20 + tw) : (SIZE - (2 * R + 20 + tw)) / 2;
     const lcx = x0 + R;
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
@@ -1713,7 +1736,7 @@ export async function drawPostImage(canvas, {
   const headline = noDashes(rawHeadline);
   // The opposition's card: its own layout (drawAttack), the BJP's footer shared.
   if (!PARTIES[party]?.mirror && template === 'attack') {
-    return drawAttack(canvas, { headline, body: _body, card, author, role, photo, against, placeholder, photoLabel, handles, format, scale, split, speaker });
+    return drawAttack(canvas, { headline, body: _body, card, author, role, photo, against, placeholder, photoLabel, handles, format, scale, split, speaker, team: teamOverride });
   }
   // The banner: its own layout (drawBanner), the BJP's footer shared.
   if (!PARTIES[party]?.mirror && template === 'stage') {
