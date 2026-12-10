@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { prefetchRoute, prefetchWhenIdle } from '../utils/prefetch'
 import * as api from '../api'
 import { useCustomize } from '../components/app/customize.js'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -64,6 +65,7 @@ function TopNav() {
           key={n.to}
           to={n.to}
           ref={(el) => (refs.current[i] = el)}
+          onPointerEnter={() => prefetchRoute(n.to)}
           className={({ isActive }) =>
             cx(
               'relative z-[1] inline-flex min-h-10 items-center rounded-full px-5 text-[15px] no-underline transition-colors duration-300',
@@ -88,6 +90,7 @@ function TabBar() {
     <NavLink
       key={to}
       to={to}
+      onPointerDown={() => prefetchRoute(to)}
       className={({ isActive }) =>
         cx(
           'flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] leading-[1.4] no-underline',
@@ -222,6 +225,9 @@ export default function AppLayout() {
   const fixedAudience = user?.isGuest ? user.guestAudience || 'neta' : ''
   const audience = fixedAudience || chosenAudience
   const [asking, setAsking] = useState(false)
+  // The other tabs' code, once the browser is idle: the first click on each opens at once.
+  const navPaths = useNav().map((n) => n.to).join(' ')
+  useEffect(() => { prefetchWhenIdle(navPaths.split(' ')) }, [navPaths])
   const { pathname: path } = useLocation()
   useEffect(() => {
     // On /write only: a new account answers its questions on /welcome first,
