@@ -13,6 +13,28 @@ import { profileRole, timeLabel } from './format'
 
 const QUICK_TIMES = ['06:00', '07:00', '08:00', '09:00', '13:00', '18:00', '21:00']
 
+/** What goes with each image: the "vistar se" slide (Sampoorn), a caption and hashtags (Do and Sampoorn). */
+function WithEach({ form, set, rules }) {
+  const { t } = useTranslation()
+  const keys = [...(rules.slide ? ['slide'] : []), 'caption', 'hashtags']
+  return (
+    <div className="flex flex-col gap-1 rounded-[18px] border-[1.5px] border-line bg-paper p-4">
+      <Label>{t('scheduler.form.withEach')}</Label>
+      {keys.map((k) => (
+        <Switch key={k} on={!!form.extras[k]} onClick={() => set({ extras: { ...form.extras, [k]: !form.extras[k] } })}>{t(`scheduler.form.${k}`)}</Switch>
+      ))}
+      <div className="flex min-h-11 items-center justify-between gap-3 text-[16px]">
+        {t('scheduler.form.captionLang')}
+        <span className="flex rounded-full border-[1.5px] border-ink p-[3px]">
+          {[['hi', 'हिंदी'], ['en', 'English']].map(([v, l]) => (
+            <button key={v} type="button" aria-pressed={form.caption_lang === v} onClick={() => set({ caption_lang: v })} className={cx('min-h-9 rounded-full px-3 text-[14px] font-semibold', form.caption_lang === v && 'bg-ink text-paper')}>{l}</button>
+          ))}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 function Label({ children }) {
   return <span className="text-[13px] font-semibold text-muted">{children}</span>
 }
@@ -204,6 +226,7 @@ export default function ScheduleForm({ form, onChange, user, photo, errors = {} 
               ))}
             </div>
             <p className="m-0 text-[14px] text-muted">{t('scheduler.form.pickNote')}</p>
+            {rules.caption && <div className="lg:max-w-[50%]"><WithEach form={form} set={set} rules={rules} /></div>}
           </>
         ) : (
           <>
@@ -235,20 +258,7 @@ export default function ScheduleForm({ form, onChange, user, photo, errors = {} 
                   </Select>
                 )}
               </div>
-              <div className="flex flex-col gap-1 rounded-[18px] border-[1.5px] border-line bg-paper p-4">
-                <Label>{t('scheduler.form.withEach')}</Label>
-                {['slide', 'caption', 'hashtags'].map((k) => (
-                  <Switch key={k} on={!!form.extras[k]} onClick={() => set({ extras: { ...form.extras, [k]: !form.extras[k] } })}>{t(`scheduler.form.${k}`)}</Switch>
-                ))}
-                <div className="flex min-h-11 items-center justify-between gap-3 text-[16px]">
-                  {t('scheduler.form.captionLang')}
-                  <span className="flex rounded-full border-[1.5px] border-ink p-[3px]">
-                    {[['hi', 'हिंदी'], ['en', 'English']].map(([v, l]) => (
-                      <button key={v} type="button" aria-pressed={form.caption_lang === v} onClick={() => set({ caption_lang: v })} className={cx('min-h-9 rounded-full px-3 text-[14px] font-semibold', form.caption_lang === v && 'bg-ink text-paper')}>{l}</button>
-                    ))}
-                  </span>
-                </div>
-              </div>
+              <WithEach form={form} set={set} rules={rules} />
             </div>
             <p className="m-0 text-[14px] text-muted">{t('scheduler.form.allNote')}</p>
           </>

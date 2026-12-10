@@ -168,15 +168,23 @@ def test_sampoorn_sends_every_fresh_story_that_passes_its_filters():
 
 def test_week_month_and_year_prices():
     week, month, year = (money("in", "do", per) for per in ("week", "month", "year"))
-    assert (week["label"], month["label"], year["label"]) == ("₹89", "₹299", "₹2,990")
+    assert (week["label"], month["label"], year["label"]) == ("₹149", "₹299", "₹2,990")
     assert year["monthly_label"] == "₹249" and month["monthly_label"] is None
     assert money("us", "ek", "year")["monthly_label"] == "$5.83"
     for region in REGIONS:
         for plan in PLAN_IDS:
             w, m, y = (money(region, plan, per)["amount"] for per in ("week", "month", "year"))
-            assert m < w * 52 / 12, (region, plan)  # a month is a better deal than four and a bit weeks
+            assert w * 52 / 12 > m * 1.6, (region, plan)  # four and a bit weeks cost well over a month
             assert y == m * 10 + (0 if region == "in" else 9), (region, plan)  # a year is ten months (x.99 ends)
 
+
+
+def test_do_sends_captions_and_hashtags_but_not_the_slide():
+    two = [{"source": "party"}, {"source": "opposition"}]
+    do = form("do", choices=two, extras={"slide": True, "caption": True, "hashtags": True})
+    assert (do.extras.caption, do.extras.hashtags, do.extras.slide) == (True, True, False)
+    ek = form("ek", extras={"caption": True, "hashtags": True})
+    assert (ek.extras.caption, ek.extras.hashtags) == (False, False)
 
 def test_period_is_saved_charged_and_kept(svc, dev_payments, monkeypatch):
     out = svc.save("u1", form("ek", period="year"))

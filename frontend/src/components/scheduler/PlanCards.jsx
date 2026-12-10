@@ -69,7 +69,7 @@ export default function PlanCards({ region, period = 'month', selected, onPick, 
           <article
             key={id}
             className={cx(
-              'sched-plan relative flex w-[300px] shrink-0 snap-center flex-col gap-4 rounded-[26px] p-6 md:w-auto',
+              'sched-plan relative flex w-[300px] shrink-0 snap-center flex-col gap-3.5 rounded-[26px] p-6 md:w-auto md:py-5',
               dark ? 'bg-ink text-paper' : 'bg-card text-ink',
               sel ? 'border-[3px] border-saffron shadow-[0_30px_50px_-30px_rgba(226,97,28,.75)]' : dark ? 'border-[3px] border-ink' : 'border-[1.5px] border-line',
             )}
@@ -77,13 +77,13 @@ export default function PlanCards({ region, period = 'month', selected, onPick, 
             {dark && <span className="absolute -top-3.5 left-6 rounded-full bg-saffron px-3 py-1 text-[13px] font-semibold text-ink">{t('scheduler.plans.popular')}</span>}
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col">
-                <h2 className="hd m-0 text-[40px] leading-none">{name}</h2>
+                <h2 className="hd m-0 text-[36px] leading-none">{name}</h2>
                 <span className={cx('text-[16px]', dark ? 'text-dark-muted' : 'text-muted')}>{t(`scheduler.plans.tags.${id}`)}</span>
               </div>
               <Pile plan={id} />
             </div>
             <div className="flex flex-wrap items-baseline gap-2.5">
-              <span className="font-display text-[52px] leading-none font-bold">{p.label}</span>
+              <span className="font-display text-[46px] leading-none font-bold">{p.label}</span>
               {p.regular_label && <s className={cx('font-display text-[22px]', dark ? 'text-dark-muted' : 'text-muted')}>{p.regular_label}</s>}
               <span className={cx('text-[16px]', dark ? 'text-dark-muted' : 'text-muted')}>{t(`scheduler.plans.per.${period}`)}</span>
             </div>
@@ -97,11 +97,19 @@ export default function PlanCards({ region, period = 'month', selected, onPick, 
                 {t('scheduler.plans.offer')}
               </span>
             )}
-            <ul className={cx('m-0 flex list-none flex-col gap-2.5 border-t p-0 pt-4', dark ? 'border-dark-line' : 'border-line')}>
+            <ul className={cx('m-0 flex list-none flex-col gap-2 border-t p-0 pt-3.5', dark ? 'border-dark-line' : 'border-line')}>
               {t(`scheduler.plans.feats.${id}`).map(([kind, text]) => (
-                <li key={text} className={cx('flex gap-2.5 text-[16px] leading-snug', kind === 'n' && (dark ? 'text-dark-muted' : 'text-muted'))}>
-                  <span aria-hidden="true" className={cx('grid size-[22px] shrink-0 place-items-center rounded-full', kind === 'y' ? 'bg-saffron text-ink' : 'border border-current')}>
-                    {kind === 'y' ? <Icons.Check size={13} /> : <span className="h-px w-2 bg-current" />}
+                <li
+                  key={text}
+                  className={cx(
+                    'flex gap-2.5 text-[16px] leading-snug',
+                    kind === 'n' && (dark ? 'text-dark-muted' : 'text-muted'),
+                    // A feature worth pointing out (Do's captions): a saffron band behind it.
+                    kind === 'h' && '-mx-2.5 rounded-[12px] bg-saffron px-2.5 py-2 font-semibold text-ink',
+                  )}
+                >
+                  <span aria-hidden="true" className={cx('grid size-[22px] shrink-0 place-items-center rounded-full', kind === 'y' ? 'bg-saffron text-ink' : kind === 'h' ? 'bg-ink text-saffron' : 'border border-current')}>
+                    {kind !== 'n' ? <Icons.Check size={13} /> : <span className="h-px w-2 bg-current" />}
                   </span>
                   <span>{kind === 'n' && <span className="sr-only-sb">✗ </span>}{text}</span>
                 </li>
@@ -112,7 +120,7 @@ export default function PlanCards({ region, period = 'month', selected, onPick, 
               onClick={() => onPick(id)}
               aria-pressed={sel}
               className={cx(
-                'mt-auto inline-flex min-h-14 items-center justify-center gap-2 rounded-full px-6 font-display text-[20px] font-semibold transition-transform duration-200 active:scale-[.98]',
+                'mt-auto inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 font-display text-[20px] font-semibold transition-transform duration-200 active:scale-[.98]',
                 sel ? 'bg-saffron text-ink' : dark ? 'bg-paper text-ink' : 'bg-ink text-paper',
               )}
             >

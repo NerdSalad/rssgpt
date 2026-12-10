@@ -7,10 +7,10 @@ import { track } from '../analytics/tracker.js'
 export const PLAN_IDS = ['ek', 'do', 'sampoorn']
 export const PLAN_RULES = {
   ek: { choices: 1, channelsMax: 1, timesMax: 1, slide: false, caption: false, stories: 1 },
-  do: { choices: 2, channelsMax: 1, timesMax: 1, slide: false, caption: false, stories: 2 },
+  do: { choices: 2, channelsMax: 1, timesMax: 1, slide: false, caption: true, stories: 2 },
   sampoorn: { choices: 0, channelsMax: 2, timesMax: 2, slide: true, caption: true, stories: null },
 }
-// Billed every week, month or year. A year is ten months (two free); a week is about 30% of a month.
+// Billed every week, month or year. A year is ten months (two free); a week is about half a month.
 export const PERIODS = ['week', 'month', 'year']
 const fmt = (sym, minor) => {
   const v = minor / 100
@@ -25,15 +25,15 @@ const plan = (sym, cur, [w, m, y]) => ({ week: P(w, 'week', sym, cur), month: P(
 const row = (sym, cur, ek, d, s) => ({ ek: plan(sym, cur, ek), do: plan(sym, cur, d), sampoorn: plan(sym, cur, s) })
 // [week, month, year] in the currency's smallest unit; the same table as the backend's.
 export const PRICES = {
-  in: row('₹', 'INR', [4900, 14900, 149000], [8900, 29900, 299000], [17900, 59900, 599000]),
-  us: row('$', 'USD', [199, 699, 6999], [349, 1199, 11999], [599, 1999, 19999]),
-  uk: row('£', 'GBP', [199, 599, 5999], [299, 999, 9999], [499, 1699, 16999]),
-  au: row('A$', 'AUD', [349, 1099, 10999], [549, 1799, 17999], [899, 2999, 29999]),
-  ca: row('C$', 'CAD', [299, 899, 8999], [449, 1499, 14999], [749, 2499, 24999]),
-  eu: row('€', 'EUR', [199, 649, 6499], [349, 1099, 10999], [549, 1799, 17999]),
-  ae: row('AED ', 'AED', [749, 2499, 24999], [1199, 3999, 39999], [2099, 6999, 69999]),
-  sg: row('S$', 'SGD', [299, 899, 8999], [449, 1499, 14999], [749, 2499, 24999]),
-  world: row('$', 'USD', [149, 399, 3999], [199, 699, 6999], [399, 1299, 12999]),
+  in: row('₹', 'INR', [7900, 14900, 149000], [14900, 29900, 299000], [29900, 59900, 599000]),
+  us: row('$', 'USD', [349, 699, 6999], [599, 1199, 11999], [999, 1999, 19999]),
+  uk: row('£', 'GBP', [299, 599, 5999], [499, 999, 9999], [849, 1699, 16999]),
+  au: row('A$', 'AUD', [549, 1099, 10999], [899, 1799, 17999], [1499, 2999, 29999]),
+  ca: row('C$', 'CAD', [449, 899, 8999], [749, 1499, 14999], [1249, 2499, 24999]),
+  eu: row('€', 'EUR', [349, 649, 6499], [549, 1099, 10999], [899, 1799, 17999]),
+  ae: row('AED ', 'AED', [1249, 2499, 24999], [1999, 3999, 39999], [3499, 6999, 69999]),
+  sg: row('S$', 'SGD', [449, 899, 8999], [749, 1499, 14999], [1249, 2499, 24999]),
+  world: row('$', 'USD', [199, 399, 3999], [349, 699, 6999], [649, 1299, 12999]),
 }
 /** A price for a region, plan and period (unknown ones fall back to India and monthly). */
 export const priceOf = (region, planId, period = 'month') => (PRICES[region] || PRICES.in)[planId][PERIODS.includes(period) ? period : 'month']
@@ -76,7 +76,7 @@ export function blankForm(plan, user, region = 'in', period = 'month') {
     whatsapp: user?.phone || '', email: user?.email || '', wa_opt_in: false,
     choices: plan === 'ek' ? [choice('party', 'national')] : plan === 'do' ? [choice('party', 'national'), choice('opposition', 'state')] : [],
     filters: plan === 'sampoorn' ? { parties: ['bjp', 'congress', 'samajwadi'], levels: ['national', 'state'], states: [], issues: [] } : null,
-    extras: plan === 'sampoorn' ? { slide: true, caption: true, hashtags: true } : { slide: false, caption: false, hashtags: false },
+    extras: { slide: plan === 'sampoorn', caption: plan !== 'ek', hashtags: plan !== 'ek' },
     caption_lang: 'hi',
     times: plan === 'sampoorn' ? ['08:00', '19:00'] : ['08:00'],
     card: { look: 'dark', layout: 'classic', name: '', role: '' },

@@ -5,11 +5,11 @@ gets the latest stories as ready image cards (their photo and name on them) on W
 
 | Plan     | Stories                 | Where               | Times a day | With the card                       | India: week / month / year |
 |----------|-------------------------|---------------------|-------------|-------------------------------------|---------------------------------|
-| Ek       | 1 (one choice)          | WhatsApp or email   | 1           | the headline card                   | ₹49 / ₹149 / ₹1,490            |
-| Do       | 2 (two choices)         | WhatsApp or email   | 1           | two headline cards                  | ₹89 / ₹299 / ₹2,990            |
-| Sampoorn | every new story (≤12)   | WhatsApp and email  | up to 2     | card, "vistar se" slide, caption, hashtags | ₹179 / ₹599 / ₹5,990     |
+| Ek       | 1 (one choice)          | WhatsApp or email   | 1           | the headline card                   | ₹79 / ₹149 / ₹1,490            |
+| Do       | 2 (two choices)         | WhatsApp or email   | 1           | two headline cards, caption, hashtags | ₹149 / ₹299 / ₹2,990            |
+| Sampoorn | every new story (≤12)   | WhatsApp and email  | up to 2     | card, "vistar se" slide, caption, hashtags | ₹299 / ₹599 / ₹5,990     |
 
-A year is ten months (two free); a week is about 30% of a month, so a month is the better deal. A paid
+A year is ten months (two free); a week is about half a month, so four weeks cost about twice a month and a month is plainly the better deal. A paid
 schedule keeps its period (the gateways change a plan only within one); to change it, cancel and start again.
 
 Other regions' prices: `backend/services/scheduler_plans.py` (and the same table in
@@ -36,7 +36,7 @@ States: `draft → pending_payment → active ⇄ paused`, `active → past_due`
 
 ## Setting it up
 
-1. **Razorpay**: make nine plans, one per plan and period (weekly ₹49 / ₹89 / ₹179, monthly ₹149 / ₹299 / ₹599,
+1. **Razorpay**: make nine plans, one per plan and period (weekly ₹79 / ₹149 / ₹299, monthly ₹149 / ₹299 / ₹599,
    yearly ₹1,490 / ₹2,990 / ₹5,990) and put their ids in `RAZORPAY_PLAN_<EK|DO|SAMPOORN>_<WEEK|MONTH|YEAR>`; the keys in `RAZORPAY_KEY_ID / _SECRET`. Webhook → `https://<api>/api/v1/scheduler/webhooks/razorpay`
    with events `subscription.activated, .charged, .pending, .halted, .cancelled, .completed, .resumed`;
    its secret in `RAZORPAY_WEBHOOK_SECRET`.

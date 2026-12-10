@@ -21,7 +21,7 @@ export default {
     every: { week: 'every week', month: 'every month', year: 'every year' },
     yearSave: '2 months free',
     yearNote: '{{price}} a month · 2 months free',
-    weekNote: 'Try it for a week; a month costs less',
+    weekNote: 'To try it out; a month costs about half as much',
     offer: 'Launch offer',
     popular: 'Most useful',
     choose: 'Choose {{name}}',
@@ -29,7 +29,7 @@ export default {
     tags: { ek: '1 story a day, your choice', do: '2 stories a day, two choices', sampoorn: 'Every story of the day, fully ready' },
     feats: {
       ek: [['y', 'A ready image of 1 story a day'], ['y', 'WhatsApp or email, pick one'], ['y', '1 choice: whose, where, which issue'], ['y', 'Once a day'], ['n', 'Caption and hashtags']],
-      do: [['y', 'Ready images of 2 stories a day'], ['y', 'WhatsApp or email, pick one'], ['y', '2 choices, e.g. one party, one opposition'], ['y', 'Once a day'], ['n', 'Caption and hashtags']],
+      do: [['y', 'Ready images of 2 stories a day'], ['y', 'WhatsApp or email, pick one'], ['y', '2 choices, e.g. one party, one opposition'], ['y', 'Once a day'], ['h', 'A caption and hashtags with every image']],
       sampoorn: [['y', 'Images of every new story of the day'], ['y', 'WhatsApp and email, both'], ['y', 'The "in detail" slide too'], ['y', 'Up to twice a day'], ['y', 'A caption and hashtags with every image']],
     },
     guest: 'Create your account to start a schedule.',

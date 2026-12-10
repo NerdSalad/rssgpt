@@ -5,6 +5,7 @@ A plan decides how many stories a day are sent, where, how often and with what:
 
     ek        1 story a day (one choice), WhatsApp or email, once a day, the headline card
     do        2 stories a day (two choices), WhatsApp or email, once a day, two headline cards
+              with a caption and hashtags
     sampoorn  every new story of the day (filters), WhatsApp and email, up to twice a day,
               the card, the "vistar se" slide, a caption and hashtags
 
@@ -13,8 +14,8 @@ there pay for subscriptions:
 
     month   the base price
     year    ten months: two months free
-    week    about 30% of a month, so four weeks cost a little more than a month (a week is the
-            way to try it; a month is the better deal)
+    week    about half a month, so four weeks cost about twice a month: a week is for trying it,
+            and a month is plainly the better deal
 
 What is charged comes from the payment gateway's own plan or price (see payments.py); these
 numbers are what the page shows and must match it.
@@ -41,7 +42,7 @@ class Plan:
 
 PLANS: dict[str, Plan] = {
     "ek": Plan("ek", 1, 1, 1, 1, False, False),
-    "do": Plan("do", 2, 2, 1, 1, False, False),
+    "do": Plan("do", 2, 2, 1, 1, False, True),
     "sampoorn": Plan("sampoorn", None, 0, 2, 2, True, True),
 }
 
@@ -50,15 +51,15 @@ SAMPOORN_CAP_PER_SLOT = 12
 
 # region -> (currency, symbol, {plan: (week, month, year)}) in the currency's smallest unit.
 REGIONS: dict[str, tuple[str, str, dict[str, tuple[int, int, int]]]] = {
-    "in": ("INR", "₹", {"ek": (4900, 14900, 149000), "do": (8900, 29900, 299000), "sampoorn": (17900, 59900, 599000)}),
-    "us": ("USD", "$", {"ek": (199, 699, 6999), "do": (349, 1199, 11999), "sampoorn": (599, 1999, 19999)}),
-    "uk": ("GBP", "£", {"ek": (199, 599, 5999), "do": (299, 999, 9999), "sampoorn": (499, 1699, 16999)}),
-    "au": ("AUD", "A$", {"ek": (349, 1099, 10999), "do": (549, 1799, 17999), "sampoorn": (899, 2999, 29999)}),
-    "ca": ("CAD", "C$", {"ek": (299, 899, 8999), "do": (449, 1499, 14999), "sampoorn": (749, 2499, 24999)}),
-    "eu": ("EUR", "€", {"ek": (199, 649, 6499), "do": (349, 1099, 10999), "sampoorn": (549, 1799, 17999)}),
-    "ae": ("AED", "AED ", {"ek": (749, 2499, 24999), "do": (1199, 3999, 39999), "sampoorn": (2099, 6999, 69999)}),
-    "sg": ("SGD", "S$", {"ek": (299, 899, 8999), "do": (449, 1499, 14999), "sampoorn": (749, 2499, 24999)}),
-    "world": ("USD", "$", {"ek": (149, 399, 3999), "do": (199, 699, 6999), "sampoorn": (399, 1299, 12999)}),
+    "in": ("INR", "₹", {"ek": (7900, 14900, 149000), "do": (14900, 29900, 299000), "sampoorn": (29900, 59900, 599000)}),
+    "us": ("USD", "$", {"ek": (349, 699, 6999), "do": (599, 1199, 11999), "sampoorn": (999, 1999, 19999)}),
+    "uk": ("GBP", "£", {"ek": (299, 599, 5999), "do": (499, 999, 9999), "sampoorn": (849, 1699, 16999)}),
+    "au": ("AUD", "A$", {"ek": (549, 1099, 10999), "do": (899, 1799, 17999), "sampoorn": (1499, 2999, 29999)}),
+    "ca": ("CAD", "C$", {"ek": (449, 899, 8999), "do": (749, 1499, 14999), "sampoorn": (1249, 2499, 24999)}),
+    "eu": ("EUR", "€", {"ek": (349, 649, 6499), "do": (549, 1099, 10999), "sampoorn": (899, 1799, 17999)}),
+    "ae": ("AED", "AED ", {"ek": (1249, 2499, 24999), "do": (1999, 3999, 39999), "sampoorn": (3499, 6999, 69999)}),
+    "sg": ("SGD", "S$", {"ek": (449, 899, 8999), "do": (749, 1499, 14999), "sampoorn": (1249, 2499, 24999)}),
+    "world": ("USD", "$", {"ek": (199, 399, 3999), "do": (349, 699, 6999), "sampoorn": (649, 1299, 12999)}),
 }
 
 # The times a schedule may send at, India time, "HH:MM" on the half hour from 06:00 to 22:00.

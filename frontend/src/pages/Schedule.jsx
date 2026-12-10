@@ -72,35 +72,38 @@ function Plans({ draft }) {
     navigate(`/schedule/setup?plan=${plan}&region=${region}&period=${period}`)
   }
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-7 px-4 pt-6 pb-14 sm:px-10 sm:pt-10">
-      <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-        <div className="flex max-w-[820px] flex-col gap-3">
-          <span className="sched-eyebrow text-[13px] font-semibold text-saffron-deep">{t('scheduler.plans.eyebrow')}</span>
-          <h1 className="hd m-0 text-[clamp(44px,7vw,68px)]">
-            {t('scheduler.plans.title1')} <span className="text-saffron">{t('scheduler.plans.titleAccent')}</span> {t('scheduler.plans.title2')}
-          </h1>
-          <p className="m-0 text-[18px] leading-relaxed text-ink-2">{t('scheduler.plans.sub')}</p>
-        </div>
-        {/* The region comes from the time zone; picking another is for checking prices locally. */}
-        {import.meta.env.DEV
-          ? <RegionPicker region={region} onChange={setRegion} />
-          : <span className="text-[15px] text-muted">{t(`scheduler.regions.${region}`)} · {PRICES[region].ek.month.currency}</span>}
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-5 pb-14 sm:px-10 sm:pt-7">
+      {/* Short on top, so the plans are on the first screen; how it works and the region come after them. */}
+      <div className="flex max-w-[1100px] flex-col gap-2">
+        <span className="sched-eyebrow text-[13px] font-semibold text-saffron-deep">{t('scheduler.plans.eyebrow')}</span>
+        <h1 className="hd m-0 text-[clamp(34px,4.6vw,52px)] leading-[1.02]">
+          {t('scheduler.plans.title1')} <span className="text-saffron">{t('scheduler.plans.titleAccent')}</span> {t('scheduler.plans.title2')}
+        </h1>
+        <p className="m-0 text-[16px] leading-snug text-ink-2">{t('scheduler.plans.sub')}</p>
       </div>
-      <ol className="m-0 flex list-none flex-wrap gap-2.5 p-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PeriodPicker period={period} onChange={setPeriod} />
+        {user?.isGuest && (
+          <p className="m-0 flex flex-wrap items-center gap-2 text-[15px] text-ink-2">
+            {t('scheduler.plans.guest')} <button type="button" onClick={guestSignUp} className="font-semibold text-saffron-deep">{t('scheduler.plans.signUp')} →</button>
+          </p>
+        )}
+      </div>
+      <PlanCards region={region} period={period} selected={draft?.plan} onPick={pick} />
+      <ol className="m-0 flex list-none flex-wrap justify-center gap-2.5 p-0 pt-2">
         {t('scheduler.plans.how').map((h, i) => (
-          <li key={h} className="flex items-center gap-2.5 rounded-full border-[1.5px] border-line bg-card px-4 py-2 text-[16px]">
-            <b className="font-display text-[19px] text-saffron-deep">{i + 1}</b>{h}
+          <li key={h} className="flex items-center gap-2.5 rounded-full border-[1.5px] border-line bg-card px-4 py-2 text-[15px]">
+            <b className="font-display text-[18px] text-saffron-deep">{i + 1}</b>{h}
           </li>
         ))}
       </ol>
-      {user?.isGuest && (
-        <p className="m-0 flex flex-wrap items-center gap-3 rounded-[18px] bg-ink px-5 py-4 text-paper">
-          {t('scheduler.plans.guest')} <button type="button" onClick={guestSignUp} className="font-semibold text-saffron">{t('scheduler.plans.signUp')} →</button>
-        </p>
-      )}
-      <PeriodPicker period={period} onChange={setPeriod} />
-      <PlanCards region={region} period={period} selected={draft?.plan} onPick={pick} />
-      <p className="m-0 text-center text-[15px] text-muted">{t('scheduler.plans.foot', { every })}</p>
+      <div className="flex flex-col items-center justify-between gap-4 border-t border-line pt-5 sm:flex-row sm:items-end">
+        <p className="m-0 text-center text-[15px] text-muted sm:text-left">{t('scheduler.plans.foot', { every })}</p>
+        {/* The region comes from the time zone; picking another is for checking prices locally. */}
+        {import.meta.env.DEV
+          ? <RegionPicker region={region} onChange={setRegion} />
+          : <span className="text-[14px] text-muted">{t(`scheduler.regions.${region}`)} · {PRICES[region].ek.month.currency}</span>}
+      </div>
     </main>
   )
 }

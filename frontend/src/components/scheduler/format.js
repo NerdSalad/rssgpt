@@ -60,7 +60,7 @@ export function previewCards(form, t) {
   }
   return form.choices.map((c) => {
     const tenant = c.source === 'party' ? 'bjp' : c.opposition === 'all' ? 'congress' : c.opposition
-    return { tenant, headline: c.source === 'party' ? H.party : c.opposition === 'all' ? H.all : H[c.opposition] }
+    return { tenant, headline: c.source === 'party' ? H.party : c.opposition === 'all' ? H.all : H[c.opposition], caption: form.plan === 'do' }
   })
 }
 
