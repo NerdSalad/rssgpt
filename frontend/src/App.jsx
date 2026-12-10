@@ -14,6 +14,10 @@ const Posts = lazy(() => import('./pages/Posts.jsx'))
 const Settings = lazy(() => import('./pages/Settings.jsx'))
 const Analytics = lazy(() => import('./pages/Analytics.jsx'))
 const Welcome = lazy(() => import('./pages/Welcome.jsx'))
+const ScheduleHome = lazy(() => import('./pages/Schedule.jsx').then((m) => ({ default: m.ScheduleHome })))
+const ScheduleSetup = lazy(() => import('./pages/Schedule.jsx').then((m) => ({ default: m.ScheduleSetup })))
+const SchedulePay = lazy(() => import('./pages/Schedule.jsx').then((m) => ({ default: m.SchedulePay })))
+const ScheduleDone = lazy(() => import('./pages/Schedule.jsx').then((m) => ({ default: m.ScheduleDone })))
 const Donate = lazy(() => import('./pages/Donate.jsx'))
 const Join = lazy(() => import('./pages/Join.jsx'))
 const Contact = lazy(() => import('./pages/Contact.jsx'))
@@ -24,7 +28,7 @@ const REMOVED = ['/radio', '/radio/*', '/chatbot', '/chatbot/*', '/chatboot', '/
 
 // The app's own pages, where a slow load shows the 'page' curtain. Landing,
 // log in and sign up keep their own entrance animations instead.
-const CURTAIN_ROUTES = ['/write', '/posts', '/settings', '/welcome', '/analytics']
+const CURTAIN_ROUTES = ['/write', '/posts', '/settings', '/welcome', '/analytics', '/schedule']
 
 /** Suspense fallback: holds the curtain while an app page's code loads. */
 function RouteLoading() {
@@ -59,6 +63,10 @@ export default function App() {
           <Route path="/settings" element={<NotForGuest><Settings /></NotForGuest>} />
           <Route path="/analytics" element={<NotForGuest><Analytics /></NotForGuest>} />
           <Route path="/welcome" element={<NotForGuest><Welcome /></NotForGuest>} />
+          <Route path="/schedule" element={<ScheduleHome />} />
+          <Route path="/schedule/setup" element={<NotForGuest><ScheduleSetup /></NotForGuest>} />
+          <Route path="/schedule/pay" element={<NotForGuest><SchedulePay /></NotForGuest>} />
+          <Route path="/schedule/done" element={<NotForGuest><ScheduleDone /></NotForGuest>} />
         </Route>
         {SbKit && <Route path="/sb-kit" element={<SbKit />} />}
         {REMOVED.map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}

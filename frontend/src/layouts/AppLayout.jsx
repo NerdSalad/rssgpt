@@ -17,6 +17,7 @@ import '../pages/app.css'
 const NAV = [
   { to: '/write', key: 'write', Icon: Icons.Pen },
   { to: '/posts', key: 'posts', Icon: Icons.List },
+  { to: '/schedule', key: 'schedule', Icon: Icons.Clock },
   { to: '/settings', key: 'settings', Icon: Icons.Gear },
 ]
 

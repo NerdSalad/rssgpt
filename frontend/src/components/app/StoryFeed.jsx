@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import SchedulerStrip from '../scheduler/SchedulerStrip.jsx'
+import '../scheduler/scheduler.css'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { storyMatchesIssue } from '../../api'
@@ -711,6 +713,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           quota={quota}
         />
         <section aria-labelledby="feed-h" className="flex min-w-0 flex-col gap-3.5">
+          <SchedulerStrip />
           <div className="flex h-[54px] items-center gap-3">
             <div className="min-w-0 flex-1">{h1}</div>
             {search}
@@ -787,6 +790,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     <section aria-labelledby="feed-h" className="relative flex flex-col gap-3.5 px-4 pt-3 pb-28">
       <MapBackdrop />
       {h1}
+      <SchedulerStrip />
       <div className="write-rail flex flex-col gap-3 rounded-[20px] p-3.5 text-paper">
         <Greeting compact />
         <div className="flex items-center gap-2.5">

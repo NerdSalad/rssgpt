@@ -1,6 +1,6 @@
 // Signed-in app: top bar, /write, /posts, /settings, plus /donate and /join.
 export default {
-  nav: { label: 'मुख्य', write: 'लिखें', posts: 'मेरे नैरेटिव', settings: 'सेटिंग्स', customize: 'अपनी पसंद' },
+  nav: { label: 'मुख्य', write: 'लिखें', posts: 'मेरे नैरेटिव', schedule: 'शेड्यूलर', settings: 'सेटिंग्स', customize: 'अपनी पसंद' },
   account: 'खाता',
   logout: 'लॉग आउट',
   quota: 'आज {{limit}} में से {{n}} नैरेटिव प्रकाशित कर सकते हैं',

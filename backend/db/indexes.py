@@ -129,6 +129,9 @@ def ensure_analytics_indexes() -> None:
 def ensure_phase3_indexes() -> None:
     ensure_activity_indexes()
     ensure_analytics_indexes()
+    from backend.repositories.scheduler_repo import ensure_scheduler_indexes
+
+    ensure_scheduler_indexes(db)
     # No text index on topic_cards: it took ~18 MB of the free cluster's 512 MB and only the
     # Sentinel query endpoint (api/v1/sentinel.py) used it. Create it when Sentinel goes live
     # (DEPLOY.md section 6); until then that endpoint answers 503.

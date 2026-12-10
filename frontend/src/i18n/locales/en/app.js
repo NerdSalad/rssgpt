@@ -1,6 +1,6 @@
 // Signed-in app: top bar, /write, /posts, /settings, plus /donate and /join.
 export default {
-  nav: { label: 'Primary', write: 'Write', posts: 'My narratives', settings: 'Settings', customize: 'Customize' },
+  nav: { label: 'Primary', write: 'Write', posts: 'My narratives', schedule: 'Scheduler', settings: 'Settings', customize: 'Customize' },
   account: 'Account',
   logout: 'Log out',
   quota: '{{n}} of {{limit}} narratives left to publish today',
