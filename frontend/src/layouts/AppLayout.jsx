@@ -11,6 +11,7 @@ import AudiencePopup from '../components/app/AudiencePopup.jsx'
 import { peekAskAudience, readAudience, saveAudience, takeAskAudience } from '../components/app/audience.js'
 import { useLoader } from '../components/sb/TransitionLoader.jsx'
 import QuotaPill from '../components/app/QuotaPill.jsx'
+import { showPhone } from '../utils/phone.js'
 import SiteFooter from '../components/app/SiteFooter.jsx'
 import '../pages/app.css'
 
@@ -149,6 +150,19 @@ function AccountMenu({ onAudience }) {
     >
       {(close) => (
         <>
+          {/* Who is signed in, like Google's and GitHub's account menus. */}
+          <div className="mb-1 flex items-center gap-3 border-b-[1.5px] border-ink/15 px-3 pb-3 pt-2">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border-[1.5px] border-ink bg-saffron font-display text-[17px] font-bold text-ink">{initial}</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-[15px] font-semibold text-ink">{user?.isGuest ? t('app.guest.name') : (user?.name || t('app.account'))}</span>
+              {!user?.isGuest && (user?.email || user?.phone) && (
+                <span className="truncate text-[13px] text-muted">{user.email || showPhone(user.phone)}</span>
+              )}
+              {!user?.isGuest && user?.email && user?.phone && (
+                <span className="truncate text-[13px] text-muted">{showPhone(user.phone)}</span>
+              )}
+            </span>
+          </div>
           {onAudience && (
             <button type="button" role="menuitem" className={menuItemCls} onClick={() => { close(); onAudience() }}>
               <Icons.Refresh size={18} />
@@ -231,9 +245,6 @@ export default function AppLayout() {
     window.scrollTo({ top: 0 })
   }, [fixedAudience, loader, setUser, navigate, t])
   const askAudience = useCallback(() => setAsking(true), [])
-  // On the /write feed the quota lives in the rail (desktop), not the header.
-  const { pathname, search } = useLocation()
-  const railQuota = pathname.startsWith('/write') && !new URLSearchParams(search).get('story')
 
   const refreshQuota = useCallback(() => {
     api.getQuota().then(setQuota).catch(() => {})
@@ -251,8 +262,6 @@ export default function AppLayout() {
         </div>
         <TopNav />
         <div className="flex flex-1 basis-0 items-center justify-end gap-2 sm:gap-3">
-          {/* Wrapped: the pill's own inline-flex would beat a `hidden` passed to it. */}
-          {!railQuota && <span className="hidden lg:contents"><QuotaPill quota={quota} /></span>}
           <span className="contents lg:hidden"><QuotaPill quota={quota} short /></span>
           <LangToggle />
           <AccountMenu onAudience={askAudience} />

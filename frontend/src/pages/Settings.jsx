@@ -7,6 +7,7 @@ import { STATES, STATE_NAMES } from '../data/indianStatesCities'
 import { LEVELS, MORCHA_POSTS, PARTY } from '../data/partyRoles'
 import PreferencesForm from '../components/app/PreferencesForm.jsx'
 import { cx, Field, Icons, PillGroup, RollButton, Select, TextInput } from '../components/sb'
+import { showPhone } from '../utils/phone.js'
 import './app.css'
 
 function splitDob(dob) {
@@ -144,6 +145,19 @@ function ProfileTab() {
       <Field label={t('app.settings.name')}>
         {(id) => <TextInput id={id} value={form.name} onChange={set('name')} autoComplete="name" />}
       </Field>
+
+      {/* The email and phone are how the account logs in; they are shown, not changed here (a change needs a code sent to it). */}
+      <div className="flex flex-col gap-2">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label={t('app.settings.email')}>
+            {(id) => <TextInput id={id} value={user?.email || ''} placeholder={t('app.settings.notAdded')} readOnly className="cursor-default bg-paper-2 text-ink-2" />}
+          </Field>
+          <Field label={t('app.settings.phone')}>
+            {(id) => <TextInput id={id} value={showPhone(user?.phone)} placeholder={t('app.settings.notAdded')} readOnly className="cursor-default bg-paper-2 text-ink-2" />}
+          </Field>
+        </div>
+        <p className="m-0 flex items-center gap-1.5 text-[13px] text-muted"><Icons.Lock size={14} />{t('app.settings.loginNote')}</p>
+      </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t('app.settings.state')}>

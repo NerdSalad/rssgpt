@@ -73,7 +73,7 @@ function Plans({ draft }) {
   }
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-5 pb-14 sm:px-10 sm:pt-7">
-      {/* Short on top, so the plans are on the first screen; how it works and the region come after them. */}
+      {/* Short on top, so the plans are on the first screen; the region comes after them. */}
       <div className="flex max-w-[1100px] flex-col gap-2">
         <span className="sched-eyebrow text-[13px] font-semibold text-saffron-deep">{t('scheduler.plans.eyebrow')}</span>
         <h1 className="hd m-0 text-[clamp(34px,4.6vw,52px)] leading-[1.02]">
@@ -90,13 +90,6 @@ function Plans({ draft }) {
         )}
       </div>
       <PlanCards region={region} period={period} selected={draft?.plan} onPick={pick} />
-      <ol className="m-0 flex list-none flex-wrap justify-center gap-2.5 p-0 pt-2">
-        {t('scheduler.plans.how').map((h, i) => (
-          <li key={h} className="flex items-center gap-2.5 rounded-full border-[1.5px] border-line bg-card px-4 py-2 text-[15px]">
-            <b className="font-display text-[18px] text-saffron-deep">{i + 1}</b>{h}
-          </li>
-        ))}
-      </ol>
       <div className="flex flex-col items-center justify-between gap-4 border-t border-line pt-5 sm:flex-row sm:items-end">
         <p className="m-0 text-center text-[15px] text-muted sm:text-left">{t('scheduler.plans.foot', { every })}</p>
         {/* The region comes from the time zone; picking another is for checking prices locally. */}
