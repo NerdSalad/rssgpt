@@ -107,6 +107,8 @@ function Switch({ on, onClick, children }) {
   )
 }
 
+const TURN_BTN = 'grid size-11 place-items-center rounded-full border-[1.5px] border-ink text-ink hover:bg-ink hover:text-paper'
+
 function PhotoRow({ photo, author, role, card, onCard }) {
   const { t } = useTranslation()
   const file = useRef(null)
@@ -125,7 +127,11 @@ function PhotoRow({ photo, author, role, card, onCard }) {
             {photo.busy ? t('scheduler.form.photoWorking') : photo.value ? t('scheduler.form.photoChange') : t('scheduler.form.photoAdd')}
           </button>
           {photo.value && !photo.busy && (
-            <button type="button" onClick={photo.remove} className="min-h-11 px-2 text-[15px] font-semibold text-ink-2 underline underline-offset-4">{t('scheduler.form.photoRemove')}</button>
+            <>
+              <button type="button" onClick={() => photo.turn(-1)} className={TURN_BTN} aria-label={t('app.image.photoTurnLeft')} title={t('app.image.photoTurnLeft')}><Icons.RotateLeft size={19} /></button>
+              <button type="button" onClick={() => photo.turn(1)} className={TURN_BTN} aria-label={t('app.image.photoTurnRight')} title={t('app.image.photoTurnRight')}><Icons.RotateRight size={19} /></button>
+              <button type="button" onClick={photo.remove} className="min-h-11 px-2 text-[15px] font-semibold text-ink-2 underline underline-offset-4">{t('scheduler.form.photoRemove')}</button>
+            </>
           )}
           <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) photo.add(f) }} />
         </div>

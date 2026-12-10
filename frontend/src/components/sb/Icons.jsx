@@ -12,6 +12,8 @@ export const Lock = make(<><rect x="5" y="11" width="14" height="10" rx="2" /><p
 export const Plus = make(<><path d="M12 5v14" /><path d="M5 12h14" /></>)
 export const Copy = make(<><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></>)
 export const Refresh = make(<><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8" /><path d="M4 4v4h4" /><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16" /><path d="M20 20v-4h-4" /></>)
+export const RotateLeft = make(<><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6" /><path d="M4 4v4.6h4.6" /></>)
+export const RotateRight = make(<><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.6" /><path d="M20 4v4.6h-4.6" /></>)
 export const Send = make(<><path d="M5 12h13" /><path d="m12 5 7 7-7 7" /></>)
 export const Menu = make(<><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></>)
 export const Close = make(<><path d="M6 6l12 12" /><path d="M18 6 6 18" /></>)

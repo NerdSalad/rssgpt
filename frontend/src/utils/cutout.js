@@ -5,6 +5,14 @@
  * someone adds a photo) marks the person; the rest is cleared, the edge is
  * softened, and the result is cropped to the person, as a PNG data URL.
  *
+ * Two looks: the whole photo first, to find the person, then the person's own
+ * part of it, so the model (it sees 256 x 256) gives a clean edge even when
+ * the person is small in the photo. Only the person's own shape is kept: bits
+ * of the background the model was unsure of (text in a screenshot, a poster
+ * behind) are dropped unless they touch the person.
+ *
+ * `turns`: quarter turns clockwise, for a photo that came in on its side.
+ *
  * Loaded only when someone picks a photo (import()); the kept photo lives in
  * photoStore.js.
  */
@@ -16,6 +24,9 @@ const MAX_IN = 1024 // longest side the segmenter looks at
 // Longest side kept: the mask is laid over the photo at up to this size, so
 // the person stays sharp on the 8K card (they stand some 3800 px tall there).
 const MAX_OUT = 1600
+const MAX_SRC = 3200 // the photo is held at up to this size while it is worked on
+const EDGE_LO = 0.3 // the soft edge runs from here...
+const EDGE_HI = 0.7 // ...to here (the model's confidence that it is the person)
 
 let segmenter = null
 async function getSegmenter() {
@@ -30,85 +41,162 @@ async function getSegmenter() {
   return segmenter
 }
 
-function loadFile(file) {
+function loadSrc(src) {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file)
+    const url = typeof src === 'string' ? src : URL.createObjectURL(src)
     const img = new Image()
-    img.onload = () => { URL.revokeObjectURL(url); resolve(img) }
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('not an image')) }
+    const done = () => { if (typeof src !== 'string') URL.revokeObjectURL(url) }
+    img.onload = () => { done(); resolve(img) }
+    img.onerror = () => { done(); reject(new Error('not an image')) }
     img.src = url
   })
 }
 
-/** A photo file -> the person alone, as a PNG data URL. */
-export async function cutOutPerson(file) {
-  const img = await loadFile(file)
-  const k = Math.min(1, MAX_IN / Math.max(img.width, img.height))
+const canvas = (w, h) => {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  return c
+}
+
+/** The image turned `turns` quarter turns clockwise, at up to `max` on its longest side. */
+function turned(img, turns, max) {
+  const q = ((turns % 4) + 4) % 4
+  const k = Math.min(1, max / Math.max(img.width, img.height))
   const w = Math.round(img.width * k)
   const h = Math.round(img.height * k)
-  const src = document.createElement('canvas')
-  src.width = w
-  src.height = h
-  src.getContext('2d').drawImage(img, 0, 0, w, h)
+  const c = q % 2 ? canvas(h, w) : canvas(w, h)
+  const x = c.getContext('2d')
+  x.translate(c.width / 2, c.height / 2)
+  x.rotate((q * Math.PI) / 2)
+  x.drawImage(img, -w / 2, -h / 2, w, h)
+  return c
+}
 
-  const seg = await getSegmenter()
+/**
+ * The model's mask for a part of `base` (rx, ry, rw, rh), the person's own
+ * shape only: { w, h, alpha (0..1 per cell), box: [x0, y0, x1, y1] in 0..1 of
+ * the part } or null when no one is there.
+ */
+function personMask(seg, base, rx, ry, rw, rh) {
+  const k = Math.min(1, MAX_IN / Math.max(rw, rh))
+  const src = canvas(Math.max(1, Math.round(rw * k)), Math.max(1, Math.round(rh * k)))
+  src.getContext('2d').drawImage(base, rx, ry, rw, rh, 0, 0, src.width, src.height)
   const result = seg.segment(src)
+  // The selfie segmenter's last mask is the person (the first, when there are two, the background).
   const mask = result.confidenceMasks[result.confidenceMasks.length - 1]
-  const mw = mask.width
-  const mh = mask.height
-  const conf = mask.getAsFloat32Array()
-  // Which channel is the person: the middle of a portrait is the person.
-  const mid = conf[Math.floor(mh / 2) * mw + Math.floor(mw / 2)]
-  const person = mid >= 0.5 ? (v) => v : (v) => 1 - v
-  // The mask at its own size, as alpha, then scaled up smoothly over the photo.
-  const m = document.createElement('canvas')
-  m.width = mw
-  m.height = mh
-  const mctx = m.getContext('2d')
-  const md = mctx.createImageData(mw, mh)
-  for (let i = 0; i < mw * mh; i++) {
-    const p = person(conf[i])
-    const a = Math.max(0, Math.min(1, (p - 0.3) / 0.4)) // soft edge between 0.3 and 0.7
-    md.data[i * 4 + 3] = Math.round(a * 255)
-  }
-  mctx.putImageData(md, 0, 0)
+  const w = mask.width
+  const h = mask.height
+  const conf = mask.getAsFloat32Array().slice()
   result.close?.()
 
-  // Where the person is, at the size looked at.
-  const look = document.createElement('canvas')
-  look.width = w
-  look.height = h
-  const lo = look.getContext('2d')
-  lo.drawImage(m, 0, 0, w, h)
-  const px = lo.getImageData(0, 0, w, h).data
-  let x0 = w, y0 = h, x1 = 0, y1 = 0
-  for (let y = 0; y < h; y += 2) {
-    for (let x = 0; x < w; x += 2) {
-      if (px[(y * w + x) * 4 + 3] > 40) {
-        if (x < x0) x0 = x
-        if (x > x1) x1 = x
-        if (y < y0) y0 = y
-        if (y > y1) y1 = y
+  // Each patch of cells the model thinks might be the person; the largest is the person.
+  const label = new Int32Array(w * h).fill(-1)
+  const sizes = []
+  const stack = []
+  for (let i = 0; i < w * h; i++) {
+    if (label[i] !== -1 || conf[i] <= EDGE_LO) continue
+    const id = sizes.length
+    let n = 0
+    label[i] = id
+    stack.push(i)
+    while (stack.length) {
+      const j = stack.pop()
+      n++
+      const x = j % w
+      const y = (j - x) / w
+      const near = [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, y > 0 ? j - w : -1, y < h - 1 ? j + w : -1]
+      for (const q of near) {
+        if (q >= 0 && label[q] === -1 && conf[q] > EDGE_LO) {
+          label[q] = id
+          stack.push(q)
+        }
       }
     }
+    sizes.push(n)
   }
-  if (x1 <= x0 || y1 <= y0) throw new Error('no person found')
-  const cw = x1 - x0 + 1
-  const ch = y1 - y0 + 1
-  // The crop in the original photo, kept at up to MAX_OUT on its longest side.
-  const r = img.width / w
-  const s = Math.min(r, MAX_OUT / Math.max(cw, ch))
-  const fin = document.createElement('canvas')
-  fin.width = Math.round(cw * s)
-  fin.height = Math.round(ch * s)
+  if (!sizes.length) return null
+  const big = Math.max(...sizes)
+  if (big < w * h * 0.004) return null // a speck, not a person
+  // Kept: the largest patch, and any other at least a third its size (two people side by side).
+  const keep = sizes.map((n) => n >= big / 3)
+
+  const alpha = new Float32Array(w * h)
+  let x0 = w, y0 = h, x1 = -1, y1 = -1
+  for (let i = 0; i < w * h; i++) {
+    if (label[i] < 0 || !keep[label[i]]) continue
+    const a = Math.max(0, Math.min(1, (conf[i] - EDGE_LO) / (EDGE_HI - EDGE_LO)))
+    alpha[i] = a
+    if (a > 0.15) {
+      const x = i % w
+      const y = (i - x) / w
+      if (x < x0) x0 = x
+      if (x > x1) x1 = x
+      if (y < y0) y0 = y
+      if (y > y1) y1 = y
+    }
+  }
+  if (x1 < x0 || y1 < y0) return null
+  return { w, h, alpha, box: [x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h] }
+}
+
+function maskCanvas({ w, h, alpha }) {
+  const m = canvas(w, h)
+  const mctx = m.getContext('2d')
+  const md = mctx.createImageData(w, h)
+  for (let i = 0; i < w * h; i++) md.data[i * 4 + 3] = Math.round(alpha[i] * 255)
+  mctx.putImageData(md, 0, 0)
+  return m
+}
+
+/** A photo file (or image URL) -> the person alone, as a WebP (or PNG) data URL. */
+export async function cutOutPerson(file, turns = 0) {
+  const img = await loadSrc(file)
+  const base = turned(img, turns, MAX_SRC)
+  const W = base.width
+  const H = base.height
+  const seg = await getSegmenter()
+
+  // First look: where the person is in the whole photo.
+  const first = personMask(seg, base, 0, 0, W, H)
+  if (!first) throw new Error('no person found')
+  // Second look: that part with a margin, so the person fills what the model sees.
+  const [b0, b1, b2, b3] = first.box
+  const mx = (b2 - b0) * W * 0.12
+  const my = (b3 - b1) * H * 0.12
+  const rx = Math.max(0, Math.floor(b0 * W - mx))
+  const ry = Math.max(0, Math.floor(b1 * H - my))
+  const rw = Math.min(W, Math.ceil(b2 * W + mx)) - rx
+  const rh = Math.min(H, Math.ceil(b3 * H + my)) - ry
+  const second = personMask(seg, base, rx, ry, rw, rh)
+  // A second look that finds no one, or only a sliver of the first, is not trusted: the first stands.
+  const near = second && (second.box[2] - second.box[0]) * rw > (b2 - b0) * W * 0.5
+  const use = near ? { m: second, rx, ry, rw, rh } : { m: first, rx: 0, ry: 0, rw: W, rh: H }
+
+  const { m: mk } = use
+  const [c0, c1, c2, c3] = mk.box
+  const cx = use.rx + c0 * use.rw
+  const cy = use.ry + c1 * use.rh
+  const cw = (c2 - c0) * use.rw
+  const ch = (c3 - c1) * use.rh
+  const s = Math.min(1, MAX_OUT / Math.max(cw, ch))
+  const fin = canvas(Math.max(1, Math.round(cw * s)), Math.max(1, Math.round(ch * s)))
   const f = fin.getContext('2d')
   // The mask, its soft edge kept in step with the larger size.
-  f.filter = `blur(${(1.2 * s).toFixed(2)}px)`
-  f.drawImage(m, (x0 / w) * mw, (y0 / h) * mh, (cw / w) * mw, (ch / h) * mh, 0, 0, fin.width, fin.height)
+  const cell = fin.width / ((c2 - c0) * mk.w)
+  f.filter = `blur(${Math.max(0.6, 0.5 * cell).toFixed(2)}px)`
+  f.drawImage(maskCanvas(mk), c0 * mk.w, c1 * mk.h, (c2 - c0) * mk.w, (c3 - c1) * mk.h, 0, 0, fin.width, fin.height)
   f.filter = 'none'
   f.globalCompositeOperation = 'source-in'
-  f.drawImage(img, x0 * r, y0 * r, cw * r, ch * r, 0, 0, fin.width, fin.height)
+  f.drawImage(base, cx, cy, cw, ch, 0, 0, fin.width, fin.height)
   // WebP keeps it small enough to stay saved on the phone (PNG where WebP is not made).
   const webp = fin.toDataURL('image/webp', 0.92)
   return webp.startsWith('data:image/webp') ? webp : fin.toDataURL('image/png')
+}
+
+/** A kept photo (data URL) turned `turns` quarter turns clockwise: for one whose first photo is gone. */
+export async function turnImage(dataUrl, turns = 1) {
+  const c = turned(await loadSrc(dataUrl), turns, MAX_OUT)
+  const webp = c.toDataURL('image/webp', 0.92)
+  return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png')
 }
