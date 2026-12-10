@@ -10,23 +10,33 @@ export const PLAN_RULES = {
   do: { choices: 2, channelsMax: 1, timesMax: 1, slide: false, caption: false, stories: 2 },
   sampoorn: { choices: 0, channelsMax: 2, timesMax: 2, slide: true, caption: true, stories: null },
 }
-const P = (amount, regular, sym, currency) => ({
-  currency, amount, regular,
-  label: `${sym}${amount % 100 ? (amount / 100).toFixed(2) : amount / 100}`,
-  regular_label: regular ? `${sym}${regular / 100}` : null,
-})
-const row = (sym, cur, a, b, c, ra = null, rb = null, rc = null) => ({ ek: P(a, ra, sym, cur), do: P(b, rb, sym, cur), sampoorn: P(c, rc, sym, cur) })
-export const PRICES = {
-  in: row('₹', 'INR', 14900, 29900, 59900),
-  us: row('$', 'USD', 699, 1199, 1999),
-  uk: row('£', 'GBP', 599, 999, 1699),
-  au: row('A$', 'AUD', 1099, 1799, 2999),
-  ca: row('C$', 'CAD', 899, 1499, 2499),
-  eu: row('€', 'EUR', 649, 1099, 1799),
-  ae: row('AED ', 'AED', 2499, 3999, 6999),
-  sg: row('S$', 'SGD', 899, 1499, 2499),
-  world: row('$', 'USD', 399, 699, 1299),
+// Billed every week, month or year. A year is ten months (two free); a week is about 30% of a month.
+export const PERIODS = ['week', 'month', 'year']
+const fmt = (sym, minor) => {
+  const v = minor / 100
+  return `${sym}${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`
 }
+const P = (amount, period, sym, currency) => {
+  let aMonth = null
+  if (period === 'year') aMonth = currency === 'INR' ? Math.floor(amount / 12 / 100) * 100 : Math.floor(amount / 12)
+  return { currency, amount, period, regular: null, label: fmt(sym, amount), regular_label: null, monthly_label: aMonth === null ? null : fmt(sym, aMonth) }
+}
+const plan = (sym, cur, [w, m, y]) => ({ week: P(w, 'week', sym, cur), month: P(m, 'month', sym, cur), year: P(y, 'year', sym, cur) })
+const row = (sym, cur, ek, d, s) => ({ ek: plan(sym, cur, ek), do: plan(sym, cur, d), sampoorn: plan(sym, cur, s) })
+// [week, month, year] in the currency's smallest unit; the same table as the backend's.
+export const PRICES = {
+  in: row('₹', 'INR', [4900, 14900, 149000], [8900, 29900, 299000], [17900, 59900, 599000]),
+  us: row('$', 'USD', [199, 699, 6999], [349, 1199, 11999], [599, 1999, 19999]),
+  uk: row('£', 'GBP', [199, 599, 5999], [299, 999, 9999], [499, 1699, 16999]),
+  au: row('A$', 'AUD', [349, 1099, 10999], [549, 1799, 17999], [899, 2999, 29999]),
+  ca: row('C$', 'CAD', [299, 899, 8999], [449, 1499, 14999], [749, 2499, 24999]),
+  eu: row('€', 'EUR', [199, 649, 6499], [349, 1099, 10999], [549, 1799, 17999]),
+  ae: row('AED ', 'AED', [749, 2499, 24999], [1199, 3999, 39999], [2099, 6999, 69999]),
+  sg: row('S$', 'SGD', [299, 899, 8999], [449, 1499, 14999], [749, 2499, 24999]),
+  world: row('$', 'USD', [149, 399, 3999], [199, 699, 6999], [399, 1299, 12999]),
+}
+/** A price for a region, plan and period (unknown ones fall back to India and monthly). */
+export const priceOf = (region, planId, period = 'month') => (PRICES[region] || PRICES.in)[planId][PERIODS.includes(period) ? period : 'month']
 export const REGIONS = Object.keys(PRICES)
 export const TIMES = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
 
@@ -57,11 +67,11 @@ export function guessRegion() {
 }
 
 /** A new form for a plan, from the profile (state, phone, email). */
-export function blankForm(plan, user, region = 'in') {
+export function blankForm(plan, user, region = 'in', period = 'month') {
   const state = user?.state || ''
   const choice = (source, level) => ({ source, opposition: 'all', level: level === 'state' && state ? 'state' : 'national', state: level === 'state' && state ? state : null, issue: null })
   return {
-    plan, region,
+    plan, region, period: PERIODS.includes(period) ? period : 'month',
     channels: ['whatsapp'],
     whatsapp: user?.phone || '', email: user?.email || '', wa_opt_in: false,
     choices: plan === 'ek' ? [choice('party', 'national')] : plan === 'do' ? [choice('party', 'national'), choice('opposition', 'state')] : [],
@@ -75,7 +85,7 @@ export function blankForm(plan, user, region = 'in') {
 
 /** The form moved to another plan: what it can keep, kept. */
 export function reshapeForm(form, plan, user) {
-  const next = blankForm(plan, user, form.region)
+  const next = blankForm(plan, user, form.region, form.period)
   const rules = PLAN_RULES[plan]
   next.whatsapp = form.whatsapp
   next.email = form.email
@@ -129,16 +139,16 @@ function nextAt(s) {
   }
   return null
 }
-const view = (s) => s && { ...s, price: PRICES[s.region || 'in'][s.plan], next_delivery_at: nextAt(s) }
+const view = (s) => s && { ...s, price: priceOf(s.region || 'in', s.plan, s.period), next_delivery_at: nextAt(s) }
 const mock = {
-  plans: async () => ({ regions: PRICES, times: TIMES }),
+  plans: async () => ({ regions: PRICES, periods: PERIODS, times: TIMES }),
   me: async () => { await wait(250); return view(load()) },
   save: async (form) => { await wait(300); const s = load(); return view(keep({ ...(s || { status: 'draft' }), ...form })) },
   savePhoto: async (d) => { try { localStorage.setItem(KEY + '.photo', d) } catch { /* best effort */ } return null },
   photo: async () => { try { return localStorage.getItem(KEY + '.photo') } catch { return null } },
   deletePhoto: async () => null,
-  checkout: async () => { await wait(500); const s = load(); return { provider: 'dev', amount: PRICES[s.region][s.plan].amount, currency: PRICES[s.region][s.plan].currency } },
-  confirm: async () => { const s = load(); return view(keep({ ...s, status: 'active', current_period_end: new Date(Date.now() + 30 * 864e5).toISOString() })) },
+  checkout: async () => { await wait(500); const s = load(); const p = priceOf(s.region, s.plan, s.period); return { provider: 'dev', amount: p.amount, currency: p.currency } },
+  confirm: async () => { const s = load(); return view(keep({ ...s, status: 'active', current_period_end: new Date(Date.now() + ({ week: 7, month: 30, year: 365 }[s.period] || 30) * 864e5).toISOString() })) },
   pause: async (days) => { const s = load(); return view(keep({ ...s, status: 'paused', paused_until: days ? new Date(Date.now() + days * 864e5).toISOString() : null })) },
   resume: async () => { const s = load(); return view(keep({ ...s, status: 'active', paused_until: null })) },
   cancel: async () => { const s = load(); return view(keep({ ...s, cancel_at_period_end: true })) },

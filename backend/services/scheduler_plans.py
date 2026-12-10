@@ -8,16 +8,24 @@ A plan decides how many stories a day are sent, where, how often and with what:
     sampoorn  every new story of the day (filters), WhatsApp and email, up to twice a day,
               the card, the "vistar se" slide, a caption and hashtags
 
-Prices are per month, by region, set for what people there pay for subscriptions. A region
-can carry a launch price (charged) beside the regular one (shown struck through); none does
-now. What is charged comes from the payment gateway's own plan or price (see payments.py);
-these numbers are what the page shows and must match it.
+Each plan is paid by the week, the month or the year, by region, at prices set for what people
+there pay for subscriptions:
+
+    month   the base price
+    year    ten months: two months free
+    week    about 30% of a month, so four weeks cost a little more than a month (a week is the
+            way to try it; a month is the better deal)
+
+What is charged comes from the payment gateway's own plan or price (see payments.py); these
+numbers are what the page shows and must match it.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 PLAN_IDS = ("ek", "do", "sampoorn")
+PERIODS = ("week", "month", "year")
+PERIOD_DAYS = {"week": 7, "month": 30, "year": 365}
 
 
 @dataclass(frozen=True)
@@ -40,44 +48,57 @@ PLANS: dict[str, Plan] = {
 # Sampoorn sends "every" new story; a day with a flood of them is capped so a chat is not buried.
 SAMPOORN_CAP_PER_SLOT = 12
 
-# region -> (currency, symbol, {plan: (charged, regular or None)}) in the currency's smallest unit.
-REGIONS: dict[str, tuple[str, str, dict[str, tuple[int, int | None]]]] = {
-    "in": ("INR", "₹", {"ek": (14900, None), "do": (29900, None), "sampoorn": (59900, None)}),
-    "us": ("USD", "$", {"ek": (699, None), "do": (1199, None), "sampoorn": (1999, None)}),
-    "uk": ("GBP", "£", {"ek": (599, None), "do": (999, None), "sampoorn": (1699, None)}),
-    "au": ("AUD", "A$", {"ek": (1099, None), "do": (1799, None), "sampoorn": (2999, None)}),
-    "ca": ("CAD", "C$", {"ek": (899, None), "do": (1499, None), "sampoorn": (2499, None)}),
-    "eu": ("EUR", "€", {"ek": (649, None), "do": (1099, None), "sampoorn": (1799, None)}),
-    "ae": ("AED", "AED ", {"ek": (2499, None), "do": (3999, None), "sampoorn": (6999, None)}),
-    "sg": ("SGD", "S$", {"ek": (899, None), "do": (1499, None), "sampoorn": (2499, None)}),
-    "world": ("USD", "$", {"ek": (399, None), "do": (699, None), "sampoorn": (1299, None)}),
+# region -> (currency, symbol, {plan: (week, month, year)}) in the currency's smallest unit.
+REGIONS: dict[str, tuple[str, str, dict[str, tuple[int, int, int]]]] = {
+    "in": ("INR", "₹", {"ek": (4900, 14900, 149000), "do": (8900, 29900, 299000), "sampoorn": (17900, 59900, 599000)}),
+    "us": ("USD", "$", {"ek": (199, 699, 6999), "do": (349, 1199, 11999), "sampoorn": (599, 1999, 19999)}),
+    "uk": ("GBP", "£", {"ek": (199, 599, 5999), "do": (299, 999, 9999), "sampoorn": (499, 1699, 16999)}),
+    "au": ("AUD", "A$", {"ek": (349, 1099, 10999), "do": (549, 1799, 17999), "sampoorn": (899, 2999, 29999)}),
+    "ca": ("CAD", "C$", {"ek": (299, 899, 8999), "do": (449, 1499, 14999), "sampoorn": (749, 2499, 24999)}),
+    "eu": ("EUR", "€", {"ek": (199, 649, 6499), "do": (349, 1099, 10999), "sampoorn": (549, 1799, 17999)}),
+    "ae": ("AED", "AED ", {"ek": (749, 2499, 24999), "do": (1199, 3999, 39999), "sampoorn": (2099, 6999, 69999)}),
+    "sg": ("SGD", "S$", {"ek": (299, 899, 8999), "do": (449, 1499, 14999), "sampoorn": (749, 2499, 24999)}),
+    "world": ("USD", "$", {"ek": (149, 399, 3999), "do": (199, 699, 6999), "sampoorn": (399, 1299, 12999)}),
 }
 
 # The times a schedule may send at, India time, "HH:MM" on the half hour from 06:00 to 22:00.
 ALLOWED_TIMES = tuple(f"{h:02d}:{m:02d}" for h in range(6, 23) for m in (0, 30) if not (h == 22 and m == 30))
 
 
-def money(region: str, plan: str) -> dict:
-    """What the page shows for a plan in a region: {currency, amount, regular, label, regular_label}."""
+def _label(symbol: str, minor: int) -> str:
+    value = minor / 100
+    text = f"{value:,.0f}" if value == int(value) else f"{value:,.2f}"
+    return f"{symbol}{text}"
+
+
+def money(region: str, plan: str, period: str = "month") -> dict:
+    """What the page shows for a plan in a region and billing period.
+
+    {currency, amount, label, period, monthly_label}: monthly_label is what a year comes to a
+    month (₹1,490 a year is ₹124 a month), and None for the other periods. `regular` and
+    `regular_label` (a struck-through price) stay in the shape for a future offer; they are None.
+    """
     currency, symbol, table = REGIONS[region]
-    amount, regular = table[plan]
-
-    def fmt(minor: int) -> str:
-        value = minor / 100
-        text = f"{value:.0f}" if value == int(value) else f"{value:.2f}"
-        return f"{symbol}{text}"
-
+    amount = table[plan][PERIODS.index(period)]
+    per_month = None
+    if period == "year":
+        a_month = amount // 12
+        if currency == "INR":
+            a_month = a_month // 100 * 100  # whole rupees
+        per_month = _label(symbol, a_month)
     return {
         "currency": currency,
         "amount": amount,
-        "regular": regular,
-        "label": fmt(amount),
-        "regular_label": fmt(regular) if regular else None,
+        "period": period,
+        "regular": None,
+        "label": _label(symbol, amount),
+        "regular_label": None,
+        "monthly_label": per_month,
     }
 
 
 def catalogue() -> dict:
-    """Every plan in every region, for GET /scheduler/plans."""
+    """Every plan in every region and period, for GET /scheduler/plans."""
     return {
         "plans": [
             {
@@ -91,6 +112,7 @@ def catalogue() -> dict:
             }
             for p in PLANS.values()
         ],
-        "regions": {r: {pid: money(r, pid) for pid in PLAN_IDS} for r in REGIONS},
+        "periods": list(PERIODS),
+        "regions": {r: {pid: {per: money(r, pid, per) for per in PERIODS} for pid in PLAN_IDS} for r in REGIONS},
         "times": list(ALLOWED_TIMES),
     }

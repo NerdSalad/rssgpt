@@ -10,6 +10,7 @@ from pydantic import BaseModel, EmailStr, Field, model_validator
 from backend.services.scheduler_plans import ALLOWED_TIMES, PLANS, REGIONS
 
 PlanId = Literal["ek", "do", "sampoorn"]
+Period = Literal["week", "month", "year"]
 Party = Literal["bjp", "congress", "samajwadi"]
 Channel = Literal["whatsapp", "email"]
 Status = Literal["draft", "pending_payment", "active", "paused", "past_due", "cancelled", "expired"]
@@ -60,6 +61,7 @@ class ScheduleIn(BaseModel):
     """What the form saves (a draft until paid; the same shape changes an active schedule)."""
 
     plan: PlanId
+    period: Period = "month"  # billed every week, month or year
     region: str = "in"
     channels: list[Channel] = Field(min_length=1, max_length=2)
     whatsapp: Optional[str] = None
@@ -112,9 +114,11 @@ class ScheduleIn(BaseModel):
 class Money(BaseModel):
     currency: str
     amount: int
+    period: Period = "month"
     regular: Optional[int] = None
     label: str
     regular_label: Optional[str] = None
+    monthly_label: Optional[str] = None  # a year's price, a month
 
 
 class ScheduleOut(ScheduleIn):

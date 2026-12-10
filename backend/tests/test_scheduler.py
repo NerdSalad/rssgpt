@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from backend.repositories.scheduler_repo import SchedulerRepository, ensure_scheduler_indexes
 from backend.schemas.scheduler import ConfirmIn, ScheduleIn
 from backend.services import payments, whatsapp_service
-from backend.services.scheduler_plans import ALLOWED_TIMES, catalogue, money
+from backend.services.scheduler_plans import ALLOWED_TIMES, PLAN_IDS, REGIONS, catalogue, money
 from backend.services.scheduler_service import IST, SchedulerService, due_slots, next_delivery, pick_stories, slot_at
 
 
@@ -83,12 +83,15 @@ def test_a_state_choice_names_its_state():
 
 
 def test_prices_by_region():
-    assert money("in", "ek") == {"currency": "INR", "amount": 14900, "regular": None, "label": "₹149", "regular_label": None}
+    assert money("in", "ek") == {"currency": "INR", "amount": 14900, "period": "month", "regular": None, "label": "₹149",
+                                 "regular_label": None, "monthly_label": None}
     assert money("in", "sampoorn")["label"] == "₹599"
     assert money("us", "do")["label"] == "$11.99" and money("us", "do")["regular_label"] is None
     assert money("ae", "sampoorn")["label"] == "AED 69.99"
     cat = catalogue()
     assert set(cat["regions"]) == {"in", "us", "uk", "au", "ca", "eu", "ae", "sg", "world"}
+    assert cat["periods"] == ["week", "month", "year"]
+    assert cat["regions"]["uk"]["do"]["year"]["label"] == "£99.99"
     assert cat["times"][0] == "06:00" and cat["times"][-1] == "22:00" and "08:30" in ALLOWED_TIMES
 
 
@@ -162,6 +165,44 @@ def test_sampoorn_sends_every_fresh_story_that_passes_its_filters():
     assert len(pick_stories(doc, many, set(), ist(10, 8))) == 12
 
 
+
+def test_week_month_and_year_prices():
+    week, month, year = (money("in", "do", per) for per in ("week", "month", "year"))
+    assert (week["label"], month["label"], year["label"]) == ("₹89", "₹299", "₹2,990")
+    assert year["monthly_label"] == "₹249" and month["monthly_label"] is None
+    assert money("us", "ek", "year")["monthly_label"] == "$5.83"
+    for region in REGIONS:
+        for plan in PLAN_IDS:
+            w, m, y = (money(region, plan, per)["amount"] for per in ("week", "month", "year"))
+            assert m < w * 52 / 12, (region, plan)  # a month is a better deal than four and a bit weeks
+            assert y == m * 10 + (0 if region == "in" else 9), (region, plan)  # a year is ten months (x.99 ends)
+
+
+def test_period_is_saved_charged_and_kept(svc, dev_payments, monkeypatch):
+    out = svc.save("u1", form("ek", period="year"))
+    assert out["period"] == "year" and out["price"]["label"] == "₹1,490"
+    pay = svc.checkout("u1", None, "x")
+    assert pay["amount"] == 149000 and pay["description"].endswith("year")
+    end = svc.get("u1")["current_period_end"]
+    end = end if end.tzinfo else end.replace(tzinfo=timezone.utc)
+    assert end - datetime.now(timezone.utc) > timedelta(days=360)
+    with pytest.raises(HTTPException) as e:
+        svc.save("u1", form("ek", period="week"))  # a paid schedule keeps its period
+    assert e.value.status_code == 409
+    with pytest.raises(HTTPException):
+        svc.change_plan("u1", form("do", period="month", choices=[{"source": "party"}, {"source": "opposition"}]))
+
+
+def test_each_period_has_its_own_gateway_plan(monkeypatch):
+    monkeypatch.setenv("RAZORPAY_PLAN_EK", "plan_ek_old_monthly")
+    monkeypatch.setenv("RAZORPAY_PLAN_EK_WEEK", "plan_ek_week")
+    assert payments.razorpay_plan_id("ek", "week") == "plan_ek_week"
+    assert payments.razorpay_plan_id("ek", "month") == "plan_ek_old_monthly"  # the old name still works
+    assert payments.razorpay_plan_id("ek", "year") == ""  # never falls back to the monthly plan
+    monkeypatch.setenv("STRIPE_PRICE_DO_UK_YEAR", "price_do_uk_year")
+    assert payments.stripe_price_id("do", "uk", "year") == "price_do_uk_year"
+    assert payments.stripe_price_id("do", "uk", "week") == ""
+
 # ── the API's side ─────────────────────────────────────────────────────────
 def test_draft_pay_pause_resume_cancel(svc, dev_payments):
     out = svc.save("u1", form("do", choices=[{"source": "party"}, {"source": "opposition"}]))
@@ -219,7 +260,7 @@ def test_razorpay_checkout_and_signature(svc, monkeypatch):
     monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_x")
     monkeypatch.setenv("RAZORPAY_KEY_SECRET", "secret")
     monkeypatch.setenv("RAZORPAY_PLAN_EK", "plan_ek")
-    monkeypatch.setattr(payments, "razorpay_create_subscription", lambda plan, uid: {"id": "sub_1"})
+    monkeypatch.setattr(payments, "razorpay_create_subscription", lambda plan, uid, period="month": {"id": "sub_1"})
     monkeypatch.setattr(payments, "razorpay_get_subscription", lambda sid: {"current_end": int(time.time()) + 86400 * 30})
     svc.save("u1", form("ek"))
     out = svc.checkout("u1", None, "x")
@@ -336,7 +377,7 @@ def test_routes(svc, dev_payments, monkeypatch):
     monkeypatch.setattr(routes, "_service", svc)
     monkeypatch.setattr(routes, "_not_guest", lambda uid: {"email": "a@example.com"})
     client = TestClient(app)
-    assert client.get("/api/v1/scheduler/plans").json()["regions"]["in"]["ek"]["label"] == "₹149"
+    assert client.get("/api/v1/scheduler/plans").json()["regions"]["in"]["ek"]["month"]["label"] == "₹149"
     assert client.get("/api/v1/scheduler/me").json() == {"schedule": None}
     body = form("ek").model_dump()
     assert client.put("/api/v1/scheduler/me", json=body).json()["schedule"]["status"] == "draft"

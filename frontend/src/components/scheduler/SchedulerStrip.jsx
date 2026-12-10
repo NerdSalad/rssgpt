@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/AuthContext.jsx'
-import { getSchedule, guessRegion, PRICES } from '../../api/scheduler'
+import { getSchedule, guessRegion, priceOf } from '../../api/scheduler'
 import { cx, Icons } from '../sb'
 
 const KEY = 'rssgpt.schedStrip.closed'
@@ -37,7 +37,7 @@ export default function SchedulerStrip({ className }) {
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-saffron text-ink"><Icons.Clock size={20} /></span>
         <span className="flex min-w-0 flex-col leading-tight">
           <b className="truncate font-display text-[18px]">{t('scheduler.strip.title')}</b>
-          <span className="truncate text-[13px] text-dark-muted">{t('scheduler.strip.sub', { price: PRICES[guessRegion()].ek.label })}</span>
+          <span className="truncate text-[13px] text-dark-muted">{t('scheduler.strip.sub', { price: priceOf(guessRegion(), 'ek', 'week').label })}</span>
         </span>
         <span className="ml-auto hidden shrink-0 items-center gap-1 rounded-full bg-saffron px-3.5 py-1.5 text-[14px] font-semibold text-ink sm:inline-flex">
           {t('scheduler.strip.cta')} <Icons.ArrowRight size={15} />

@@ -1,7 +1,7 @@
 // The three plans side by side (a swipe row on a phone), priced for the chosen region.
 import { useTranslation } from 'react-i18next'
-import { PLAN_IDS, PRICES, REGIONS } from '../../api/scheduler'
-import { cx, Icons, Select } from '../sb'
+import { PERIODS, PLAN_IDS, PRICES, REGIONS, priceOf } from '../../api/scheduler'
+import { cx, Icons, PillGroup, Select } from '../sb'
 
 const STACK = { ek: [3], do: [1, 2], sampoorn: [1, 2, 0, 3] }
 const POS = [['30px', '8px', '0deg'], ['8px', '12px', '-10deg'], ['50px', '6px', '9deg'], ['28px', '0px', '-2deg']]
@@ -31,18 +31,37 @@ export function RegionPicker({ region, onChange }) {
     <label className="flex flex-col gap-1.5">
       <span className="sched-eyebrow text-[12px] font-semibold text-muted">{t('scheduler.plans.region')}</span>
       <Select value={region} onChange={(e) => onChange(e.target.value)} aria-label={t('scheduler.plans.region')} className="h-12 min-w-[230px] bg-card">
-        {REGIONS.map((r) => <option key={r} value={r}>{`${t(`scheduler.regions.${r}`)} · ${PRICES[r].ek.label.replace(/[\d.]+$/, '').trim()}`}</option>)}
+        {REGIONS.map((r) => <option key={r} value={r}>{`${t(`scheduler.regions.${r}`)} · ${PRICES[r].ek.month.label.replace(/[\d.]+$/, '').trim()}`}</option>)}
       </Select>
     </label>
   )
 }
 
-export default function PlanCards({ region, selected, onPick, cta }) {
+/** Pay every week, month or year; the year says it has two months free. */
+export function PeriodPicker({ period, onChange, className }) {
+  const { t } = useTranslation()
+  return (
+    <div className={cx('flex flex-wrap items-center gap-3', className)}>
+      <span className="sched-eyebrow text-[12px] font-semibold text-muted">{t('scheduler.plans.billing')}</span>
+      <PillGroup
+        label={t('scheduler.plans.billing')}
+        value={period}
+        onChange={onChange}
+        options={PERIODS.map((p) => ({ value: p, label: t(`scheduler.plans.periods.${p}`) }))}
+      />
+      <span className={cx('rounded-full px-3 py-1 text-[13px] font-semibold transition-colors', period === 'year' ? 'bg-saffron text-ink' : 'bg-saffron-tint text-saffron-deep')}>
+        {t('scheduler.plans.periods.year')} · {t('scheduler.plans.yearSave')}
+      </span>
+    </div>
+  )
+}
+
+export default function PlanCards({ region, period = 'month', selected, onPick, cta }) {
   const { t } = useTranslation()
   return (
     <div className="sched-noscroll -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pt-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
       {PLAN_IDS.map((id) => {
-        const p = PRICES[region][id]
+        const p = priceOf(region, id, period)
         const dark = id === 'do'
         const sel = selected === id
         const name = t(`scheduler.names.${id}`)
@@ -66,8 +85,13 @@ export default function PlanCards({ region, selected, onPick, cta }) {
             <div className="flex flex-wrap items-baseline gap-2.5">
               <span className="font-display text-[52px] leading-none font-bold">{p.label}</span>
               {p.regular_label && <s className={cx('font-display text-[22px]', dark ? 'text-dark-muted' : 'text-muted')}>{p.regular_label}</s>}
-              <span className={cx('text-[16px]', dark ? 'text-dark-muted' : 'text-muted')}>{t('scheduler.plans.perMonth')}</span>
+              <span className={cx('text-[16px]', dark ? 'text-dark-muted' : 'text-muted')}>{t(`scheduler.plans.per.${period}`)}</span>
             </div>
+            {period !== 'month' && (
+              <span className={cx('-mt-2 text-[14px]', dark ? 'text-dark-muted' : 'text-muted')}>
+                {period === 'year' ? t('scheduler.plans.yearNote', { price: p.monthly_label }) : t('scheduler.plans.weekNote')}
+              </span>
+            )}
             {p.regular_label && (
               <span className={cx('-mt-2 self-start rounded-full px-2.5 py-0.5 text-[13px] font-semibold', dark ? 'bg-[#3B2A1E] text-[#F4A574]' : 'bg-saffron-tint text-saffron-deep')}>
                 {t('scheduler.plans.offer')}

@@ -1,4 +1,5 @@
 // Words for the Scheduler's pages: times, dates, what a schedule sends, the preview's sample stories.
+import { roleLabel } from '../../data/partyRoles'
 import { regionName } from '../../data/regions'
 
 export const PAID = ['active', 'paused', 'past_due']
@@ -63,3 +64,7 @@ export function previewCards(form, t) {
   })
 }
 
+/** The post printed on the cards from the profile (an id like rashtriya_pravakta), in Hindi as the cards are. */
+export function profileRole(user) {
+  return roleLabel(user?.role, 'hi', user?.morchaPost) || ''
+}

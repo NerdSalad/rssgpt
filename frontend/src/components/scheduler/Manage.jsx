@@ -59,7 +59,7 @@ export default function Manage({ schedule, onChange }) {
               <span className={cx('size-2 rounded-full', paused ? 'bg-[#F0A63A]' : 'sched-pulse bg-success')} />
               {t(`scheduler.manage.status.${s.status}`)}
             </span>
-            <span className="text-[14px] text-dark-muted">{t('scheduler.manage.planLine', { name, price: s.price.label })}</span>
+            <span className="text-[14px] text-dark-muted">{t('scheduler.manage.planLine', { name, price: s.price.label, per: t(`scheduler.plans.per.${s.period || 'month'}`) })}</span>
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-[16px] text-dark-muted">{paused ? (s.paused_until ? t('scheduler.manage.pausedUntil', { date: dateText(s.paused_until, lang) }) : t('scheduler.manage.pausedOpen')) : t('scheduler.manage.next')}</span>

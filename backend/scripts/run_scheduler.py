@@ -102,9 +102,11 @@ def caption_for(repo, story: dict, lang: str) -> tuple[str, list[str]]:
 
 
 # ── drawing ────────────────────────────────────────────────────────────────
-def _who(doc: dict) -> tuple[str, str]:
+def _who(doc: dict) -> tuple[str, str, str]:
+    """The name and post on the card: what the form says, else the profile's. A profile post is an id
+    (rashtriya_pravakta, with a morcha post for a morcha role); the renderer turns it into its Hindi name."""
     card = doc.get("card") or {}
-    name, role = card.get("name") or "", card.get("role") or ""
+    name, role, morcha = card.get("name") or "", card.get("role") or "", ""
     if not name or not role:
         try:
             from bson import ObjectId
@@ -113,17 +115,19 @@ def _who(doc: dict) -> tuple[str, str]:
 
             user = UsersRepository().find_by_id(ObjectId(doc["user_id"])) or {}
             name = name or user.get("full_name") or ""
-            role = role or user.get("party_position") or user.get("morcha_post") or ""
+            if not role:
+                role = user.get("party_position") or ""
+                morcha = user.get("morcha_post") or ""
         except Exception:  # noqa: BLE001 - a card without a name still goes
             pass
-    return name, role
+    return name, role, morcha
 
 
 def render(jobs: list[Job], repo, out: Path) -> None:
     items, owners = [], {}
     for j_index, job in enumerate(jobs):
         doc = job.doc
-        name, role = _who(doc)
+        name, role, morcha = _who(doc)
         photo = repo.photo(doc["user_id"])
         card = doc.get("card") or {}
         extras = doc.get("extras") or {}
@@ -134,7 +138,7 @@ def render(jobs: list[Job], repo, out: Path) -> None:
                 "name": key, "headline": story.get("headline", ""), "kicker": KICKER.get(tenant, ""),
                 "look": card.get("look", "dark"), "template": "attack" if tenant in ("congress", "samajwadi") else card.get("layout", "classic"),
                 "against": tenant if tenant in ("congress", "samajwadi") else "congress",
-                "author": name, "role": role, "photo": photo,
+                "author": name, "role": role, "morchaPost": morcha, "photo": photo,
                 "slide": bool(extras.get("slide")), "slideBody": story.get("summary") or story.get("description") or "",
             })
             owners[key] = (job, story)

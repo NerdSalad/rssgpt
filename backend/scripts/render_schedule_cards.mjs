@@ -3,7 +3,7 @@
 //
 //   node backend/scripts/render_schedule_cards.mjs <job.json>
 //
-// job.json: { out, items: [{ name, headline, kicker, look, template, against, author, role, photo (data: URL),
+// job.json: { out, items: [{ name, headline, kicker, look, template, against, author, role, morchaPost, photo (data: URL),
 //             slide (bool), slideBody, scale }] }
 // Writes <out>/<name>-card.jpg and, for an item with `slide`, <out>/<name>-slide.jpg (4:5, 1080 x 1350).
 import { spawn } from 'node:child_process'
@@ -44,10 +44,13 @@ try {
       const r = await page.evaluate(async (item) => {
         const m = await import('/src/utils/postImage.js')
         const d = await import('/src/utils/detailImage.js')
+        const pr = await import('/src/data/partyRoles.js')
+        // A profile post is an id (rashtriya_pravakta); the card shows its Hindi name. Typed text stays as it is.
+        const role = pr.findRole(item.role) ? pr.roleLabel(item.role, 'hi', item.morchaPost) : item.role || ''
         const scale = item.scale || 1
         const opposition = item.template === 'attack'
         const base = {
-          party: 'bjp', look: item.look || 'dark', author: item.author || '', role: item.role || '', format: 'portrait', scale,
+          party: 'bjp', look: item.look || 'dark', author: item.author || '', role, format: 'portrait', scale,
           hashtags: [], card: { kicker: item.kicker || '' },
         }
         const card = document.createElement('canvas')

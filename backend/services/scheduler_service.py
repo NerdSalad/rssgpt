@@ -28,12 +28,20 @@ from fastapi import HTTPException, status
 
 from backend.schemas.scheduler import CheckoutOut, ConfirmIn, ScheduleIn, ScheduleOut
 from backend.services import payments
-from backend.services.scheduler_plans import PLAN_IDS, PLANS, SAMPOORN_CAP_PER_SLOT, money
+from backend.services.scheduler_plans import PERIOD_DAYS, PERIODS, PLAN_IDS, PLANS, SAMPOORN_CAP_PER_SLOT, money
 
 logger = logging.getLogger(__name__)
 
 IST = ZoneInfo("Asia/Kolkata")
 GRACE_DAYS = 3
+
+# A running subscription keeps its billing period: the gateways change a plan only within one.
+PERIOD_CHANGE = "The billing period changes when this one ends: cancel, then start again with the new period."
+
+
+def _period(doc: dict) -> str:
+    """The schedule's billing period (schedules from before periods were added are monthly)."""
+    return doc.get("period") if doc.get("period") in PERIODS else "month"
 # A slot is sent when the worker first runs at or after its time, up to this long after it.
 SEND_WINDOW = timedelta(minutes=90)
 # Only stories this fresh are sent, and none a schedule has sent in this long.
@@ -41,7 +49,7 @@ FRESH = timedelta(hours=36)
 SENT_MEMORY = timedelta(days=10)
 MAX_PHOTO_BYTES = 1_500_000
 
-FORM_FIELDS = ("plan", "region", "channels", "whatsapp", "email", "wa_opt_in", "choices", "filters", "extras", "caption_lang", "times", "card")
+FORM_FIELDS = ("plan", "period", "region", "channels", "whatsapp", "email", "wa_opt_in", "choices", "filters", "extras", "caption_lang", "times", "card")
 
 # The opposition's lines of attack and the party's own issues: the same words the feed's issue
 # filter matches (frontend/src/api/index.js ISSUE_WORDS), for a choice that names an issue.
@@ -227,7 +235,7 @@ class SchedulerService:
         out = {k: doc.get(k) for k in FORM_FIELDS}
         out.update({
             "status": doc.get("status", "draft"),
-            "price": money(doc.get("region") or "in", doc["plan"]),
+            "price": money(doc.get("region") or "in", doc["plan"], _period(doc)),
             "has_photo": bool(self.repo.photo(doc["user_id"])),
             "provider": doc.get("provider"),
             "current_period_end": doc.get("current_period_end"),
@@ -274,6 +282,8 @@ class SchedulerService:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Change the plan from your schedule's plan button.")
         if paid and form.region != doc.get("region"):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The region of a paid plan cannot change.")
+        if paid and form.period != _period(doc):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=PERIOD_CHANGE)
         data = form.model_dump()
         saved = self.repo.save_form(user_id, data)
         return self.view(saved)
@@ -294,22 +304,23 @@ class SchedulerService:
         doc = self._must(user_id)
         if doc.get("status") in ("active", "paused", "past_due"):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This schedule is already paid.")
-        plan, region = doc["plan"], doc.get("region") or "in"
-        price = money(region, plan)
+        plan, region, period = doc["plan"], doc.get("region") or "in", _period(doc)
+        price = money(region, plan, period)
         try:
-            provider = payments.provider_for(region, plan)
+            provider = payments.provider_for(region, plan, period)
         except payments.PaymentUnavailable as exc:
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
-        base = {"provider": provider, "amount": price["amount"], "currency": price["currency"], "description": f"{plan} · monthly"}
+        base = {"provider": provider, "amount": price["amount"], "currency": price["currency"], "description": f"{plan} · {period}"}
         if provider == "dev":
-            self._activate(user_id, "dev", f"dev_{user_id}", _now() + timedelta(days=30))
+            self._activate(user_id, "dev", f"dev_{user_id}", _now() + timedelta(days=PERIOD_DAYS[period]))
             return CheckoutOut(**base).model_dump()
         if provider == "razorpay":
-            sub = payments.razorpay_create_subscription(plan, user_id)
+            sub = payments.razorpay_create_subscription(plan, user_id, period)
             self.repo.update(user_id, {"status": "pending_payment", "provider": "razorpay", "provider_sub_id": sub["id"]})
             return CheckoutOut(**base, key_id=payments.razorpay_key_id(), subscription_id=sub["id"]).model_dump()
         session = payments.stripe_create_checkout(
             plan, region, user_id, email,
+            period=period,
             success_url=f"{frontend_url}/schedule/done?session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{frontend_url}/schedule/pay",
         )
@@ -331,7 +342,7 @@ class SchedulerService:
                 end = datetime.fromtimestamp(current_end, tz=timezone.utc) if current_end else None
             except Exception:  # noqa: BLE001 - the webhook sets it too
                 logger.warning("Razorpay subscription read failed", exc_info=True)
-            self._activate(user_id, "razorpay", doc["provider_sub_id"], end or _now() + timedelta(days=30))
+            self._activate(user_id, "razorpay", doc["provider_sub_id"], end or _now() + timedelta(days=PERIOD_DAYS[_period(doc)]))
         elif doc.get("provider") == "stripe":
             sid = body.stripe_session_id or doc.get("stripe_session_id") or ""
             session = payments.stripe_get_session(sid)
@@ -340,7 +351,7 @@ class SchedulerService:
             sub = session.get("subscription") or {}
             end = sub.get("current_period_end") if isinstance(sub, dict) else None
             self._activate(user_id, "stripe", sub["id"] if isinstance(sub, dict) else sub,
-                           datetime.fromtimestamp(end, tz=timezone.utc) if end else _now() + timedelta(days=30))
+                           datetime.fromtimestamp(end, tz=timezone.utc) if end else _now() + timedelta(days=PERIOD_DAYS[_period(doc)]))
         else:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No payment was started.")
         return self.view(self.repo.get(user_id))
@@ -368,7 +379,7 @@ class SchedulerService:
                 fields["status"] = "active"
             plan = (ent.get("notes") or {}).get("plan")
             if ent.get("plan_id") and plan not in PLAN_IDS:
-                plan = next((p for p in PLAN_IDS if payments.razorpay_plan_id(p) == ent["plan_id"]), None)
+                plan = next((p for p in PLAN_IDS if ent["plan_id"] in {payments.razorpay_plan_id(p, per) for per in PERIODS}), None)
             if plan in PLAN_IDS:
                 fields["plan"] = plan
             self.repo.update(uid, fields, unset=["grace_until"])
@@ -383,7 +394,8 @@ class SchedulerService:
         if kind == "checkout.session.completed":
             uid = obj.get("client_reference_id")
             if uid and obj.get("subscription"):
-                self._activate(uid, "stripe", obj["subscription"], _now() + timedelta(days=30))
+                doc = self.repo.get(uid) or {}
+                self._activate(uid, "stripe", obj["subscription"], _now() + timedelta(days=PERIOD_DAYS[_period(doc)]))
             return
         sub_id = obj.get("subscription") if kind.startswith("invoice.") else obj.get("id")
         doc = self.repo.by_provider_id("stripe", sub_id or "")
@@ -443,14 +455,16 @@ class SchedulerService:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Only a running schedule changes plan.")
         if form.region != doc.get("region"):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The region of a paid plan cannot change.")
+        if form.period != _period(doc):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=PERIOD_CHANGE)
         if form.plan == doc["plan"]:
             return self.save(user_id, form)
         upgrade = PLAN_IDS.index(form.plan) > PLAN_IDS.index(doc["plan"])
         sub_id = doc.get("provider_sub_id") or ""
         if doc.get("provider") == "razorpay":
-            payments.razorpay_change_plan(sub_id, form.plan, now=upgrade)
+            payments.razorpay_change_plan(sub_id, form.plan, now=upgrade, period=form.period)
         elif doc.get("provider") == "stripe":
-            payments.stripe_change_plan(sub_id, form.plan, form.region, now=upgrade)
+            payments.stripe_change_plan(sub_id, form.plan, form.region, now=upgrade, period=form.period)
         return self.view(self.repo.save_form(user_id, form.model_dump()))
 
     def request_test(self, user_id: str) -> dict:

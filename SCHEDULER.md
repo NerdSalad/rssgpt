@@ -1,13 +1,16 @@
 # The Scheduler
 
-A writer picks a plan, says what news they want and when, pays monthly, and every day at that time
+A writer picks a plan, says what news they want and when, pays by the week, the month or the year, and every day at that time
 gets the latest stories as ready image cards (their photo and name on them) on WhatsApp or email.
 
-| Plan     | Stories                 | Where               | Times a day | With the card                       | India / month |
+| Plan     | Stories                 | Where               | Times a day | With the card                       | India: week / month / year |
 |----------|-------------------------|---------------------|-------------|-------------------------------------|---------------------------------|
-| Ek       | 1 (one choice)          | WhatsApp or email   | 1           | the headline card                   | ₹149                            |
-| Do       | 2 (two choices)         | WhatsApp or email   | 1           | two headline cards                  | ₹299                            |
-| Sampoorn | every new story (≤12)   | WhatsApp and email  | up to 2     | card, "vistar se" slide, caption, hashtags | ₹599                     |
+| Ek       | 1 (one choice)          | WhatsApp or email   | 1           | the headline card                   | ₹49 / ₹149 / ₹1,490            |
+| Do       | 2 (two choices)         | WhatsApp or email   | 1           | two headline cards                  | ₹89 / ₹299 / ₹2,990            |
+| Sampoorn | every new story (≤12)   | WhatsApp and email  | up to 2     | card, "vistar se" slide, caption, hashtags | ₹179 / ₹599 / ₹5,990     |
+
+A year is ten months (two free); a week is about 30% of a month, so a month is the better deal. A paid
+schedule keeps its period (the gateways change a plan only within one); to change it, cancel and start again.
 
 Other regions' prices: `backend/services/scheduler_plans.py` (and the same table in
 `frontend/src/api/scheduler.js`). The gateway's own plan or price decides what is charged; keep them equal.
@@ -33,11 +36,12 @@ States: `draft → pending_payment → active ⇄ paused`, `active → past_due`
 
 ## Setting it up
 
-1. **Razorpay**: make three monthly plans (₹149, ₹299, ₹599) and put their ids in `RAZORPAY_PLAN_EK / _DO /
-   _SAMPOORN`; the keys in `RAZORPAY_KEY_ID / _SECRET`. Webhook → `https://<api>/api/v1/scheduler/webhooks/razorpay`
+1. **Razorpay**: make nine plans, one per plan and period (weekly ₹49 / ₹89 / ₹179, monthly ₹149 / ₹299 / ₹599,
+   yearly ₹1,490 / ₹2,990 / ₹5,990) and put their ids in `RAZORPAY_PLAN_<EK|DO|SAMPOORN>_<WEEK|MONTH|YEAR>`; the keys in `RAZORPAY_KEY_ID / _SECRET`. Webhook → `https://<api>/api/v1/scheduler/webhooks/razorpay`
    with events `subscription.activated, .charged, .pending, .halted, .cancelled, .completed, .resumed`;
    its secret in `RAZORPAY_WEBHOOK_SECRET`.
-2. **Stripe**: a monthly price per plan and region (`STRIPE_PRICE_EK_US` and so on); `STRIPE_SECRET_KEY`.
+2. **Stripe**: a recurring price per plan, region and period (`STRIPE_PRICE_EK_US_WEEK`, `STRIPE_PRICE_DO_UK_YEAR`
+   and so on, 72 in all); `STRIPE_SECRET_KEY`.
    Webhook → `https://<api>/api/v1/scheduler/webhooks/stripe` with `checkout.session.completed, invoice.paid,
    invoice.payment_failed, customer.subscription.updated, customer.subscription.deleted`; `STRIPE_WEBHOOK_SECRET`.
 3. **WhatsApp Cloud API** (Meta Business): a number, a permanent token (`WHATSAPP_TOKEN`,

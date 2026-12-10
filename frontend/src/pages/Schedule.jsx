@@ -5,17 +5,17 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 import {
-  PLAN_IDS, PRICES, blankForm, changePlan, confirmPayment, deleteSchedulePhoto, getSchedule, getSchedulePhoto,
+  PERIODS, PLAN_IDS, PRICES, blankForm, priceOf, changePlan, confirmPayment, deleteSchedulePhoto, getSchedule, getSchedulePhoto,
   guessRegion, loadRazorpay, reshapeForm, saveSchedule, saveSchedulePhoto, sendSample, startCheckout,
 } from '../api/scheduler'
 import { savedPhoto, savePhoto } from '../utils/photoStore'
 import { cx, Icons } from '../components/sb'
-import PlanCards, { RegionPicker } from '../components/scheduler/PlanCards.jsx'
+import PlanCards, { PeriodPicker, RegionPicker } from '../components/scheduler/PlanCards.jsx'
 import ScheduleForm from '../components/scheduler/ScheduleForm.jsx'
 import Preview from '../components/scheduler/Preview.jsx'
 import Manage from '../components/scheduler/Manage.jsx'
 import { Clock, StepRail } from '../components/scheduler/shared.jsx'
-import { PAID, nextText, timesText, whatText } from '../components/scheduler/format.js'
+import { PAID, nextText, profileRole, timesText, whatText } from '../components/scheduler/format.js'
 import '../components/scheduler/scheduler.css'
 
 const PHONE = /^(?:[6-9]\d{9}|\+[1-9]\d{7,14})$/
@@ -61,9 +61,11 @@ function Plans({ draft }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [region, setRegion] = useState(draft?.region || guessRegion())
+  const [period, setPeriod] = useState(draft?.period || 'month')
+  const every = t(`scheduler.plans.every.${period}`)
   const pick = (plan) => {
     if (user?.isGuest) return navigate('/signup')
-    navigate(`/schedule/setup?plan=${plan}&region=${region}`)
+    navigate(`/schedule/setup?plan=${plan}&region=${region}&period=${period}`)
   }
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-7 px-4 pt-6 pb-14 sm:px-10 sm:pt-10">
@@ -78,7 +80,7 @@ function Plans({ draft }) {
         {/* The region comes from the time zone; picking another is for checking prices locally. */}
         {import.meta.env.DEV
           ? <RegionPicker region={region} onChange={setRegion} />
-          : <span className="text-[15px] text-muted">{t(`scheduler.regions.${region}`)} · {PRICES[region].ek.currency}</span>}
+          : <span className="text-[15px] text-muted">{t(`scheduler.regions.${region}`)} · {PRICES[region].ek.month.currency}</span>}
       </div>
       <ol className="m-0 flex list-none flex-wrap gap-2.5 p-0">
         {t('scheduler.plans.how').map((h, i) => (
@@ -92,8 +94,9 @@ function Plans({ draft }) {
           {t('scheduler.plans.guest')} <Link to="/signup" className="font-semibold text-saffron">{t('scheduler.plans.signUp')} →</Link>
         </p>
       )}
-      <PlanCards region={region} selected={draft?.plan} onPick={pick} />
-      <p className="m-0 text-center text-[15px] text-muted">{t('scheduler.plans.foot')}</p>
+      <PeriodPicker period={period} onChange={setPeriod} />
+      <PlanCards region={region} period={period} selected={draft?.plan} onPick={pick} />
+      <p className="m-0 text-center text-[15px] text-muted">{t('scheduler.plans.foot', { every })}</p>
     </main>
   )
 }
@@ -139,11 +142,14 @@ export function ScheduleSetup() {
     if (schedule === undefined) return null
     const wanted = PLAN_IDS.includes(params.get('plan')) ? params.get('plan') : null
     const region = schedule?.region || (import.meta.env.DEV && params.get('region')) || guessRegion()
+    const askedPeriod = PERIODS.includes(params.get('period')) ? params.get('period') : null
     if (schedule) {
       const { status: _s, price: _p, ...saved } = schedule
-      return wanted && wanted !== saved.plan ? reshapeForm(saved, wanted, user) : saved
+      const base = wanted && wanted !== saved.plan ? reshapeForm(saved, wanted, user) : saved
+      // A draft takes the period picked on the plans page; a paid schedule keeps its own.
+      return askedPeriod && !PAID.includes(schedule.status) ? { ...base, period: askedPeriod } : { period: 'month', ...base }
     }
-    return blankForm(wanted || 'do', user, PRICES[region] ? region : 'in')
+    return blankForm(wanted || 'do', user, PRICES[region] ? region : 'in', askedPeriod || 'month')
   }, [schedule, params, user])
   const form = edited || initial
 
@@ -191,7 +197,8 @@ export function ScheduleSetup() {
   const switchPlan = useCallback((plan) => setForm((f) => { const cur = f || initial; return cur.plan === plan ? cur : reshapeForm(cur, plan, user) }), [user, initial])
 
   if (!form) return <Loading />
-  const price = PRICES[form.region][form.plan]
+  const price = priceOf(form.region, form.plan, form.period)
+  const every = t(`scheduler.plans.every.${form.period || 'month'}`)
   const planChanged = paid && form.plan !== schedule.plan
 
   const submit = async () => {
@@ -237,11 +244,13 @@ export function ScheduleSetup() {
               onClick={() => switchPlan(id)}
               className={cx('min-h-11 rounded-full px-4 font-display text-[18px] font-semibold transition-colors sm:px-5', form.plan === id ? 'bg-saffron text-ink' : 'text-paper')}
             >
-              {t(`scheduler.names.${id}`)} <span className="font-body text-[13px] font-medium opacity-80">{PRICES[form.region][id].label}</span>
+              {t(`scheduler.names.${id}`)} <span className="font-body text-[13px] font-medium opacity-80">{priceOf(form.region, id, form.period).label}</span>
             </button>
           ))}
         </div>
       </div>
+
+      {!paid && <PeriodPicker period={form.period || 'month'} onChange={(period) => setForm({ ...form, period })} />}
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_420px]">
         <ScheduleForm form={form} onChange={setForm} user={user} photo={photo} errors={errors} />
@@ -250,11 +259,11 @@ export function ScheduleSetup() {
             <span className="sched-eyebrow text-[12px] font-semibold text-muted">{t('scheduler.form.preview')}</span>
             <span className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[13px] font-semibold text-ink-2">{t('scheduler.form.sample')}</span>
           </div>
-          <Preview form={form} author={form.card.name || user?.name || ''} role={form.card.role || user?.role || ''} photo={photoValue} />
+          <Preview form={form} author={form.card.name || user?.name || ''} role={form.card.role || profileRole(user)} photo={photoValue} />
           <div className="fixed inset-x-0 bottom-[68px] z-20 flex flex-col gap-2 border-t-[1.5px] border-ink bg-card p-4 md:bottom-0 lg:static lg:rounded-[22px] lg:border-[1.5px] lg:border-line lg:p-5">
             <div className="hidden justify-between text-[16px] lg:flex">
               <span>{t('scheduler.form.plan')} · <b>{t(`scheduler.names.${form.plan}`)}</b></span>
-              <span><b className="font-display text-[22px]">{price.label}</b> {price.regular_label && <s className="text-muted">{price.regular_label}</s>}</span>
+              <span><b className="font-display text-[22px]">{price.label}</b> <span className="text-muted">{t(`scheduler.plans.per.${price.period}`)}</span> {price.regular_label && <s className="text-muted">{price.regular_label}</s>}</span>
             </div>
             <div className="hidden justify-between gap-3 text-[14px] text-muted lg:flex">
               <span>{form.channels.map((c) => t(c === 'whatsapp' ? 'scheduler.form.wa' : 'scheduler.form.mail')).join(' + ')}</span>
@@ -272,7 +281,7 @@ export function ScheduleSetup() {
               {paid && !planChanged ? t('scheduler.form.save') : t('scheduler.form.pay', { price: price.label })}
               {!busy && <Icons.ArrowRight size={20} />}
             </button>
-            {!paid && <span className="hidden text-center text-[13px] text-muted lg:block">{t('scheduler.form.payNote')}</span>}
+            {!paid && <span className="hidden text-center text-[13px] text-muted lg:block">{t('scheduler.form.payNote', { every })}</span>}
           </div>
         </aside>
       </div>
@@ -347,7 +356,7 @@ export function SchedulePay() {
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1.5">
             <h1 className="hd m-0 text-[clamp(40px,5.5vw,52px)]">{t('scheduler.pay.title')}</h1>
-            <p className="m-0 text-[17px] text-ink-2">{t('scheduler.pay.sub')}</p>
+            <p className="m-0 text-[17px] text-ink-2">{t('scheduler.pay.sub', { every: t(`scheduler.plans.every.${s.period || 'month'}`) })}</p>
           </div>
           <div className="sched-rise flex flex-col gap-4 rounded-[24px] border-[1.5px] border-line bg-card p-6">
             <div className="flex items-center gap-3">
@@ -364,7 +373,7 @@ export function SchedulePay() {
           {message && <p role="alert" className="m-0 rounded-[18px] border-[1.5px] border-critical bg-card p-4 text-[15px] text-critical">{message}</p>}
           <div className="hidden max-w-[380px] flex-col gap-2 lg:flex">
             <span className="sched-eyebrow text-[12px] font-semibold text-muted">{t('scheduler.form.preview')}</span>
-            <Preview form={s} author={s.card.name || user?.name || ''} role={s.card.role || user?.role || ''} photo="" compact />
+            <Preview form={s} author={s.card.name || user?.name || ''} role={s.card.role || profileRole(user)} photo="" compact />
           </div>
         </div>
 
@@ -376,7 +385,7 @@ export function SchedulePay() {
             </div>
             <div className="text-right">
               <b className="font-display text-[40px] leading-none">{s.price.label}</b>
-              <div className="text-[14px] text-dark-muted">{s.price.regular_label && <s>{s.price.regular_label}</s>} {t('scheduler.plans.perMonth')}</div>
+              <div className="text-[14px] text-dark-muted">{s.price.regular_label && <s>{s.price.regular_label}</s>} {t(`scheduler.plans.per.${s.period || 'month'}`)}</div>
             </div>
           </div>
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 border-t border-dark-line pt-4 text-[15px]">
@@ -389,7 +398,7 @@ export function SchedulePay() {
           </dl>
           <Link to="/schedule/setup" className="text-[14px] text-[#F4A574]">{t('scheduler.pay.change')}</Link>
           <div className="flex justify-between border-t border-dark-line pt-3.5 text-[15px]"><span className="text-dark-muted">{t('scheduler.pay.today')}</span><b>{s.price.label}</b></div>
-          <div className="-mt-2 flex justify-between text-[15px]"><span className="text-dark-muted">{t('scheduler.pay.then')}</span><span>{s.price.label}</span></div>
+          <div className="-mt-2 flex justify-between text-[15px]"><span className="text-dark-muted">{t('scheduler.pay.then', { every: t(`scheduler.plans.every.${s.period || 'month'}`) })}</span><span>{s.price.label}</span></div>
           <button
             type="button"
             onClick={pay}
@@ -472,10 +481,10 @@ export function ScheduleDone() {
         {[['n1t', 'n1'], ['n2t', 'n2'], ['n3t', 'n3']].map(([h, b]) => (
           <div key={h} className="sched-rise rounded-[20px] border-[1.5px] border-line bg-card p-5">
             <b className="font-display text-[22px]">{t(`scheduler.done.${h}`, { when: timesText(s.times, t) })}</b>
-            <p className="m-0 mt-1 text-[15px] leading-relaxed text-ink-2">{t(`scheduler.done.${b}`)}</p>
+            <p className="m-0 mt-1 text-[15px] leading-relaxed text-ink-2">{t(`scheduler.done.${b}`, { every: t(`scheduler.plans.every.${s.period || 'month'}`) })}</p>
           </div>
         ))}
-        <div className="mt-2 max-w-[360px]"><Preview form={s} author={s.card.name || user?.name || ''} role={s.card.role || user?.role || ''} photo="" compact /></div>
+        <div className="mt-2 max-w-[360px]"><Preview form={s} author={s.card.name || user?.name || ''} role={s.card.role || profileRole(user)} photo="" compact /></div>
       </div>
     </main>
   )

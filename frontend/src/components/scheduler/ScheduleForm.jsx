@@ -9,7 +9,7 @@ import { STATE_NAMES } from '../../data/indianStatesCities'
 import { regionName } from '../../data/regions'
 import { cx, Icons, Select, TextInput } from '../sb'
 import { ChatIcon, Chip, MailIcon, Section } from './shared'
-import { timeLabel } from './format'
+import { profileRole, timeLabel } from './format'
 
 const QUICK_TIMES = ['06:00', '07:00', '08:00', '09:00', '13:00', '18:00', '21:00']
 
@@ -264,7 +264,7 @@ export default function ScheduleForm({ form, onChange, user, photo, errors = {} 
           </div>
         </div>
         <div className="border-t border-line pt-4">
-          <PhotoRow photo={photo} author={user?.name} role={user?.role} card={form.card} onCard={(p) => set({ card: { ...form.card, ...p } })} />
+          <PhotoRow photo={photo} author={user?.name} role={profileRole(user)} card={form.card} onCard={(p) => set({ card: { ...form.card, ...p } })} />
         </div>
       </Section>
 

@@ -1,16 +1,19 @@
 """
-Monthly payment for the Scheduler: Razorpay in India (UPI AutoPay, cards, netbanking), Stripe elsewhere
+Payment for the Scheduler, by the week, the month or the year: Razorpay in India (UPI AutoPay, cards, netbanking), Stripe elsewhere
 (cards, Apple Pay, Google Pay). Both are called over their REST APIs; no SDK is needed.
 
 Environment (backend/.env):
 
     RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET      the API keys
     RAZORPAY_WEBHOOK_SECRET                   the secret set on the dashboard's webhook
-    RAZORPAY_PLAN_EK, _DO, _SAMPOORN          the monthly plans made on Razorpay (amount = the charged price)
+    RAZORPAY_PLAN_<PLAN>_<PERIOD>             a plan made on Razorpay per plan and period (amount = the charged
+                                              price), e.g. RAZORPAY_PLAN_EK_WEEK, RAZORPAY_PLAN_DO_YEAR;
+                                              RAZORPAY_PLAN_<PLAN> alone is read as the monthly one
 
     STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
-    STRIPE_PRICE_<PLAN>_<REGION>              a monthly price per plan and region, e.g. STRIPE_PRICE_EK_US,
-                                              STRIPE_PRICE_SAMPOORN_EU (regions as in scheduler_plans.REGIONS)
+    STRIPE_PRICE_<PLAN>_<REGION>_<PERIOD>     a recurring price per plan, region and period, e.g.
+                                              STRIPE_PRICE_EK_US_WEEK, STRIPE_PRICE_SAMPOORN_EU_YEAR (regions as in
+                                              scheduler_plans.REGIONS); STRIPE_PRICE_<PLAN>_<REGION> alone is monthly
 
     SCHEDULER_DEV_PAYMENTS=1                  development only: no gateway, a plan starts at once
 
@@ -46,23 +49,25 @@ def dev_payments_allowed() -> bool:
     return local and _env("SCHEDULER_DEV_PAYMENTS") == "1"
 
 
-def razorpay_plan_id(plan: str) -> str:
-    return _env(f"RAZORPAY_PLAN_{plan.upper()}")
+def razorpay_plan_id(plan: str, period: str = "month") -> str:
+    own = _env(f"RAZORPAY_PLAN_{plan.upper()}_{period.upper()}")
+    return own or (_env(f"RAZORPAY_PLAN_{plan.upper()}") if period == "month" else "")
 
 
-def stripe_price_id(plan: str, region: str) -> str:
-    return _env(f"STRIPE_PRICE_{plan.upper()}_{region.upper()}")
+def stripe_price_id(plan: str, region: str, period: str = "month") -> str:
+    own = _env(f"STRIPE_PRICE_{plan.upper()}_{region.upper()}_{period.upper()}")
+    return own or (_env(f"STRIPE_PRICE_{plan.upper()}_{region.upper()}") if period == "month" else "")
 
 
-def provider_for(region: str, plan: str) -> str:
+def provider_for(region: str, plan: str, period: str = "month") -> str:
     """'razorpay' for India, 'stripe' elsewhere, 'dev' when neither is set up and development allows it."""
-    if region == "in" and _env("RAZORPAY_KEY_ID") and _env("RAZORPAY_KEY_SECRET") and razorpay_plan_id(plan):
+    if region == "in" and _env("RAZORPAY_KEY_ID") and _env("RAZORPAY_KEY_SECRET") and razorpay_plan_id(plan, period):
         return "razorpay"
-    if region != "in" and _env("STRIPE_SECRET_KEY") and stripe_price_id(plan, region):
+    if region != "in" and _env("STRIPE_SECRET_KEY") and stripe_price_id(plan, region, period):
         return "stripe"
     if dev_payments_allowed():
         return "dev"
-    raise PaymentUnavailable(f"No payment gateway is set up for plan {plan} in region {region}.")
+    raise PaymentUnavailable(f"No payment gateway is set up for plan {plan} ({period}) in region {region}.")
 
 
 def _hmac_hex(secret: str, message: bytes) -> str:
@@ -80,14 +85,18 @@ def razorpay_key_id() -> str:
     return _env("RAZORPAY_KEY_ID")
 
 
-def razorpay_create_subscription(plan: str, user_id: str) -> dict:
-    """A monthly subscription the page's checkout then authorises (UPI AutoPay mandate or card e-mandate)."""
+# How many charges a subscription is made for: about ten years of its period (cancelled long before, or renewed).
+RAZORPAY_TOTAL_COUNT = {"week": 520, "month": 120, "year": 10}
+
+
+def razorpay_create_subscription(plan: str, user_id: str, period: str = "month") -> dict:
+    """A subscription the page's checkout then authorises (UPI AutoPay mandate or card e-mandate)."""
     return _rzp("POST", "/subscriptions", json={
-        "plan_id": razorpay_plan_id(plan),
-        "total_count": 120,  # ten years of months; cancelled long before, or renewed
+        "plan_id": razorpay_plan_id(plan, period),
+        "total_count": RAZORPAY_TOTAL_COUNT[period],
         "quantity": 1,
         "customer_notify": 1,
-        "notes": {"user_id": user_id, "plan": plan, "product": "rssgpt-scheduler"},
+        "notes": {"user_id": user_id, "plan": plan, "period": period, "product": "rssgpt-scheduler"},
     })
 
 
@@ -112,10 +121,10 @@ def razorpay_cancel(sub_id: str, at_cycle_end: bool = True) -> dict:
     return _rzp("POST", f"/subscriptions/{sub_id}/cancel", json={"cancel_at_cycle_end": 1 if at_cycle_end else 0})
 
 
-def razorpay_change_plan(sub_id: str, plan: str, now: bool) -> dict:
-    """Upgrade at once (Razorpay charges the difference), downgrade from the next month."""
+def razorpay_change_plan(sub_id: str, plan: str, now: bool, period: str = "month") -> dict:
+    """Upgrade at once (Razorpay charges the difference), downgrade from the next period. Same period only."""
     return _rzp("PATCH", f"/subscriptions/{sub_id}", json={
-        "plan_id": razorpay_plan_id(plan),
+        "plan_id": razorpay_plan_id(plan, period),
         "schedule_change_at": "now" if now else "cycle_end",
         "customer_notify": 1,
     })
@@ -130,10 +139,12 @@ def _stripe(method: str, path: str, data: dict | None = None, params: dict | Non
     return r.json()
 
 
-def stripe_create_checkout(plan: str, region: str, user_id: str, email: str | None, success_url: str, cancel_url: str) -> dict:
+def stripe_create_checkout(
+    plan: str, region: str, user_id: str, email: str | None, success_url: str, cancel_url: str, period: str = "month"
+) -> dict:
     data = {
         "mode": "subscription",
-        "line_items[0][price]": stripe_price_id(plan, region),
+        "line_items[0][price]": stripe_price_id(plan, region, period),
         "line_items[0][quantity]": "1",
         "success_url": success_url,
         "cancel_url": cancel_url,
@@ -142,6 +153,7 @@ def stripe_create_checkout(plan: str, region: str, user_id: str, email: str | No
         "metadata[plan]": plan,
         "subscription_data[metadata][user_id]": user_id,
         "subscription_data[metadata][plan]": plan,
+        "subscription_data[metadata][period]": period,
         "allow_promotion_codes": "true",
     }
     if email:
@@ -178,11 +190,11 @@ def stripe_resume(sub_id: str) -> dict:
     return _stripe("POST", f"/subscriptions/{sub_id}", data={"cancel_at_period_end": "false"})
 
 
-def stripe_change_plan(sub_id: str, plan: str, region: str, now: bool) -> dict:
+def stripe_change_plan(sub_id: str, plan: str, region: str, now: bool, period: str = "month") -> dict:
     sub = _stripe("GET", f"/subscriptions/{sub_id}")
     item_id = sub["items"]["data"][0]["id"]
     return _stripe("POST", f"/subscriptions/{sub_id}", data={
         "items[0][id]": item_id,
-        "items[0][price]": stripe_price_id(plan, region),
+        "items[0][price]": stripe_price_id(plan, region, period),
         "proration_behavior": "always_invoice" if now else "none",
     })
