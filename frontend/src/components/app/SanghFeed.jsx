@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { cx, Dropdown, Icons } from '../sb'
 import Pager from './Pager.jsx'
 import { shuffled } from '../../utils/feedSeed'
+import { sanghMatches, sanghQuery } from '../../utils/sanghSearch'
 
 // Stories newer than this are shuffled; older ones follow, newest first.
 const RECENT_DAYS = 90
@@ -72,10 +73,10 @@ export default function SanghFeed({ stories, totalCount, loading, error, onSelec
     ]
   }, [stories])
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    // A word finds its other words too ("100" the centenary, "bhagwat" भागवत): utils/sanghSearch.js.
+    const tests = sanghQuery(query)
     const tp = [...TOPICS, OTHER].find((x) => x.id === topic)
-    return ordered.filter((s) => (!q || `${s.headline} ${s.summary || ''}`.toLowerCase().includes(q))
-      && (!tp || matchesTopic(s, tp)))
+    return ordered.filter((s) => sanghMatches(s, tests) && (!tp || matchesTopic(s, tp)))
   }, [ordered, query, topic])
   const anyFilter = Boolean(query || topic)
   const clear = () => { setQuery(''); setTopic(''); setPage(1) }
