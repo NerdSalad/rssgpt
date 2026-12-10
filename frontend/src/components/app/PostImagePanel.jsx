@@ -17,36 +17,25 @@ function PhotoPicker({ photo }) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  // The photo as picked and how far it is turned, so a turn is cut out again from the whole photo.
-  const [orig, setOrig] = useState(null)
-  const cut = async (f, turns) => {
+  const pick = async (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
     setBusy(true)
     setError('')
     try {
       const { cutOutPerson } = await import('../../utils/cutout')
-      photo.set(await cutOutPerson(f, turns))
-      setOrig({ file: f, turns })
+      photo.set(await cutOutPerson(f))
     } catch {
       setError(t('app.image.photoFailed'))
     } finally {
       setBusy(false)
     }
   }
-  const pick = (e) => {
-    const f = e.target.files?.[0]
-    e.target.value = ''
-    if (f) cut(f, 0)
-  }
-  // A quarter turn (1 right, -1 left). A photo kept from before (its first photo gone) is turned as it is.
+  // A quarter turn (1 right, -1 left) of the photo already cut out: on the phone, at once.
   const turn = async (dir) => {
-    if (orig) return cut(orig.file, orig.turns + dir)
-    setBusy(true)
-    try {
-      const { turnImage } = await import('../../utils/cutout')
-      photo.set(await turnImage(photo.value, dir))
-    } finally {
-      setBusy(false)
-    }
+    const { turnImage } = await import('../../utils/cutout')
+    photo.set(await turnImage(photo.value, dir))
   }
   const turnBtn = 'grid size-11 place-items-center rounded-full border-[1.5px] border-ink text-ink hover:bg-ink hover:text-paper'
   return (
@@ -62,7 +51,7 @@ function PhotoPicker({ photo }) {
           <>
             <button type="button" onClick={() => turn(-1)} className={turnBtn} aria-label={t('app.image.photoTurnLeft')} title={t('app.image.photoTurnLeft')}><Icons.RotateLeft size={19} /></button>
             <button type="button" onClick={() => turn(1)} className={turnBtn} aria-label={t('app.image.photoTurnRight')} title={t('app.image.photoTurnRight')}><Icons.RotateRight size={19} /></button>
-            <button type="button" onClick={() => { photo.set(''); setOrig(null) }} className="min-h-11 px-2 text-[14px] font-semibold text-ink-2 underline underline-offset-4">
+            <button type="button" onClick={() => photo.set('')} className="min-h-11 px-2 text-[14px] font-semibold text-ink-2 underline underline-offset-4">
               {t('app.image.photoRemove')}
             </button>
           </>

@@ -1,6 +1,6 @@
 // The Scheduler: /schedule (the plans, or "My scheduler" once paid), /schedule/setup (the form),
 // /schedule/pay and /schedule/done. See backend/services/scheduler_service.py for the states.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -134,7 +134,6 @@ export function ScheduleSetup() {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
   const [photoValue, setPhotoValue] = useState('')
-  const photoOrig = useRef(null) // the photo as picked and its turns, so a turn cuts out again from the whole photo
   const [photoBusy, setPhotoBusy] = useState(false)
   const device = useMemo(() => savedPhoto(user?.id), [user?.id])
 
@@ -176,12 +175,11 @@ export function ScheduleSetup() {
         setPhotoBusy(false)
       }
     },
-    add: async (file, turns = 0) => {
+    add: async (file) => {
       setPhotoBusy(true)
       try {
         const { cutOutPerson } = await import('../utils/cutout')
-        const cut = await cutOutPerson(file, turns)
-        photoOrig.current = { file, turns }
+        const cut = await cutOutPerson(file)
         savePhoto(user?.id, cut)
         const small = await shrink(cut)
         await saveSchedulePhoto(small)
@@ -190,10 +188,8 @@ export function ScheduleSetup() {
         setPhotoBusy(false)
       }
     },
-    // A quarter turn (1 right, -1 left): cut out again from the photo as picked, or the kept one turned.
+    // A quarter turn (1 right, -1 left) of the photo already cut out: on the phone, no new cut.
     turn: async (dir) => {
-      const o = photoOrig.current
-      if (o) return photo.add(o.file, o.turns + dir)
       setPhotoBusy(true)
       try {
         const { turnImage } = await import('../utils/cutout')
@@ -205,7 +201,6 @@ export function ScheduleSetup() {
       }
     },
     remove: async () => {
-      photoOrig.current = null
       await deleteSchedulePhoto().catch(() => {})
       setPhotoValue('')
     },
