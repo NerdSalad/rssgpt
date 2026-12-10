@@ -52,9 +52,10 @@
     radial-gradient(420px 260px at 10% -10%, rgba(240, 122, 26, .34), transparent 70%),
     radial-gradient(300px 220px at 100% 105%, rgba(245, 165, 36, .14), transparent 70%),
     #15120E;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(243, 238, 228, .25) transparent;
+  /* Scrolls (a short screen), with no bar showing. */
+  scrollbar-width: none;
 }
+.write-rail::-webkit-scrollbar { display: none; }
 .rail-focus:focus-visible { outline: 2px solid #F5A524; outline-offset: 2px; }
 .rail-cat { transition: transform .3s var(--ease-out), background-color .25s, border-color .25s, color .25s; }
 .rail-cat:hover { transform: translateX(3px); }
