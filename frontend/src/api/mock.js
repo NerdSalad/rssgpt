@@ -59,6 +59,27 @@ export async function googleLogin() {
   return { token: 'mock.' + user.id, user }
 }
 
+/** Any id and password: a finished profile, so the app (and the Scheduler) can be tried locally. */
+export async function passwordLogin({ identifier }) {
+  await wait(400)
+  const id = (identifier || '').trim()
+  const user = {
+    id: 'u_local', name: 'विक्रम आर्यावर्त', state: 'Madhya Pradesh', city: 'Bhopal', role: 'mandal_adhyaksh',
+    email: id.includes('@') ? id : 'local@rssgpt.in', phone: id.includes('@') ? '9826041721' : id || '9826041721',
+    profileComplete: true,
+  }
+  save(USER_KEY, user)
+  return { token: 'mock.' + user.id, user }
+}
+
+/** A guest of either side, as the real /auth/guest gives. */
+export async function guestLogin({ audience = 'neta' } = {}) {
+  await wait(400)
+  const user = { id: 'u_guest_' + audience, name: '', isGuest: true, guestAudience: audience, profileComplete: true }
+  save(USER_KEY, user)
+  return { token: 'mock.' + user.id, user }
+}
+
 export async function me() {
   await wait(150)
   const user = load(USER_KEY, null)

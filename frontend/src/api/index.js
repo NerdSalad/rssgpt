@@ -544,12 +544,6 @@ const mockImpl = {
   warm: async () => null,
   wake: async () => null,
   sendContact: async () => ({ message: 'ok' }),
-  passwordLogin: async () => {
-    throw new Error('not supported in mock')
-  },
-  guestLogin: async () => {
-    throw new Error('not supported in mock')
-  },
   logout: async () => {},
 }
 
