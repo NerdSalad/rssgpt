@@ -66,7 +66,7 @@ export default function LevelBar({ level, onLevel, levelCounts, region, onRegion
               tabIndex={on ? 0 : -1}
               onClick={() => onLevel(id)}
               className={cx(
-                'level-opt relative z-[1] flex items-center text-left',
+                'level-opt sb-press relative z-[1] flex items-center text-left',
                 small ? 'min-h-11 gap-2 rounded-full pr-2 pl-1.5' : 'gap-2.5 rounded-[15px]',
                 !small && (compact ? 'min-h-[54px] px-3' : 'min-h-[64px] px-4'),
                 on ? 'text-paper' : 'text-ink hover:bg-paper-2',

@@ -395,7 +395,7 @@ export default function PreviewPanel({
               type="button" onClick={() => copy(text)} disabled={busy}
               className="inline-flex min-h-14 min-w-0 flex-[1_1_200px] items-center justify-center gap-2.5 rounded-full border-[1.5px] border-ink px-5 text-[17px] font-semibold text-ink transition-colors duration-300 hover:bg-paper-2 disabled:opacity-50"
             >
-              {copied ? <Icons.Check size={20} /> : <Icons.Copy size={20} />}
+              {copied ? <Icons.Check size={20} className="sb-otp-pop" /> : <Icons.Copy size={20} />}
               {copied ? t('app.write.copied') : t('app.write.copy')}
             </button>
             {/* Beside Copy: just the icon on a phone (the label is its tooltip and screen-reader name), the words from 640px up. */}

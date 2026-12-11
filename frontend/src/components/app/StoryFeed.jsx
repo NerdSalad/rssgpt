@@ -286,7 +286,7 @@ function Chip({ on, onClick, children, role = 'radio', tabIndex }) {
       tabIndex={tabIndex}
       onClick={onClick}
       className={cx(
-        'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-semibold',
+        'sb-press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-semibold',
         on ? 'border-ink bg-ink text-paper' : 'border-line bg-transparent text-ink hover:border-ink',
       )}
     >
@@ -738,7 +738,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
                   aria-pressed={view === v}
                   aria-label={t(`app.feed.${v}`)}
                   onClick={() => changeView(v)}
-                  className={cx('grid size-9 place-items-center rounded-full', view === v ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-paper-2')}
+                  className={cx('sb-press grid size-9 place-items-center rounded-full', view === v ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-paper-2')}
                 >
                   {icon}
                 </button>
@@ -813,7 +813,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
                 aria-label={`${t(`app.feed.tabs.${id}`)} ${counts[id] || 0}`}
                 tabIndex={on ? 0 : -1}
                 onClick={() => onTab(id)}
-                className="rail-focus rail-press inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-1 text-[14px] font-semibold text-white"
+                className="rail-focus sb-press inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-1 text-[14px] font-semibold text-white"
                 style={{ background: on ? c.btn : c.soft }}
               >
                 <span className="truncate">{t(`app.feed.tabs.${id}`).split(' ')[0]}</span>

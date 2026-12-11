@@ -103,7 +103,7 @@ export default function Dropdown({
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKey}
         className={cx(
-          'flex h-12 min-w-0 items-center gap-2.5 rounded-full border-[1.5px] py-0 pr-2 pl-4 text-left text-[16px] font-semibold outline-none transition-colors disabled:opacity-50',
+          'sb-press flex h-12 min-w-0 items-center gap-2.5 rounded-full border-[1.5px] py-0 pr-2 pl-4 text-left text-[16px] font-semibold outline-none disabled:opacity-50',
           fit ? 'w-auto max-w-full' : 'w-full justify-between',
           dark ? 'border-[rgba(243,238,228,.16)] bg-[rgba(243,238,228,.05)] text-paper hover:border-saffron' : 'border-ink bg-card text-ink hover:border-saffron-deep',
           (open || invalid) && (invalid ? 'border-critical' : 'border-saffron'),
@@ -130,7 +130,7 @@ export default function Dropdown({
           id={`${id}-list`}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute left-0 z-50 mt-2 max-h-[min(360px,60vh)] w-max min-w-full max-w-[min(420px,90vw)] overflow-auto rounded-2xl border-[1.5px] border-line bg-card p-1.5 shadow-[0_18px_40px_-12px_rgba(21,18,14,0.35)]"
+          className="sb-menu absolute left-0 z-50 mt-2 max-h-[min(360px,60vh)] w-max min-w-full max-w-[min(420px,90vw)] overflow-auto rounded-2xl border-[1.5px] border-line bg-card p-1.5 shadow-[0_18px_40px_-12px_rgba(21,18,14,0.35)]"
         >
           {flat.map((o, i) => (
             <li key={`${o.group || ''}:${o.value}`} role="presentation">

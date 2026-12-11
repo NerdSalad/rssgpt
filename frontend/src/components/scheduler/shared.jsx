@@ -10,7 +10,7 @@ export function Chip({ on, onClick, children, className, ...rest }) {
       aria-pressed={on}
       onClick={onClick}
       className={cx(
-        'inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-semibold transition-[background-color,color,border-color] duration-200',
+        'sb-press inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-semibold',
         on ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink hover:border-ink',
         className,
       )}

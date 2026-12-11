@@ -267,6 +267,19 @@
 }
 .sb-shake { animation: sb-shake .3s ease-in-out; }
 
+/* ───────────────────────── Press + menu (one feel across the site) ───────────────────────── */
+/* Controls used many times a visit, so every move is small and under 300ms: a quick squash on
+   press, a chosen chip settles from a little smaller, a menu drops in from its trigger. */
+
+.sb-press { transition: transform .2s var(--ease-out), background-color .2s, border-color .2s, color .2s; }
+.sb-press:not(:disabled):active { transform: scale(.97); transition-duration: .1s; }
+.sb-press[aria-checked="true"], .sb-press[aria-pressed="true"] { animation: sb-pick .26s var(--ease-spring); }
+@keyframes sb-pick { from { transform: scale(.94); } }
+
+.sb-menu, .app-pop { animation: sb-menu .18s var(--ease-out) both; transform-origin: top left; }
+.app-pop.right-0 { transform-origin: top right; }
+@keyframes sb-menu { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+
 /* ───────────────────────── Reduced motion ───────────────────────── */
 /* Every element's resting style is its final state, so switching off
    animation and transition leaves a correct, static page. */

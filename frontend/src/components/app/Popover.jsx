@@ -40,7 +40,7 @@ export default function Popover({ trigger, label, triggerClassName, menuClassNam
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={triggerClassName}
+        className={cx('sb-press', triggerClassName)}
       >
         {trigger}
       </button>

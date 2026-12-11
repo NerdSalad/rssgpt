@@ -59,19 +59,15 @@
 .rail-focus:focus-visible { outline: 2px solid #F5A524; outline-offset: 2px; }
 .rail-cat { transition: transform .3s var(--ease-out), background-color .25s, border-color .25s, color .25s; }
 .rail-cat:hover { transform: translateX(3px); }
-/* Used many times a session, so the motion stays small and under 300ms: a quick squash on press,
-   and the chosen category's icon overshoots and settles. Reduced motion turns both off (index.css). */
+/* The rail's categories squash on press and the chosen one's icon overshoots and settles, like
+   .sb-press (index.css) but keeping the hover nudge. */
 .rail-cat:active { transform: translateX(3px) scale(.98); transition-duration: .1s; }
-.rail-press { transition: transform .2s var(--ease-out); }
-.rail-press:active { transform: scale(.97); transition-duration: .1s; }
-.rail-cat[aria-checked="true"] > span:first-child { animation: rail-pop .28s cubic-bezier(.34, 1.56, .64, 1); }
+.rail-cat[aria-checked="true"] > span:first-child { animation: rail-pop .28s var(--ease-spring); }
 @keyframes rail-pop { from { transform: scale(.82); } }
-/* A whole button chosen (the phone's categories, the When buttons) settles from a little smaller. */
-.rail-press[aria-checked="true"] { animation: rail-pick .26s cubic-bezier(.34, 1.56, .64, 1); }
-@keyframes rail-pick { from { transform: scale(.94); } }
 /* The quota's odometer (WriteRail): one 1em window per digit, the strip rolls behind it. */
 .odo-col {
   display: inline-block; height: 1em; overflow: hidden; vertical-align: top;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
   mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
 }
 .odo-col > span { display: block; transition: transform .85s var(--ease-out); }
@@ -162,7 +158,7 @@
   box-shadow: 0 10px 24px -12px rgba(21, 18, 14, .7), inset 0 -3px 0 var(--color-saffron);
   transition: transform .55s cubic-bezier(.22, 1, .36, 1);
 }
-.level-opt { transition: color .35s ease, background-color .25s ease; }
+.level-opt { transition: color .35s ease, background-color .25s ease, transform .2s var(--ease-out); }
 .level-opt[aria-checked="true"]:hover { background: transparent; }
 .level-ico { transition: background-color .35s ease, color .35s ease, transform .5s cubic-bezier(.16, 1, .3, 1); }
 .level-opt:hover .level-ico { transform: rotate(-8deg) scale(1.06); }
