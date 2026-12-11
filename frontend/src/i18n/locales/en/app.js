@@ -51,6 +51,8 @@ export default {
       template: 'Layout',
       templates: { classic: 'Leaders in circles', banner: 'Rally poster', stage: 'Stage poster', mirror: 'Leaders left', poster: 'Poster' },
       attackTitle: 'Card for a story about the opposition',
+      attackTeam: 'Leaders in round photos on top (0 to 4)',
+      attackTeamNote: 'Add one or more and the BJP mark moves to the right.',
       claimSwitch: 'Their claim over our answer',
       claimNote: 'Their claim in a panel on top, the headline under it as the BJP\'s answer.',
       attackNote: {

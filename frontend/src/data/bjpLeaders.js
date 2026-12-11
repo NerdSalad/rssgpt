@@ -126,6 +126,14 @@ export function bjpCardOptions(template, look = 'dark', front = DEFAULT_FRONT, t
   return { template: 'classic', look, ...cardLeaders(front, team) }
 }
 
+/**
+ * The opposition card's leaders: none to four round photos top left (the BJP's mark then moves
+ * right, utils/postImage.js drawAttack); none keeps the mark in the middle.
+ */
+export const attackLeaders = (team) => ({
+  team: (team || []).filter((s) => BY_SLUG[s]).slice(0, MAX_TEAM).map((s) => `/post-card/leaders/${s}.webp`),
+})
+
 /** The writer's choice, kept on this device. */
 const KEY = 'rssgpt.bjpCard'
 export function savedCardChoice() {
@@ -136,10 +144,11 @@ export function savedCardChoice() {
         template: BJP_TEMPLATES.includes(v.template) ? v.template : 'classic',
         front: v.front.length === 2 && v.front.every((s) => s === '' || BY_SLUG[s]) ? v.front : DEFAULT_FRONT,
         team: v.team.filter((s) => BY_SLUG[s]).slice(0, MAX_TEAM),
+        attackTeam: (Array.isArray(v.attackTeam) ? v.attackTeam : []).filter((s) => BY_SLUG[s]).slice(0, MAX_TEAM),
       }
     }
   } catch { /* storage unavailable: the defaults */ }
-  return { template: 'classic', front: DEFAULT_FRONT, team: DEFAULT_TEAM }
+  return { template: 'classic', front: DEFAULT_FRONT, team: DEFAULT_TEAM, attackTeam: [] }
 }
 export function saveCardChoice(v) {
   try { localStorage.setItem(KEY, JSON.stringify(v)) } catch { /* not kept; fine */ }

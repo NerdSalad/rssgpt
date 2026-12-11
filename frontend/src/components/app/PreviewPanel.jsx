@@ -365,7 +365,7 @@ export default function PreviewPanel({
           slides={sanghPost ? { on: slides, set: setSlides } : { on: true, fixed: true }} pages={image.pages} pagesBusy={image.pagesBusy} downloadAll={image.downloadAll}
           photo={{ value: photo, set: setPhoto }}
           who={{ name: cardName, role: cardRole, x: who.x, facebook: who.facebook, instagram: who.instagram, handles: !post.sangh, set: setWho, reset: () => setWho({ name: null, role: null }), changed: who.name !== null || who.role !== null }}
-          bjp={post.sangh ? null : { value: bjpCard, set: setBjpChoice, against, claim: hasClaim ? { on: claimOn, set: setClaimOn } : null }}
+          bjp={post.sangh ? null : { value: bjpCard, set: (v) => setBjpChoice(against ? { ...v, template: bjpChoice.template } : v), against, claim: hasClaim ? { on: claimOn, set: setClaimOn } : null }}
           sangh={post.sangh ? { value: sanghTpl, set: setSanghTpl } : null}
         />
       )}

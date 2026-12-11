@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { cx, Dropdown, Icons } from '../sb'
-import { BJP_LEADERS, BJP_PICKABLE, BJP_REGIONS, bjpLeader, bjpLeaderName, maxTeam, STAGE_MIDDLE, STAGE_SET } from '../../data/bjpLeaders'
+import { BJP_LEADERS, BJP_PICKABLE, BJP_REGIONS, bjpLeader, bjpLeaderName, MAX_TEAM, maxTeam, STAGE_MIDDLE, STAGE_SET } from '../../data/bjpLeaders'
 
 /**
  * The BJP card's choices, above the look and the share buttons: the layout
@@ -33,13 +33,44 @@ function LeaderSelect({ value, onChange, exclude = [], placeholder, label, lang,
 export default function BjpCardOptions({ bjp, section = 'all' }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'en' ? 'en' : 'hi'
-  // A story about the opposition has one card of its own (no layout or leaders to choose):
+  // A story about the opposition has one card of its own (no layout to choose; none to four leaders on top):
   // blue for the Congress, red for the Samajwadi Party, the writer's own photo large.
   if (bjp.against) {
+    const picked = bjp.value.attackTeam || []
+    const setPicked = (next) => bjp.set({ ...bjp.value, attackTeam: next })
     return (
       <div className="flex flex-col gap-1 rounded-[14px] bg-paper-2 p-3">
         <span className="text-[14px] font-bold text-ink">{t('app.image.bjp.attackTitle')}</span>
         <p className="m-0 text-[13.5px] leading-snug text-muted">{t(`app.image.bjp.attackNote.${bjp.against}`)}</p>
+        <fieldset className="m-0 mt-2 flex flex-col gap-2 border-0 p-0">
+          <legend className="mb-1 flex w-full items-baseline justify-between p-0 text-[14px] font-bold text-ink">
+            {t('app.image.bjp.attackTeam')}
+            <span className="text-[13px] font-semibold text-muted">{picked.length}/{MAX_TEAM}</span>
+          </legend>
+          <p className="m-0 text-[13px] text-muted">{t('app.image.bjp.attackTeamNote')}</p>
+          {picked.length > 0 && (
+            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+              {picked.map((s) => (
+                <li key={s} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-card py-1 pl-1 pr-1.5 text-[14px] font-semibold text-ink">
+                  <img src={`/post-card/leaders/${s}.webp`} alt="" className="size-8 rounded-full bg-saffron-tint object-cover" />
+                  {bjpLeaderName(bjpLeader(s), lang)}
+                  <button type="button" onClick={() => setPicked(picked.filter((x) => x !== s))} aria-label={t('app.image.bjp.remove', { name: bjpLeaderName(bjpLeader(s), lang) })} className="grid size-8 place-items-center rounded-full hover:bg-paper-2">
+                    <Icons.Close size={15} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <LeaderSelect
+            value=""
+            onChange={(s) => picked.length < MAX_TEAM && !picked.includes(s) && setPicked([...picked, s])}
+            exclude={picked}
+            placeholder={picked.length >= MAX_TEAM ? t('app.image.bjp.teamFull', { count: MAX_TEAM }) : t('app.image.bjp.teamAdd')}
+            label={t('app.image.bjp.attackTeam')}
+            lang={lang}
+            disabled={picked.length >= MAX_TEAM}
+          />
+        </fieldset>
         {bjp.claim && (
           <label className="mt-1 flex min-h-10 cursor-pointer items-start gap-2.5 text-[14px] font-semibold text-ink">
             <input type="checkbox" className="mt-1 size-4 accent-[#F07A1A]" checked={bjp.claim.on} onChange={(e) => bjp.claim.set(e.target.checked)} />

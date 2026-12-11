@@ -51,6 +51,8 @@ export default {
       template: 'इमेज का ढाँचा',
       templates: { classic: 'नेता गोलों में', banner: 'सभा पोस्टर', stage: 'मंच पोस्टर', mirror: 'नेता बाईं ओर', poster: 'पोस्टर' },
       attackTitle: 'विपक्ष की ख़बर का कार्ड',
+      attackTeam: 'ऊपर गोल फ़ोटो में नेता (0 से 4)',
+      attackTeamNote: 'एक भी नेता जोड़ने पर भाजपा का निशान दाईं ओर चला जाता है।',
       claimSwitch: 'उनका दावा, हमारा जवाब',
       claimNote: 'ऊपर पैनल में उनका दावा, उसके नीचे सुर्ख़ी भाजपा के जवाब के रूप में।',
       attackNote: {

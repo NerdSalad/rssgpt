@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { drawPostImage, PORTRAIT_H, SIZE } from '../../utils/postImage'
-import { bannerLeaders, cardLeaders, ONE_LOOK, stageLeaders } from '../../data/bjpLeaders'
+import { attackLeaders, bannerLeaders, cardLeaders, ONE_LOOK, stageLeaders } from '../../data/bjpLeaders'
 import { detailPageCount, drawDetailPage } from '../../utils/detailImage'
 
 // The download's widths, largest first: 8K, then 4K, then the card's own size.
@@ -83,7 +83,7 @@ export default function usePostImage({ active, post, look: chosenLook, author, r
       handles: handles || null,
       photo,
       format,
-      ...(sangh ? { template: sanghTemplate } : !bjp ? {} : bjp.template === 'attack' ? { template: 'attack', against, split, speaker } : bjp.template === 'stage' ? { template: 'stage', ...stageLeaders(bjp.team) } : bjp.template === 'banner' ? { template: 'banner', ...bannerLeaders(bjp.front, bjp.team) } : { template: 'classic', ...cardLeaders(bjp.front, bjp.team) }),
+      ...(sangh ? { template: sanghTemplate } : !bjp ? {} : bjp.template === 'attack' ? { template: 'attack', against, split, speaker, ...attackLeaders(bjp.attackTeam) } : bjp.template === 'stage' ? { template: 'stage', ...stageLeaders(bjp.team) } : bjp.template === 'banner' ? { template: 'banner', ...bannerLeaders(bjp.front, bjp.team) } : { template: 'classic', ...cardLeaders(bjp.front, bjp.team) }),
     }
     lastOpts.current = opts
     // On screen, with no photo yet, the card shows where it goes ("add your
