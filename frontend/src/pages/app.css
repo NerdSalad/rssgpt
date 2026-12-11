@@ -69,6 +69,13 @@
 /* A whole button chosen (the phone's categories, the When buttons) settles from a little smaller. */
 .rail-press[aria-checked="true"] { animation: rail-pick .26s cubic-bezier(.34, 1.56, .64, 1); }
 @keyframes rail-pick { from { transform: scale(.94); } }
+/* The quota's odometer (WriteRail): one 1em window per digit, the strip rolls behind it. */
+.odo-col {
+  display: inline-block; height: 1em; overflow: hidden; vertical-align: top;
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+}
+.odo-col > span { display: block; transition: transform .85s var(--ease-out); }
+.odo-col > span > span { display: block; height: 1em; }
 
 /* Category colours cross-fade. */
 .feed-cat { transition: color .25s, background-color .25s; }

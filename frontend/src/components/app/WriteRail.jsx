@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { PARTY } from '../../data/partyRoles'
@@ -6,6 +7,22 @@ import { CAT, CAT_ICONS, radioKeys, TABS, WHEN } from './feedShared.jsx'
 import Greeting from './Greeting.jsx'
 
 const C58 = 2 * Math.PI * 26
+const STRIP = Array.from({ length: 40 }, (_, i) => i % 10)
+
+/** A number that rolls to its value like an odometer: each digit is a strip of 0-9s, the right
+    columns spin more turns and land 70ms after their left neighbour. Decorative (aria-hidden). */
+function Odometer({ value }) {
+  const [shown, setShown] = useState(false)
+  useEffect(() => { const id = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(id) }, [])
+  const digits = String(value).split('').map(Number)
+  return digits.map((d, i) => (
+    <span key={digits.length - i} className="odo-col">
+      <span style={{ transform: `translateY(-${shown ? (i + 1) * 10 + d : 0}em)`, transitionDelay: `${i * 70}ms` }}>
+        {STRIP.map((n, k) => <span key={k}>{n}</span>)}
+      </span>
+    </span>
+  ))
+}
 
 /** The quota as a 58px ring with "left/total" inside (Addendum 3 A.3). */
 export function QuotaCard({ quota }) {
@@ -27,7 +44,7 @@ export function QuotaCard({ quota }) {
             transform="rotate(-90 29 29)"
           />
         </svg>
-        <span aria-hidden="true" className="relative font-display text-[20px] leading-none font-bold">{left}/{total}</span>
+        <span aria-hidden="true" className="relative font-display text-[20px] leading-none font-bold tabular-nums"><Odometer value={left} />/{total}</span>
       </span>
       <span className="flex min-w-0 flex-col gap-0.5" aria-hidden="true">
         <span className="text-[15px] leading-tight font-semibold">{text}</span>
