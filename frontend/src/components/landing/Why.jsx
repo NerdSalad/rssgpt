@@ -19,7 +19,7 @@ const CARDS = [
 export default function Why() {
   const { t } = useTranslation()
   return (
-    <section className="flex flex-col gap-5 px-4 pt-6 pb-10 sm:gap-8 sm:px-[clamp(16px,4vw,48px)] sm:pt-[clamp(64px,9vw,140px)] sm:pb-[clamp(64px,9vw,140px)]">
+    <section className="flex flex-col gap-5 px-4 pt-6 pb-10 sm:gap-8 sm:px-[clamp(16px,4vw,48px)] sm:pt-[clamp(40px,4vw,64px)] sm:pb-[clamp(64px,9vw,140px)]">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <h2 className="hd lp-h2 text-[clamp(56px,8vw,128px)]">
           {t('landing.why.h1')}
