@@ -66,6 +66,9 @@
 .rail-press:active { transform: scale(.97); transition-duration: .1s; }
 .rail-cat[aria-checked="true"] > span:first-child { animation: rail-pop .28s cubic-bezier(.34, 1.56, .64, 1); }
 @keyframes rail-pop { from { transform: scale(.82); } }
+/* A whole button chosen (the phone's categories, the When buttons) settles from a little smaller. */
+.rail-press[aria-checked="true"] { animation: rail-pick .26s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes rail-pick { from { transform: scale(.94); } }
 
 /* Category colours cross-fade. */
 .feed-cat { transition: color .25s, background-color .25s; }

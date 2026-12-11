@@ -813,7 +813,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
                 aria-label={`${t(`app.feed.tabs.${id}`)} ${counts[id] || 0}`}
                 tabIndex={on ? 0 : -1}
                 onClick={() => onTab(id)}
-                className="rail-focus inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-1 text-[14px] font-semibold text-white"
+                className="rail-focus rail-press inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-1 text-[14px] font-semibold text-white"
                 style={{ background: on ? c.btn : c.soft }}
               >
                 <span className="truncate">{t(`app.feed.tabs.${id}`).split(' ')[0]}</span>
