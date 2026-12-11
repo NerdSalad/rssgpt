@@ -54,7 +54,8 @@ function RecentPosts({ posts }) {
         // Shown whole: on a short screen the rail scrolls to them.
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {posts.map((p) => {
-            const plat = PLATFORM_BRAND[p.platform] ? p.platform : 'x'
+            // Workers share these on WhatsApp, so the rail shows its mark whatever the post's platform.
+            const plat = 'whatsapp'
             const tile = PLATFORM_BRAND[plat]
             const posted = p.status === 'posted'
             return (
