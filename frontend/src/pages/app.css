@@ -59,6 +59,13 @@
 .rail-focus:focus-visible { outline: 2px solid #F5A524; outline-offset: 2px; }
 .rail-cat { transition: transform .3s var(--ease-out), background-color .25s, border-color .25s, color .25s; }
 .rail-cat:hover { transform: translateX(3px); }
+/* Used many times a session, so the motion stays small and under 300ms: a quick squash on press,
+   and the chosen category's icon overshoots and settles. Reduced motion turns both off (index.css). */
+.rail-cat:active { transform: translateX(3px) scale(.98); transition-duration: .1s; }
+.rail-press { transition: transform .2s var(--ease-out); }
+.rail-press:active { transform: scale(.97); transition-duration: .1s; }
+.rail-cat[aria-checked="true"] > span:first-child { animation: rail-pop .28s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes rail-pop { from { transform: scale(.82); } }
 
 /* Category colours cross-fade. */
 .feed-cat { transition: color .25s, background-color .25s; }

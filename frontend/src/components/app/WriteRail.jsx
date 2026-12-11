@@ -62,7 +62,7 @@ function RecentPosts({ posts }) {
               <li key={p.id} className="w-full">
                 <Link
                   to="/posts"
-                  className="rail-focus flex min-h-11 items-center gap-2.5 rounded-xl bg-[rgba(243,238,228,.05)] px-2.5 py-2 text-paper no-underline hover:bg-[rgba(243,238,228,.09)]"
+                  className="rail-focus rail-press flex min-h-11 items-center gap-2.5 rounded-xl bg-[rgba(243,238,228,.05)] px-2.5 py-2 text-paper no-underline hover:bg-[rgba(243,238,228,.09)]"
                 >
                   <span
                     aria-hidden="true"
@@ -161,7 +161,7 @@ export default function WriteRail({ tab, onTab, counts, when, onWhen, recent, qu
               tabIndex={when === w ? 0 : -1}
               onClick={() => onWhen(w)}
               className={cx(
-                'rail-focus min-h-10 rounded-full border text-[14px] font-semibold',
+                'rail-focus rail-press min-h-10 rounded-full border text-[14px] font-semibold',
                 when === w ? 'border-paper bg-paper text-ink' : 'border-[rgba(243,238,228,.16)] text-paper hover:bg-[rgba(243,238,228,.06)]',
               )}
             >
