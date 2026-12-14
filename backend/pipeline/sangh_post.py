@@ -44,8 +44,8 @@ POLITICAL = re.compile(
 )
 
 FORMAT_RULES = (
-    "OUTPUT FORMAT: plain text, no labels. First line: a short headline. Blank line. "
-    "The post body. Blank line. One line of Hindi hashtags (none for Reddit). "
+    "OUTPUT FORMAT: plain text, no labels. First the couplet, its two lines one under the other "
+    "(no title above it). Blank line. The post body. Blank line. One line of Hindi hashtags (none for Reddit). "
     "No markdown, no quotation of these instructions."
 )
 
@@ -107,6 +107,16 @@ def _drop_title(text: str) -> str:
 
 
 COUPLET_LINE_WORDS = 12
+# A couplet with a line under this many words reads as a bare slogan ("सत्य पर टिके रहें,
+# धर्म पर टिके रहें"), not the full rhyming couplet the card is made for: it is asked again once.
+COUPLET_MIN_WORDS = 6
+
+
+def thin_couplet(text: str) -> bool:
+    """True unless the post opens with two lines of COUPLET_MIN_WORDS words or more."""
+    first = re.split(r"\n\s*\n", (text or "").strip())[0]
+    lines = [ln for ln in first.splitlines() if ln.strip()]
+    return len(lines) != 2 or any(len(ln.split()) < COUPLET_MIN_WORDS for ln in lines)
 
 
 def join_couplet(text: str) -> str:
@@ -161,6 +171,20 @@ def generate_sangh_post(
             text = _danda_normalise(text)
         text = join_couplet(_drop_title(text))
         hits = political_words(text)
+        if text and not hits and thin_couplet(text) and attempt == 0:
+            _log.info("sangh post couplet too thin; asking again")
+            messages += [
+                {"role": "assistant", "content": text},
+                {
+                    "role": "user",
+                    "content": (
+                        "The couplet is too short. Write it again as a full rhyming couplet: two lines, "
+                        "each of 7 to 12 words, ending in rhyming words, with a rhythm a crowd can repeat. "
+                        "Keep the rest of the post."
+                    ),
+                },
+            ]
+            continue
         if text and not hits:
             return text
         _log.warning("sangh post attempt %d named %s; asking again", attempt + 1, hits)

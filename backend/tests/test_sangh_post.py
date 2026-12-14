@@ -95,6 +95,17 @@ def test_two_political_drafts_give_nothing(tmp_path):
     assert _write(["कांग्रेस ने रोका", "चुनाव में वोट दें"], tmp_path) == ""
 
 
+FULL = "सर्दी पराए देश की, पर जोश हिंदुस्तान का।\nहर मन में है सपना एक, हर सांस में अभियान का।\n\nसमाज संगठित हो।\n\n#सेवा"
+
+
+def test_a_bare_slogan_couplet_is_asked_again_once(tmp_path):
+    thin = "सत्य पर टिके रहें,\nधर्म पर टिके रहें।\n\nसमाज संगठित हो।\n\n#सेवा"
+    assert sangh_post.thin_couplet(thin) and not sangh_post.thin_couplet(FULL)
+    assert _write([thin, FULL], tmp_path) == FULL
+    # A full couplet the first time is kept, with no second call.
+    assert _write([FULL], tmp_path) == FULL
+
+
 def test_national_questions_are_allowed_parties_and_politicians_are_not():
     assert sangh_post.political_words("देश की सुरक्षा और जनसंख्या संतुलन पर सरकार की नीति") == []
     assert sangh_post.political_words("मोदी जी और विपक्ष") == ["मोदी", "विपक्ष"]
