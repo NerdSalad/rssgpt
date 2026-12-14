@@ -10,7 +10,6 @@ import { ISSUE_SLUGS } from '../data/issues'
 import { roleLabel } from '../data/partyRoles'
 import { cx, PLATFORMS, RollButton } from '../components/sb'
 import StoryFeed, { TABS } from '../components/app/StoryFeed.jsx'
-import { FeedSwitch } from './Topics.jsx'
 import { LEVELS } from '../components/app/feedShared.jsx'
 import { VoiceOptions } from '../components/app/VoicePanel.jsx'
 import PreviewPanel from '../components/app/PreviewPanel.jsx'
@@ -523,12 +522,7 @@ export default function Write() {
         </main>
       )
     }
-    return (
-      <main className="flex flex-1 flex-col">
-        <div className="px-4 pt-5 sm:px-10"><FeedSwitch value="write" /></div>
-        {feed}
-      </main>
-    )
+    return <main className="flex flex-1 flex-col">{feed}</main>
   }
 
   // Page two: one story, its preview and the writer.
