@@ -34,6 +34,20 @@ TONE = {
 }
 
 
+NAME_SYSTEM = """You name topics for the BJP's social media team. Each topic has a number "t" and the headlines of its stories,
+written from the BJP's side. All topics are from the {side} side.
+For each topic write a Hindi name: one punchy line in two halves (4 to 9 words in all) whose last words truly rhyme
+(प्यार / इनकार, शोर / ज़ोर, झूठ / लूट), in plain everyday words whose meaning is clear at once; no made-up words, no question marks.
+e.g. "जिन्ना से प्यार, देश से इनकार", "वोट चोरी का शोर, हार का ज़ोर".
+Name the party or leader involved when the headlines do (कांग्रेस, सपा, राहुल, अखिलेश, मोदी, योगी ...), after the sharpest clash.
+{tone}
+The name always speaks for the BJP: never repeat a charge against the BJP, its governments, chief ministers, police or schemes as if it were true
+(not "5 किलो राशन से पेट नहीं भरता", not "सवालों से भागते मुख्यमंत्री"). Never target a religion, caste or community as a whole.
+Return only one JSON object mapping each topic number to its name: {{"1": "...", "2": "...", ...}}"""
+
+NAME_BATCH = 25
+
+
 def parse_labels(raw: str, n: int) -> list[str | None]:
     """Labels for stories 1..n from {"1": "..."}; a missing or empty one is None."""
     try:
@@ -93,3 +107,14 @@ def group_labels(*, client, model: str, side: str, labels: list[dict]) -> list[d
                        for k, x in enumerate(labels, 1)], ensure_ascii=False)
     system = GROUP_SYSTEM.format(side="BJP" if side == "bjp" else "opposition (Congress, Samajwadi Party)", tone=TONE[side])
     return parse_groups(_ask(client, model, system, user, min(30 * len(labels) + 1500, 8000)), len(labels))
+
+
+def name_topics(*, client, model: str, side: str, topics: list[list[str]]) -> list[str | None]:
+    """topics: each topic's headlines (hottest first); returns a rhyming name per topic, None where none came back."""
+    system = NAME_SYSTEM.format(side="BJP" if side == "bjp" else "opposition (Congress, Samajwadi Party)", tone=TONE[side])
+    names: list[str | None] = []
+    for i in range(0, len(topics), NAME_BATCH):
+        batch = topics[i:i + NAME_BATCH]
+        user = json.dumps([{"t": k, "headlines": h[:4]} for k, h in enumerate(batch, 1)], ensure_ascii=False)
+        names += parse_labels(_ask(client, model, system, user, 60 * len(batch) + 200), len(batch))
+    return names

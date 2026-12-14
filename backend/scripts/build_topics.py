@@ -78,7 +78,21 @@ def build_side(client, side: str, rows: list[dict]) -> list[dict]:
             "heat": max(r.get("heat") or 0 for r in stories),
             "regions": sorted({r["region"] for r in stories if r.get("scope") == "state" and r.get("region")}),
         })
+    # Names from their own headlines, a batch at a time: the merge's names go weak in a long list.
+    try:
+        names = tg.name_topics(client=client, model=MODEL, side=side, topics=[[r["headline"] for r in stories_of(t, rows)] for t in topics])
+    except Exception as exc:  # noqa: BLE001 - the merge's names stay
+        print(f"  {side} names failed: {exc}", flush=True)
+        names = []
+    for t, name in zip(topics, names):
+        if name:
+            t["name"] = name
     return topics
+
+
+def stories_of(topic: dict, rows: list[dict]) -> list[dict]:
+    by_id = {r["id"]: r for r in rows}
+    return [by_id[i] for i in topic["ids"]]
 
 
 def main() -> int:
