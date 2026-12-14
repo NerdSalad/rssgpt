@@ -90,6 +90,14 @@ def list_news(
     return result
 
 
+@router.get("/topics")
+def list_topics() -> list[dict]:
+    """The Topics page (local trial): hot stories of the last three days grouped by issue (scripts/build_topics.py)."""
+    from backend.db.mongo import db
+
+    return list(db["topics"].find({}, {"_id": 0, "side": 1, "name": 1, "ids": 1, "count": 1, "heat": 1, "regions": 1}).sort([("heat", -1), ("count", -1)]))
+
+
 @router.get("/sangh/brief/count")
 def sangh_brief_count() -> dict[str, int]:
     """Total stories in the Sangh feed, without downloading their content."""

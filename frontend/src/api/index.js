@@ -655,6 +655,8 @@ export const getQuota = () => impl.getQuota()
 /** @param {{category?: 'all'|'own'|'opposition'|'general', issue?: string, lang?: string}} query
  *  @returns {Promise<Array<{id, headline, source, time, category, tenant, sourceUrl}>>} */
 export const getStories = (query) => impl.getStories(query)
+/** Topics page (local trial): [{side, name, ids, count, heat, regions}], hottest first. */
+export const getTopics = () => (USE_MOCK ? Promise.resolve([]) : request('/news/topics'))
 export const getSanghCount = () => impl.getSanghCount ? impl.getSanghCount() : Promise.resolve(null)
 /**
  * Starts loading the feed behind a sign-in curtain, waiting at most `ms` for

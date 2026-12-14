@@ -1,6 +1,6 @@
 // Signed-in app: top bar, /write, /posts, /settings, plus /donate and /join.
 export default {
-  nav: { label: 'Primary', write: 'Write', posts: 'My narratives', schedule: 'Scheduler', settings: 'Settings', customize: 'Customize' },
+  nav: { label: 'Primary', write: 'Write', topics: 'Issues', posts: 'My narratives', schedule: 'Scheduler', settings: 'Settings', customize: 'Customize' },
   account: 'Account',
   logout: 'Log out',
   quota: '{{n}} of {{limit}} narratives left to publish today',
@@ -275,6 +275,21 @@ export default {
     noSummary: 'No summary for this narrative yet.',
   },
 
+  topics: {
+    title: 'Hot issues',
+    intro: 'The hottest stories of the last 3 days, by issue',
+    sideLabel: 'Whose issues',
+    sides: { bjp: 'BJP', opposition: 'Opposition' },
+    hot: 'Hottest',
+    count_one: '{{count}} story',
+    count_other: '{{count}} stories',
+    window: 'last 3 days',
+    national: 'National',
+    back: 'All issues',
+    loading: 'Loading issues…',
+    empty: 'No issues yet',
+    error: 'Could not load the issues. Try again in a little while.',
+  },
   posts: {
     open: 'Open',
     title: 'My narratives',
