@@ -277,6 +277,8 @@ export default {
 
   topics: {
     title: 'गरम मुद्दे',
+    allNews: 'सारी ख़बरें',
+    switchLabel: 'ख़बरें या मुद्दे',
     intro: 'पिछले 3 दिन की सबसे गरम ख़बरें, मुद्दे के हिसाब से',
     sideLabel: 'किसके मुद्दे',
     sides: { bjp: 'भाजपा', opposition: 'विपक्ष' },

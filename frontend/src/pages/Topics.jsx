@@ -8,6 +8,22 @@ import './app.css'
 
 const SIDES = ['bjp', 'opposition']
 
+/** The two ways into the news, side by side: every story (national / state) or the hot issues. */
+export function FeedSwitch({ value, className }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  return (
+    <PillGroup
+      kind="tabs"
+      className={className}
+      label={t('app.topics.switchLabel')}
+      value={value}
+      onChange={(v) => navigate(v === 'topics' ? '/topics' : '/write')}
+      options={[{ value: 'write', label: t('app.topics.allNews') }, { value: 'topics', label: t('app.topics.title') }]}
+    />
+  )
+}
+
 function Chips({ regions, lang }) {
   return regions.map((r) => (
     <span key={r} className="rounded-full bg-saffron-tint px-2 py-0.5 text-[12px] font-semibold text-saffron-deep">{regionName(r, lang)}</span>
@@ -106,6 +122,7 @@ export default function Topics() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-12 sm:px-10 sm:pt-8">
+      <FeedSwitch value="topics" />
       <header className="flex flex-col gap-1">
         <h1 className="hd m-0 text-[clamp(48px,7vw,72px)]">{t('app.topics.title')}</h1>
         <span className="text-[15px] text-ink-2">{t('app.topics.intro')}</span>

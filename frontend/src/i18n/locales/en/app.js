@@ -277,6 +277,8 @@ export default {
 
   topics: {
     title: 'Hot issues',
+    allNews: 'All stories',
+    switchLabel: 'Stories or issues',
     intro: 'The hottest stories of the last 3 days, by issue',
     sideLabel: 'Whose issues',
     sides: { bjp: 'BJP', opposition: 'Opposition' },
