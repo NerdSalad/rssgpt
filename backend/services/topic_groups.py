@@ -29,8 +29,11 @@ Every label goes in exactly one topic. Return only one JSON object:
 {{"topics": [{{"name": "...", "keys": [1, 4, 9]}}, ...]}}"""
 
 TONE = {
-    "bjp": "These are the BJP's own stories: the name praises the BJP's work or stand, or hits back at the opposition.",
-    "opposition": "These are the opposition's attacks with the BJP's answer: the name turns the attack back on the opposition party or leader. It never casts a BJP government, chief minister, police or leader as the one at fault (not \"सवालों से भागते मुख्यमंत्री\").",
+    "bjp": "These are the BJP's own stories: the name always praises the BJP, its leaders or its governments (their work, stand, strength or win); "
+           "an opponent may appear only as the one who loses to it, never as the subject.",
+    "opposition": "These are the opposition's attacks with the BJP's answer: the name always runs down the opposition party or leader (their lies, drama, "
+                  "double standards or failure). It never casts a BJP government, chief minister, police or leader as the one at fault "
+                  "(not \"सवालों से भागते मुख्यमंत्री\").",
 }
 
 
@@ -118,3 +121,4 @@ def name_topics(*, client, model: str, side: str, topics: list[list[str]]) -> li
         user = json.dumps([{"t": k, "headlines": h[:4]} for k, h in enumerate(batch, 1)], ensure_ascii=False)
         names += parse_labels(_ask(client, model, system, user, 60 * len(batch) + 200), len(batch))
     return names
+

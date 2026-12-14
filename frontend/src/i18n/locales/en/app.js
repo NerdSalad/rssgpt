@@ -277,10 +277,14 @@ export default {
 
   topics: {
     title: 'Hot issues',
+    titleLines: ['Hot', 'issues'],
+    sideBody: { bjp: "The BJP's wins and work", opposition: 'Congress and SP exposed' },
+    hottest: 'Hottest',
+    open: 'See stories',
     intro: 'The hottest stories of the last 3 days, by issue',
     sideLabel: 'Whose issues',
     sides: { bjp: 'BJP', opposition: 'Opposition' },
-    hot: 'Hottest',
+    hot: 'Hot',
     count_one: '{{count}} story',
     count_other: '{{count}} stories',
     window: 'last 3 days',

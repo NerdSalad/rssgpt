@@ -277,10 +277,14 @@ export default {
 
   topics: {
     title: 'गरम मुद्दे',
+    titleLines: ['गरम', 'मुद्दे'],
+    sideBody: { bjp: 'भाजपा की जीत और काम', opposition: 'कांग्रेस और सपा की पोल' },
+    hottest: 'सबसे गरम',
+    open: 'ख़बरें देखें',
     intro: 'पिछले 3 दिन की सबसे गरम ख़बरें, मुद्दे के हिसाब से',
     sideLabel: 'किसके मुद्दे',
     sides: { bjp: 'भाजपा', opposition: 'विपक्ष' },
-    hot: 'सबसे गरम',
+    hot: 'गरम',
     count_one: '{{count}} ख़बर',
     count_other: '{{count}} ख़बरें',
     window: 'पिछले 3 दिन',
