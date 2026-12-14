@@ -173,6 +173,7 @@ class NewsService:
             # A Sangh story names no one outside the pipeline (its narratives are the Sangh's thought).
             speaker=None if str(doc.get("tenant_slug") or "") == "rss" else _speaker(doc),
             featured=bool(doc.get("featured")),
+            heat=(doc.get("rss_card") or {}).get("heat"),
             created_at=doc["created_at"],
             updated_at=doc["updated_at"],
         )

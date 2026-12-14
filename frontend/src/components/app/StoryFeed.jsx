@@ -9,7 +9,7 @@ import { PARTY } from '../../data/partyRoles'
 import { cx, Dropdown, Icons } from '../sb'
 import useMediaQuery from './useMediaQuery.js'
 import WriteRail from './WriteRail.jsx'
-import { CAT, catFor, dayKey, PAGE_SIZE, radioKeys, TABS, WHEN } from './feedShared.jsx'
+import { CAT, catFor, dayKey, PAGE_SIZE, radioKeys, TABS, WHEN, withTopFirst } from './feedShared.jsx'
 import Greeting from './Greeting.jsx'
 import Pager from './Pager.jsx'
 import { setCustomize } from './customize.js'
@@ -111,6 +111,10 @@ function Speaker({ story, className }) {
   )
 }
 
+/** A line or two of what the story says, under its headline: easy to read, not faint. */
+const Summary = ({ story, className }) =>
+  story.summary && story.summary !== story.headline ? <p className={cx('m-0 leading-[1.65] text-ink-2', className)}>{story.summary}</p> : null
+
 function Written({ big = false }) {
   const { t } = useTranslation()
   return (
@@ -156,7 +160,8 @@ function GridCard({ story, lead, written, onSelect, i, span }) {
           <TopicTag story={story} cat={cat} big />
           {lead && <span className="rounded-full bg-[#F5A524] px-3 py-1 text-[15px] leading-tight font-semibold text-ink">{t('app.feed.top')}</span>}
         </span>
-        <span className={cx('feed-hl pb-1 font-serif leading-[1.5] font-bold', lead ? 'line-clamp-3 text-[28px] sm:text-[31px]' : 'line-clamp-4 text-[22px] sm:text-[23px]')}>{story.headline}</span>
+        <span className={cx('feed-hl pb-1 font-serif leading-[1.5] font-bold', lead ? 'line-clamp-3 text-[28px] sm:text-[31px]' : 'line-clamp-3 text-[22px] sm:text-[23px]')}>{story.headline}</span>
+        <Summary story={story} className={lead ? 'line-clamp-3 text-[17px]' : 'line-clamp-2 text-[16px]'} />
         <Speaker story={story} className={lead ? 'text-[15px]' : 'text-[14.5px]'} />
         <span className="mt-auto flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
@@ -198,6 +203,7 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
           <span className="rounded-full bg-[#F5A524] px-2.5 py-0.5 text-[12px] font-semibold text-ink">{t('app.feed.top')}</span>
         </span>
         <span className="feed-hl line-clamp-3 font-serif text-[20px] leading-[1.5] font-bold">{story.headline}</span>
+        <Summary story={story} className="line-clamp-3 text-[15.5px]" />
         <Speaker story={story} className="text-[14px]" />
         <span className="flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
@@ -216,6 +222,7 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
           {written && <Written />}
         </span>
         <span className="feed-hl line-clamp-2 font-serif text-[17px] leading-[1.5] font-bold">{story.headline}</span>
+        <Summary story={story} className="line-clamp-2 text-[14.5px]" />
         <Speaker story={story} className="text-[13px] text-muted" />
       </span>
       <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" round />
@@ -404,10 +411,12 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     return list.sort((a, b) => (sort === 'latest' ? time(b) - time(a) : time(a) - time(b)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stories, tab, oppositionTenant, type, issue, query, sort, when, todayKey, yesterdayKey])
-  const filtered = useMemo(() => matching.filter(inLevel), // eslint-disable-line react-hooks/exhaustive-deps
+  // Newest first, but the day's hottest story leads (withTopFirst); oldest first is left as it is.
+  const topFirst = (list) => (sort === 'latest' ? withTopFirst(list) : list)
+  const filtered = useMemo(() => topFirst(matching.filter(inLevel)), // eslint-disable-line react-hooks/exhaustive-deps
     [matching, level, region])
   // The split view's two halves.
-  const splitNational = useMemo(() => matching.filter((s) => (s.scope || 'national') === 'national'), [matching])
+  const splitNational = useMemo(() => topFirst(matching.filter((s) => (s.scope || 'national') === 'national')), [matching]) // eslint-disable-line react-hooks/exhaustive-deps
   const splitState = useMemo(() => matching.filter((s) => s.scope === 'state' && (region === 'all' || s.region === region)), [matching, region])
 
 

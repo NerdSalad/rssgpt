@@ -138,6 +138,8 @@ function toStory(n, lang) {
     tenant: n.tenant_slug,
     sourceUrl: n.source_url || '',
     summary: n.summary || n.description || '',
+    // How controversial (0 to 3, the topic card's heat): the feed's top story is the hottest of the day.
+    heat: n.heat ?? null,
     tag: (n.tags || [])[0] || '',
     tags: n.tags || [],
     contentType: n.content_type || 'news',

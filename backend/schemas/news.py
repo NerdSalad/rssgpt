@@ -56,6 +56,8 @@ class NewsResponse(BaseModel):
     # Who held the press conference or gave the speech (the main one, when
     # several spoke), from RSS-GPT's topic card: {"hi": ..., "en": ...}.
     speaker: Optional[dict] = None
+    # How controversial a party story is (0 to 3, rssgpt.topic_cards): the feed's top story is the hottest.
+    heat: Optional[int] = None
     # A Sangh story the team put at the top of the feed (above the shuffled rest).
     featured: bool = False
     created_at: datetime

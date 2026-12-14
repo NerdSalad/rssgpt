@@ -48,3 +48,21 @@ export function radioKeys(e, values, current, set) {
 }
 
 export const dayKey = (d) => (d ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : '')
+
+/**
+ * The feed's top story: the hottest of the newest day's (heat 0 to 3, from its topic card), not just
+ * the newest. Each hour of age costs it a sixth of a point, so a fresh 2 overtakes a morning 3 and
+ * the top changes through the day. A list newest first comes back with that story first; with no
+ * heat yet (before the cards are scored) it is left as it is.
+ */
+export function withTopFirst(list, now = Date.now()) {
+  const day = dayKey(list[0]?.date)
+  let best = -1
+  let score = -Infinity
+  list.forEach((s, i) => {
+    if (s.heat == null || dayKey(s.date) !== day) return
+    const v = s.heat * 6 - (now - (s.date?.getTime() ?? now)) / 3_600_000
+    if (v > score) { score = v; best = i }
+  })
+  return best > 0 ? [list[best], ...list.slice(0, best), ...list.slice(best + 1)] : list
+}

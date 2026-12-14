@@ -233,6 +233,41 @@ def distinct_headlines(*, client, model: str, cards: list[dict]) -> list[str] | 
     return None
 
 
+# ---------------------------------------------------------------- how hot a card is (the feed's top story)
+
+HEAT_SYSTEM = """You rate news cards for a BJP social media team's feed (Hindi). The hottest card goes on top, so rate how controversial and politically charged each one is:
+3 = a sharp clash: an attack on a rival, an allegation, a scandal, an insult, a fight over religion, the nation, security or a leader's words, a story that starts arguments;
+2 = a clear political charge or a pointed claim, but milder;
+1 = a political story with little heat: a scheme, a policy, a plain statement, a campaign event;
+0 = no controversy at all: sports, greetings, festivals, anniversaries, condolences, awards, weather, routine announcements.
+Each card has a number "i". Return only one JSON object mapping every card's number to its score: {"heat": {"1": n, "2": n, ...}}, a whole number 0 to 3 for each."""
+
+
+def parse_heat(raw: str, n: int) -> list[int | None]:
+    """One score per card (0 to 3) by its number 1..n; a card left out or scored oddly gets None (tried again next run)."""
+    data = _json(raw or "")
+    vals = data.get("heat") if isinstance(data, dict) else None
+    if not isinstance(vals, dict):
+        return [None] * n
+    out = []
+    for i in range(1, n + 1):
+        v = vals.get(str(i))
+        out.append(int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 3 else None)
+    return out
+
+
+def rate_heat(*, client, model: str, cards: list[dict]) -> list[int | None]:
+    user_msg = json.dumps([{"i": k, "headline": c.get("headline", ""), "summary": str(c.get("summary", ""))[:200]} for k, c in enumerate(cards, 1)], ensure_ascii=False)
+    resp = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "system", "content": HEAT_SYSTEM}, {"role": "user", "content": user_msg}],
+        temperature=0.2,
+        max_tokens=600,
+        response_format={"type": "json_object"},
+    )
+    return parse_heat(resp.choices[0].message.content or "", len(cards))
+
+
 # ---------------------------------------------------------------- the speaker
 
 SPEAKER_SYSTEM = """You are given an Indian political party's YouTube channel, the title of one of its videos, the opening of its transcript and lines from its topics.

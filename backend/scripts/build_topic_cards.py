@@ -117,6 +117,7 @@ def main() -> int:
         speakers_from_descriptions(cards, docs)
         tell_apart(cards, docs)
         add_scopes(cards, docs)
+        add_heat(cards, docs)
         build_snapshot()
         return 0
 
@@ -153,6 +154,7 @@ def main() -> int:
     speakers_from_descriptions(cards, docs, client)
     tell_apart(cards, docs, client)
     add_scopes(cards, docs)
+    add_heat(cards, docs, client)
     build_snapshot()
     return 0 if not failed or ok else 1
 
@@ -363,6 +365,35 @@ def tell_apart(cards, docs: list[dict], client=None) -> None:
             if heads:
                 print(f"  headlines {vid}: " + " | ".join(heads), flush=True)
     print(f"headlines: {redone} of {len(groups)} videos told apart", flush=True)
+
+
+HEAT_BATCH = 40
+
+
+def add_heat(cards, docs: list[dict], client=None) -> None:
+    """
+    How hot each card in the window is (0 to 3), for the feed's top story: a clash, an attack or
+    an allegation is on top, not the newest greeting or sports win. One batched call for 40 cards;
+    a card scored once keeps its score, so the first run fills the window and later runs only the new.
+    """
+    todo = list(cards.find({"news_oid": {"$in": [d["_id"] for d in docs]}, "heat": {"$exists": False}},
+                           {"headline": 1, "summary": 1, "stance": 1}))
+    if not todo:
+        return
+    client = client or OpenAI(api_key=settings.deepseek_api_key, base_url=settings.deepseek_base_url)
+    scored = 0
+    for i in range(0, len(todo), HEAT_BATCH):
+        batch = todo[i:i + HEAT_BATCH]
+        try:
+            heats = tf.rate_heat(client=client, model=CARD_MODEL, cards=batch)
+        except Exception as exc:  # noqa: BLE001 - unscored cards are tried on the next run
+            print(f"  heat failed: {exc}", flush=True)
+            continue
+        for c, h in zip(batch, heats):
+            if h is not None:
+                cards.update_one({"_id": c["_id"]}, {"$set": {"heat": h}})
+                scored += 1
+    print(f"heat: {scored} of {len(todo)} cards scored", flush=True)
 
 
 # State channels whose every video stays under its state, Parliament speeches
