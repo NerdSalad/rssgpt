@@ -42,7 +42,7 @@ function TopicTile({ topic, rank, i, lang, onOpen }) {
           <Heat heat={topic.heat} />
         </span>
         <span className="feed-hl text-[24px] leading-[1.35] font-bold text-ink sm:text-[26px]">{topic.name}</span>
-        {lead && <span className="line-clamp-2 text-[17px] leading-[1.6] text-ink-2">{lead.headline}</span>}
+        {lead && <span className="line-clamp-3 text-[19px] leading-[1.6] font-medium text-ink sm:text-[20px]">{lead.headline}</span>}
         <span className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-[15px] text-muted">
           <span className="font-semibold text-ink">{t('app.topics.count', { count: topic.stories.length })}</span>
           <Chips regions={topic.regions} lang={lang} />
@@ -68,7 +68,7 @@ function StoryItem({ story, side, i, lang }) {
         <span>{story.source} · {story.time}</span>
       </span>
       <span className="feed-hl text-[21px] leading-[1.4] font-bold text-ink">{story.headline}</span>
-      {story.summary && story.summary !== story.headline && <p className="m-0 line-clamp-3 text-[17px] leading-[1.65] text-ink-2">{story.summary}</p>}
+      {story.summary && story.summary !== story.headline && <p className="m-0 line-clamp-4 text-[19px] leading-[1.65] font-medium text-ink sm:text-[20px]">{story.summary}</p>}
       <button
         type="button"
         onClick={() => navigate(`/write?story=${encodeURIComponent(story.id)}`)}
