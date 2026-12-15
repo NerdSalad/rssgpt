@@ -309,6 +309,7 @@ export default {
     others: 'Others',
     hotFirst: 'Hottest first',
     allPlaces: 'All places',
+    nationalShort: 'India',
     read: 'Read the full story',
     panelTitle: 'A post on this issue',
     related: 'Related issues',

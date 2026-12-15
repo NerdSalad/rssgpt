@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { regionName } from '../data/regions'
+import { regionName, regionShort } from '../data/regions'
 import { savedCardWho, savedPhoto } from '../utils/photoStore'
 import { cx, Dropdown, Icons, LineReveal } from '../components/sb'
 import Pager from '../components/app/Pager.jsx'
@@ -17,8 +17,6 @@ const TOP_N = 5 // only the hottest few, so the page reads as the day's hot issu
 const MIN_STORIES = 5 // fewer stories than this is one story, not an issue
 const STORIES_PER_PAGE = 10
 const NATIONAL = '_national'
-// The split bar: the two states with the most stories, then everything else.
-const SPLIT = ['#E2611C', '#15120E', '#CFC4B4']
 
 /** Three small bars for how hot a topic or story is (0 to 3). */
 function HeatBars({ value = 0, on = '#E2611C', off = '#D8CFBF', size = 'h-3 w-[5px]' }) {
@@ -39,27 +37,40 @@ function placeCounts(stories) {
   return [...m.entries()].sort((a, b) => b[1] - a[1] || (a[0] === NATIONAL) - (b[0] === NATIONAL))
 }
 
-/** Where a topic's stories come from, as one bar and its legend. */
-function Split({ stories, lang, dark = false }) {
+/** Each place keeps its own colour on every card: national is always saffron, the big states always theirs. */
+const PLACE_COLOR = { [NATIONAL]: '#E2611C', 'Uttar Pradesh': '#15120E', 'Madhya Pradesh': '#2F8F5B', Bihar: '#2F5D9E', Chhattisgarh: '#8E5BB5', Rajasthan: '#B8860B', Delhi: '#C2185B' }
+const OTHER_STATES = ['#5C7C8A', '#8D6E63', '#6B8E23']
+const OTHERS_COLOR = '#CFC4B4'
+const placeColor = (r) => PLACE_COLOR[r] || OTHER_STATES[[...r].reduce((a, ch) => a + ch.charCodeAt(0), 0) % OTHER_STATES.length]
+
+/** Where a topic's stories come from: one bar, and one short legend line (state codes, the full name on hover). */
+function Split({ stories, lang }) {
   const { t } = useTranslation()
   const parts = useMemo(() => {
     const all = placeCounts(stories)
-    const top = all.slice(0, 2).map(([r, n]) => ({ label: placeName(r, lang, t), n }))
+    const top = all.slice(0, 2).map(([r, n]) => ({
+      key: r,
+      short: r === NATIONAL ? t('app.topics.nationalShort') : regionShort(r, lang),
+      full: placeName(r, lang, t),
+      color: placeColor(r),
+      n,
+    }))
     const rest = all.slice(2).reduce((a, [, n]) => a + n, 0)
-    if (rest) top.push({ label: t('app.topics.others'), n: rest })
+    if (rest) top.push({ key: 'others', short: t('app.topics.others'), full: t('app.topics.others'), color: OTHERS_COLOR, n: rest })
     return top
   }, [stories, lang, t])
   const total = stories.length || 1
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <span aria-hidden="true" className={cx('flex h-2 w-full overflow-hidden rounded-full', dark ? 'bg-[#3B352D]' : 'bg-paper-2')}>
-        {parts.map((p, i) => <span key={p.label} className="h-full" style={{ width: `${(p.n / total) * 100}%`, background: i === 1 && dark ? '#F3EEE4' : SPLIT[i] }} />)}
+      <span aria-hidden="true" className="flex h-2 w-full gap-[2px] overflow-hidden rounded-full bg-paper-2">
+        {parts.map((p) => <span key={p.key} className="h-full" style={{ width: `${(p.n / total) * 100}%`, background: p.color }} />)}
       </span>
-      <span className={cx('flex flex-wrap gap-x-3 gap-y-0.5 text-[14px] font-medium', dark ? 'text-dark-muted' : 'text-muted')}>
-        {parts.map((p, i) => (
-          <span key={p.label} className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="size-2 rounded-full" style={{ background: i === 1 && dark ? '#F3EEE4' : SPLIT[i] }} />
-            {p.label} <b className={dark ? 'text-dark-text' : 'text-ink'}>{p.n}</b>
+      <span className="flex min-w-0 items-center gap-x-3 overflow-hidden text-[14px] font-medium whitespace-nowrap text-muted">
+        {parts.map((p) => (
+          <span key={p.key} title={`${p.full}: ${p.n}`} className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: p.color }} />
+            <span className="sr-only-sb">{p.full}</span>
+            <span aria-hidden="true">{p.short}</span> <b className="text-ink">{p.n}</b>
           </span>
         ))}
       </span>

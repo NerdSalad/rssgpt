@@ -309,6 +309,7 @@ export default {
     others: 'बाक़ी',
     hotFirst: 'गरम पहले',
     allPlaces: 'सभी जगह',
+    nationalShort: 'देश',
     read: 'पूरी ख़बर पढ़ें',
     panelTitle: 'इस मुद्दे पर पोस्ट',
     related: 'जुड़े मुद्दे',
