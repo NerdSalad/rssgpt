@@ -13,7 +13,7 @@ import './app.css'
 
 const SIDES = ['bjp', 'opposition']
 const CAT_OF = { bjp: 'own', opposition: 'opposition' }
-const TOPICS_PER_PAGE = 13 // the hero and six rows of two
+const TOP_N = 5 // only the hottest few, so the page reads as the day's hot issues, not all the news
 const STORIES_PER_PAGE = 10
 const NATIONAL = '_national'
 // The split bar: the two states with the most stories, then everything else.
@@ -90,58 +90,13 @@ function Preview({ story, width = 'w-[190px]', rotate = 'rotate-2' }) {
   )
 }
 
-/** Page 1's first topic: the day's hottest issue, dark and big, with the post it would make. */
-function HeroTopic({ topic, rank, lang, onOpen }) {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const c = CAT[CAT_OF[topic.side]]
-  const lead = topic.stories[0]
-  const ink = topic.side === 'bjp' ? '#15120E' : '#FFFFFF'
-  return (
-    <article className="feed-rise top-story relative grid overflow-hidden rounded-[28px] bg-ink p-5 text-dark-text sm:p-7 md:grid-cols-[minmax(0,1fr)_220px] md:items-center md:gap-8" style={{ '--i': 0 }}>
-      <span aria-hidden="true" className="top-story-glow pointer-events-none absolute -top-28 right-10 size-[440px] rounded-full" style={{ '--glow': c.c }} />
-      <div className="relative flex min-w-0 flex-col gap-4">
-        <span className="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[15px] font-bold" style={{ background: c.c, color: ink }}>
-          {t(rank === 1 ? 'app.topics.heroChip' : 'app.topics.rankHot', { rank })}
-          <HeatBars value={topic.heat} on={ink} off={topic.side === 'bjp' ? 'rgba(21,18,14,.3)' : 'rgba(255,255,255,.35)'} />
-        </span>
-        <h2 className="m-0 font-serif text-[clamp(30px,3.4vw,44px)] leading-[1.25] font-extrabold">{topic.name}</h2>
-        {lead && <p className="m-0 line-clamp-3 text-[18px] leading-[1.6] font-medium text-[#E9E1D3]">{lead.headline}</p>}
-        <span className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <span className="flex flex-col leading-none">
-            <span className="hd text-[34px] font-bold text-dark-text">{topic.stories.length}</span>
-            <span className="text-[14px] text-dark-muted">{t('app.topics.newsWord', { count: topic.stories.length })}</span>
-          </span>
-          <Split stories={topic.stories} lang={lang} dark />
-        </span>
-        <span className="flex flex-wrap gap-3 pt-1">
-          <button type="button" onClick={onOpen} className="feed-cta inline-flex h-[52px] items-center gap-2 rounded-full px-5 font-display text-[19px] font-bold" style={{ background: c.c, color: ink }}>
-            {t('app.topics.allNews')} <Icons.ArrowRight size={18} className="feed-arrow" />
-          </button>
-          {lead && (
-            <button type="button" onClick={() => navigate(writeUrl(lead), FROM_TOPICS)} className="sb-press inline-flex h-[52px] items-center rounded-full border-[1.5px] border-[#5A5148] px-5 text-[17px] font-semibold text-dark-text hover:border-dark-text">
-              {t('app.topics.writeHottest')}
-            </button>
-          )}
-        </span>
-      </div>
-      {lead && (
-        <figure className="relative m-0 hidden flex-col items-center gap-2 md:flex">
-          <Preview story={lead} />
-          <figcaption className="text-[13px] font-semibold text-[#F4A574]">{t('app.topics.previewCap')}</figcaption>
-        </figure>
-      )}
-    </article>
-  )
-}
-
-/** Every other topic: a big outline rank, its name, the lead line, how many and from where, how hot. */
-function TopicCard({ topic, rank, i, lang, thumb, onOpen }) {
+/** A topic: a big outline rank, its name, the lead line, how many and from where, how hot. #1 takes the full row. */
+function TopicCard({ topic, rank, i, lang, thumb, onOpen, wide = false }) {
   const { t } = useTranslation()
   const c = CAT[CAT_OF[topic.side]]
   const lead = topic.stories[0]
   return (
-    <li className="feed-rise feed-card relative flex overflow-hidden rounded-[24px] border-[1.5px] border-line bg-card" style={{ '--i': i + 1, '--cat': c.c, '--cat-deep': c.deep }}>
+    <li className={cx('feed-rise feed-card relative flex overflow-hidden rounded-[24px] border-[1.5px] border-line bg-card', wide && 'md:col-span-2')} style={{ '--i': i + 1, '--cat': c.c, '--cat-deep': c.deep }}>
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 gap-4 p-5 text-left after:absolute after:inset-0 after:content-[''] sm:p-6">
         <span className="flex min-w-0 flex-1 flex-col gap-2.5">
           <span className="flex items-start gap-3">
@@ -190,7 +145,8 @@ function StoryItem({ story, side, i, lang }) {
           >
             {t('app.feed.cta')} <Icons.ArrowRight size={17} className="feed-arrow" />
           </button>
-          {story.sourceUrl && (
+          {/* Production has no source link: many are the party's YouTube videos. */}
+          {import.meta.env.DEV && story.sourceUrl && (
             <a href={story.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[16px] font-semibold underline decoration-line underline-offset-4 hover:decoration-ink" style={{ color: c.deep }}>
               {t('app.topics.read')}
             </a>
@@ -337,8 +293,9 @@ export default function Topics() {
     return () => { live = false }
   }, [lang, t])
 
-  const counts = useMemo(() => Object.fromEntries(SIDES.map((s) => [s, (data || []).filter((tp) => tp.side === s).length])), [data])
-  const mine = useMemo(() => (data || []).filter((tp) => tp.side === side), [data, side])
+  const counts = useMemo(() => Object.fromEntries(SIDES.map((s) => [s, Math.min(TOP_N, (data || []).filter((tp) => tp.side === s).length)])), [data])
+  // The topics come hottest first (GET /news/topics); only the top few of a side are shown.
+  const mine = useMemo(() => (data || []).filter((tp) => tp.side === side).slice(0, TOP_N), [data, side])
   const rankOf = (tp) => mine.indexOf(tp) + 1
   // "Where from": the states with the most of this side's stories, national last.
   const places = useMemo(() => placeCounts(mine.flatMap((tp) => tp.stories)).map(([r]) => r).filter((r) => r !== NATIONAL).slice(0, 6), [mine])
@@ -346,12 +303,10 @@ export default function Topics() {
   const topicsHere = region ? mine.filter((tp) => tp.stories.some((s) => regionOf(s) === region)) : mine
   const storiesHere = opened ? (region ? opened.stories.filter((s) => regionOf(s) === region) : opened.stories) : []
   const list = opened ? storiesHere : topicsHere
-  const per = opened ? STORIES_PER_PAGE : TOPICS_PER_PAGE
+  const per = opened ? STORIES_PER_PAGE : TOP_N
   const total = Math.max(1, Math.ceil(list.length / per))
   const current = Math.min(page, total)
   const shown = list.slice((current - 1) * per, current * per)
-  const hero = !opened && current === 1 ? shown[0] : null
-  const rest = hero ? shown.slice(1) : shown
   const near = opened ? mine.filter((tp) => tp !== opened && tp.regions.some((r) => opened.regions.includes(r))) : []
   const related = opened ? [...near, ...mine.filter((tp) => tp !== opened && !near.includes(tp))].slice(0, 3) : []
 
@@ -428,25 +383,12 @@ export default function Topics() {
           ) : topicsHere.length === 0 ? (
             <p className="m-0 text-[17px] text-muted">{t('app.topics.empty')}</p>
           ) : (
-            <>
-              {hero && <HeroTopic key={`${side}-${region}`} topic={hero} rank={rankOf(hero)} lang={lang} onOpen={() => openTopic(hero)} />}
-              {rest.length > 0 && (
-                <>
-                  {hero && (
-                    <header className="flex items-baseline gap-3 pt-2">
-                      <h3 className="hd m-0 text-[30px] leading-none font-bold text-ink">{t('app.topics.restTitle')}</h3>
-                      <span className="text-[16px] text-muted">{t('app.topics.restSub')}</span>
-                    </header>
-                  )}
-                  <ul key={`${side}-${region}-${current}`} className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
-                    {rest.map((tp, i) => (
-                      <TopicCard key={tp.name} topic={tp} rank={rankOf(tp)} i={i} lang={lang} thumb={wide} onOpen={() => openTopic(tp)} />
-                    ))}
-                  </ul>
-                </>
-              )}
-            </>
-          )}
+              <ul key={`${side}-${region}`} className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
+                {shown.map((tp, i) => (
+                  <TopicCard key={tp.name} topic={tp} rank={rankOf(tp)} i={i} lang={lang} thumb={wide} wide={i === 0 && shown.length % 2 === 1} onOpen={() => openTopic(tp)} />
+                ))}
+              </ul>
+            )}
           {data && !error && <Pager current={current} total={total} onGo={(n) => go({ page: n > 1 ? n : '' })} />}
         </section>
       </div>

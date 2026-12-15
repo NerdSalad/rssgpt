@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { homePath } from '../components/app/audience.js'
 import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { SignupPanel } from '../components/auth/AuthPanels.jsx'
@@ -60,12 +61,12 @@ function clearForm() {
   }
 }
 
-/** /write, carrying a ?voice= or ?issue= picked on the landing page. */
+/** /write, carrying a ?voice= or ?issue= picked on the landing page; with neither, the home page (hot issues for a neta). */
 function writeDest(params) {
   const q = new URLSearchParams()
   for (const k of ['voice', 'issue']) if (params.get(k)) q.set(k, params.get(k))
   const s = q.toString()
-  return s ? `/write?${s}` : '/write'
+  return s ? `/write?${s}` : homePath()
 }
 
 const hasDetails = (u) => Boolean(u?.name?.trim() && u?.phone && u?.email)

@@ -14,6 +14,12 @@ export function readAudience() {
   }
 }
 
+/** Where a signed-in user lands: a neta on the hot issues, a swayamsevak on Write (it has no Issues tab). */
+export function homePath(user) {
+  const side = user?.isGuest ? user.guestAudience || 'neta' : readAudience()
+  return side === 'neta' ? '/topics' : '/write'
+}
+
 export function saveAudience(v) {
   try {
     localStorage.setItem(KEY, v)

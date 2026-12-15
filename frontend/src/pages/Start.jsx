@@ -1,4 +1,5 @@
 import { Navigate, useSearchParams } from 'react-router'
+import { homePath } from '../components/app/audience.js'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -15,7 +16,7 @@ export default function Start() {
   const { t } = useTranslation()
   const { user, ready } = useAuth()
   const [params] = useSearchParams()
-  if (ready && user) return <Navigate to="/write" replace />
+  if (ready && user) return <Navigate to={homePath(user)} replace />
   // A leader card on the landing page carries ?voice= on to the sign-up.
   const voice = params.get('voice')
   const signupTo = voice ? `/signup?voice=${encodeURIComponent(voice)}` : '/signup'

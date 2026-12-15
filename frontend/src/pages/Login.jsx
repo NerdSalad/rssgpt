@@ -11,7 +11,7 @@ import GoogleButton from '../components/auth/GoogleButton.jsx'
 import AuthSwitchLink from '../components/auth/AuthSwitchLink.jsx'
 import GuestButton from '../components/auth/GuestButton.jsx'
 import { useLoader } from '../components/sb/TransitionLoader.jsx'
-import { readAudience } from '../components/app/audience.js'
+import { homePath, readAudience } from '../components/app/audience.js'
 import OtpStep from '../components/auth/OtpStep.jsx'
 import { Disclaimer, Field, LangToggle, OrDivider, RollButton, TextInput, Wordmark } from '../components/sb'
 import './auth.css'
@@ -78,7 +78,7 @@ export default function Login() {
   // Signed in (now or already): go on. Incomplete profiles finish sign-up first.
   useEffect(() => {
     if (!ready || !user) return
-    const dest = user.profileComplete ? location.state?.from || '/write' : '/signup?step=3'
+    const dest = user.profileComplete ? location.state?.from || homePath(user) : '/signup?step=3'
     navigate(dest, { replace: true })
   }, [ready, user, navigate, location.state])
 

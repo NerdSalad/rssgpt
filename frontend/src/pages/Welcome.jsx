@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
+import { homePath } from '../components/app/audience.js'
 import * as api from '../api'
 import { useLoader } from '../components/sb'
 import PreferencesForm from '../components/app/PreferencesForm.jsx'
@@ -16,7 +17,7 @@ export default function Welcome() {
   const loader = useLoader()
   const [params] = useSearchParams()
   const next = params.get('next') || ''
-  const dest = /^\/write(\?|$)/.test(next) ? next : '/write'
+  const dest = /^\/write(\?|$)/.test(next) ? next : homePath()
 
   // A short "let's begin" curtain while the feed loads, then /write from its
   // top: the questions page was scrolled to its end, and the feed must not

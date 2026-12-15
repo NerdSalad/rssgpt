@@ -7,6 +7,7 @@ const PAGES = {
   '/login': () => import('../pages/Login.jsx'),
   '/signup': () => import('../pages/Signup.jsx'),
   '/write': () => Promise.all([import('../layouts/AppLayout.jsx'), import('../pages/Write.jsx')]),
+  '/topics': () => Promise.all([import('../layouts/AppLayout.jsx'), import('../pages/Topics.jsx')]),
   // The app's other tabs: loaded once the app is open, so the first click on each is instant too.
   '/posts': () => import('../pages/Posts.jsx'),
   '/settings': () => import('../pages/Settings.jsx'),

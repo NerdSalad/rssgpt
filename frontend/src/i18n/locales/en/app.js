@@ -1,6 +1,6 @@
 // Signed-in app: top bar, /write, /posts, /settings, plus /donate and /join.
 export default {
-  nav: { label: 'Primary', write: 'Write', topics: 'Issues', posts: 'My narratives', schedule: 'Scheduler', settings: 'Settings', customize: 'Customize' },
+  nav: { label: 'Primary', write: 'All narratives', topics: 'Hot issues', posts: 'My narratives', schedule: 'Scheduler', settings: 'Settings', customize: 'Customize' },
   account: 'Account',
   logout: 'Log out',
   credit: 'RSS-GPT © 2026',

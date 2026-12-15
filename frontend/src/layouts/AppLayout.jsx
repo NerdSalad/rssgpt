@@ -231,9 +231,9 @@ export default function AppLayout() {
   // A swayamsevak has no Issues tab; an old link or bookmark goes to Write.
   useEffect(() => { if (audience !== 'neta' && path.startsWith('/topics')) navigate('/write', { replace: true }) }, [audience, path, navigate])
   useEffect(() => {
-    // On /write only: a new account answers its questions on /welcome first,
+    // On the first app page only (Issues or Write): a new account answers its questions on /welcome first,
     // and the ask comes after the diya, as the news opens.
-    if (loader.up || !path.startsWith('/write') || !peekAskAudience()) return
+    if (loader.up || !/^\/(write|topics)/.test(path) || !peekAskAudience()) return
     takeAskAudience()
     if (!fixedAudience) setAsking(true)
   }, [loader.up, path, fixedAudience])
@@ -260,7 +260,7 @@ export default function AppLayout() {
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-paper px-4 py-2 sm:h-[68px] sm:px-8 sm:py-0">
         <div className="flex flex-1 basis-0 items-center">
-          <Wordmark to="/write" size="clamp(20px, 5.6vw, 28px)" />
+          <Wordmark to={audience === 'neta' ? '/topics' : '/write'} size="clamp(20px, 5.6vw, 28px)" />
         </div>
         <TopNav audience={audience} />
         <div className="flex flex-1 basis-0 items-center justify-end gap-2 sm:gap-3">

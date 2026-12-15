@@ -29,7 +29,7 @@ const REMOVED = ['/radio', '/radio/*', '/chatbot', '/chatbot/*', '/chatboot', '/
 
 // The app's own pages, where a slow load shows the 'page' curtain. Landing,
 // log in and sign up keep their own entrance animations instead.
-const CURTAIN_ROUTES = ['/write', '/posts', '/settings', '/welcome', '/analytics', '/schedule']
+const CURTAIN_ROUTES = ['/topics', '/write', '/posts', '/settings', '/welcome', '/analytics', '/schedule']
 
 /** Suspense fallback: holds the curtain while an app page's code loads. */
 function RouteLoading() {
