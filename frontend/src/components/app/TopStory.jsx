@@ -62,9 +62,9 @@ export default function TopStory({ story, written, onSelect, compact = false }) 
           {issue && <span className="rounded-full bg-[#2B231C] px-3 py-1 text-[13px] font-semibold">{t(`issues.${issue}.title`)}</span>}
           <span className="rounded-full bg-[#2B231C] px-3 py-1 text-[13px] font-semibold">{party} · {where}</span>
         </span>
-        <span className={cx('font-serif leading-[1.4] font-bold', compact ? 'line-clamp-3 text-[20px]' : 'line-clamp-3 text-[clamp(24px,2.3vw,32px)]')}>{story.headline}</span>
+        <span className={cx('pt-1 font-serif leading-[1.6] font-bold', compact ? 'line-clamp-3 text-[20px]' : 'line-clamp-3 text-[clamp(24px,2.3vw,32px)]')}>{story.headline}</span>
         {story.summary && story.summary !== story.headline && (
-          <p className={cx('m-0 leading-[1.6] text-[#D9D0C2]', compact ? 'line-clamp-2 text-[15px]' : 'line-clamp-3 text-[17px]')}>{story.summary}</p>
+          <p className={cx('m-0 leading-[1.6] text-[#D9D0C2]', compact ? 'line-clamp-2 text-[17.5px]' : 'line-clamp-2 text-[20px]')}>{story.summary}</p>
         )}
         <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button

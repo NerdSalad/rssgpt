@@ -130,6 +130,7 @@ function Written({ big = false }) {
  * Column spans, out of 12 tracks, for one day's cards when the grid shows `cols` cards a row.
  * A card is one unit (the lead card two). The last row of a day is stretched so its cards
  * fill the width: two stories on a three-across row become two halves, not two thirds and a hole.
+ * A story alone on its row keeps its normal width (a full-width lone card looked out of place).
  */
 function rowSpans(units, cols) {
   const rows = []
@@ -143,7 +144,7 @@ function rowSpans(units, cols) {
   }
   if (row.length) rows.push(row)
   return rows.flatMap((r) => {
-    const total = r.reduce((a, b) => a + b, 0)
+    const total = r.length === 1 ? cols : r.reduce((a, b) => a + b, 0)
     return r.map((w) => (w * 12) / total)
   })
 }
@@ -162,7 +163,7 @@ function GridCard({ story, lead, written, onSelect, i, span }) {
           {lead && <span className="rounded-full bg-[#F5A524] px-3 py-1 text-[15px] leading-tight font-semibold text-ink">{t('app.feed.top')}</span>}
         </span>
         <span className={cx('feed-hl pb-1 font-serif leading-[1.5] font-bold', lead ? 'line-clamp-3 text-[28px] sm:text-[31px]' : 'line-clamp-3 text-[22px] sm:text-[23px]')}>{story.headline}</span>
-        <Summary story={story} className={lead ? 'line-clamp-3 text-[17px]' : 'line-clamp-2 text-[16px]'} />
+        <Summary story={story} className={lead ? 'line-clamp-2 text-[20px]' : 'line-clamp-2 text-[18.5px]'} />
         <Speaker story={story} className={lead ? 'text-[15px]' : 'text-[14.5px]'} />
         <span className="mt-auto flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
@@ -204,7 +205,7 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
           <span className="rounded-full bg-[#F5A524] px-2.5 py-0.5 text-[12px] font-semibold text-ink">{t('app.feed.top')}</span>
         </span>
         <span className="feed-hl line-clamp-3 font-serif text-[20px] leading-[1.5] font-bold">{story.headline}</span>
-        <Summary story={story} className="line-clamp-3 text-[15.5px]" />
+        <Summary story={story} className="line-clamp-2 text-[17.5px]" />
         <Speaker story={story} className="text-[14px]" />
         <span className="flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />
@@ -223,7 +224,7 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
           {written && <Written />}
         </span>
         <span className="feed-hl line-clamp-2 font-serif text-[17px] leading-[1.5] font-bold">{story.headline}</span>
-        <Summary story={story} className="line-clamp-2 text-[14.5px]" />
+        <Summary story={story} className="line-clamp-2 text-[16.5px]" />
         <Speaker story={story} className="text-[13px] text-muted" />
       </span>
       <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" round />
@@ -421,9 +422,14 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   const splitState = useMemo(() => matching.filter((s) => s.scope === 'state' && (region === 'all' || s.region === region)), [matching, region])
 
 
-  const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  // Desktop grid: whole rows on every page (page 1 also has the top story), so no card is left alone to stretch across a row.
+  const grid = isDesktop && view === 'grid'
+  const per = grid ? cols * Math.max(2, Math.round(10 / cols)) : PAGE_SIZE
+  const first = grid ? per + 1 : PAGE_SIZE
+  const total = 1 + Math.ceil(Math.max(0, filtered.length - first) / per)
   const current = Math.min(Math.max(1, page), total)
-  const shown = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+  const start = current === 1 ? 0 : first + (current - 2) * per
+  const shown = filtered.slice(start, current === 1 ? first : start + per)
 
   // Day dividers only when more than one day is in view.
   const dayLabel = (d) => new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }).format(d)
