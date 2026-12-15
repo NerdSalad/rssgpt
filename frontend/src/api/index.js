@@ -362,10 +362,6 @@ const real = {
   },
   me: async () => toUser(await request('/auth/me')),
   updateProfile: async (patch) => toUser(await request('/auth/me', { method: 'PATCH', body: toProfilePatch(patch) })),
-  async getQuota() {
-    const q = await request('/posts/daily-quota')
-    return { remaining: q.daily_remaining, limit: q.daily_limit, unlimited: Boolean(q.unlimited) }
-  },
   getStories(query = {}) {
     // The rows are the same in both languages (only how they are shown
     // differs): fetched once a minute and shared, so switching the language
@@ -649,8 +645,6 @@ export function logout() {
 /** Profile fields: name, party, level, role, morchaPost, state, city, area, dob (YYYY-MM-DD), uiLang. */
 export const updateProfile = (patch) => impl.updateProfile(patch)
 
-/** @returns {Promise<{remaining: number, limit: number}>} posts that can still be published today. */
-export const getQuota = () => impl.getQuota()
 
 /** @param {{category?: 'all'|'own'|'opposition'|'general', issue?: string, lang?: string}} query
  *  @returns {Promise<Array<{id, headline, source, time, category, tenant, sourceUrl}>>} */

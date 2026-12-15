@@ -3,8 +3,6 @@ export default {
   nav: { label: 'मुख्य', write: 'लिखें', posts: 'मेरे नैरेटिव', schedule: 'शेड्यूलर', settings: 'सेटिंग्स', customize: 'अपनी पसंद' },
   account: 'खाता',
   logout: 'लॉग आउट',
-  quota: 'आज {{limit}} में से {{n}} नैरेटिव प्रकाशित कर सकते हैं',
-  quotaShort: '{{n}}/{{limit}}',
   credit: 'RSS-GPT © 2026',
 
   image: {
@@ -144,7 +142,6 @@ export default {
     translateFailed: 'अनुवाद नहीं हो पाया। कृपया फिर से कोशिश करें।',
     switchVersion: 'दूसरा रूप देखें',
     postedNote: 'पोस्ट हो चुकी है। अब इसे बदला नहीं जा सकता।',
-    publishLimit: 'आज के सभी {{limit}} नैरेटिव प्रकाशित हो चुके हैं। आप यह ड्राफ़्ट कॉपी कर सकते हैं।',
   },
 
   welcome: {
@@ -244,10 +241,14 @@ export default {
     recentEmpty: 'आपका पहला नैरेटिव यहाँ दिखेगा',
     posted: 'पोस्ट हुई',
     draft: 'ड्राफ़्ट',
-    quotaLeft: 'आज {{total}} में से {{left}} नैरेटिव बाकी',
     reset: 'रात 12 बजे फिर से',
     trending: 'ट्रेंडिंग',
     updated: 'अपडेट {{time}}',
+    hottest: 'आज की सबसे गरम ख़बर',
+    ctaTop: 'इस पर नैरेटिव लिखें',
+    topPreview: 'ऐसा पोस्ट बनेगा · नमूना',
+    topPreviewOpp: 'ऐसा जवाब बनेगा · नमूना',
+    national: 'राष्ट्रीय',
     top: 'मुख्य नैरेटिव',
     cta: 'नैरेटिव लिखें',
     sheetTitle: 'अपना फ़ीड चुनें',

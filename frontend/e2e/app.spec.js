@@ -324,11 +324,10 @@ test('signup → OTP → role → area → write → generate → refine → pos
   expect(new URL(reddit.url()).searchParams.get('title')).toBeTruthy()
   await reddit.close()
 
-  // Sharing to X marks it posted and the quota pill counts it.
+  // Sharing to X marks it posted.
   const popup = page.waitForEvent('popup')
   await page.getByRole('button', { name: 'X', exact: true }).click()
   await (await popup).close()
-  await expect(page.getByLabel('4 of 5 narratives left to publish today').first()).toBeAttached()
 
   // My narratives
   await page.getByRole('link', { name: 'My narratives' }).first().click()
@@ -861,8 +860,6 @@ test('/write v2: stories start high on laptops, 4 columns on wide screens, first
   await expect(page.getByText('Welcome,', { exact: true }).first()).toBeVisible()
   await expect(page.getByText(/^Ramesh/).first()).toBeVisible()
   await expect(page.getByText('Mandal Adhyaksh').first()).toBeVisible()
-  // The quota sits in the rail on this page.
-  await expect(page.getByRole('group', { name: '5 of 5 narratives left to publish today' })).toBeVisible()
   // Phone: the first story is on screen without scrolling.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/write')

@@ -8,8 +8,6 @@ import { ApiError } from './client'
 
 const POSTS_KEY = 'rssgpt.mock.posts'
 const USER_KEY = 'rssgpt.mock.user'
-const QUOTA_KEY = 'rssgpt.mock.quota'
-const DAILY_LIMIT = 5
 export const MOCK_OTP = '123456'
 export const RESEND_SECONDS = 30
 
@@ -30,8 +28,6 @@ function save(key, value) {
     // Mock data is best-effort.
   }
 }
-
-const today = () => new Date().toISOString().slice(0, 10)
 
 // ─── Auth ───────────────────────────────────────────────────────────────
 
@@ -95,19 +91,6 @@ export async function updateProfile(patch) {
   return user
 }
 
-// ─── Quota ──────────────────────────────────────────────────────────────
-
-function quotaState() {
-  const q = load(QUOTA_KEY, null)
-  return q && q.day === today() ? q : { day: today(), used: 0 }
-}
-
-export async function getQuota() {
-  await wait(150)
-  const q = quotaState()
-  return { remaining: Math.max(0, DAILY_LIMIT - q.used), limit: DAILY_LIMIT }
-}
-
 // ─── News ───────────────────────────────────────────────────────────────
 
 const STORIES = [
@@ -168,10 +151,7 @@ const SAMPLE = {
 }
 
 export async function generatePost({ storyId, platform = 'x', tone, voice, language = 'hi', issue }) {
-  const q = quotaState()
-  if (q.used >= DAILY_LIMIT) throw new ApiError('Daily limit reached', { status: 429, code: 'quota_exceeded' })
   await wait(1800)
-  save(QUOTA_KEY, { ...q, used: q.used + 1 })
   const s = SAMPLE[language] || SAMPLE.en
   const story = STORIES.find((x) => x.id === storyId) || STORIES[0]
   const post = {

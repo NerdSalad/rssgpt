@@ -11,7 +11,6 @@ import { useGuestSignUp } from '../components/app/GuestLock.jsx'
 import AudiencePopup from '../components/app/AudiencePopup.jsx'
 import { peekAskAudience, readAudience, saveAudience, takeAskAudience } from '../components/app/audience.js'
 import { useLoader } from '../components/sb/TransitionLoader.jsx'
-import QuotaPill from '../components/app/QuotaPill.jsx'
 import { showPhone } from '../utils/phone.js'
 import SiteFooter from '../components/app/SiteFooter.jsx'
 import '../pages/app.css'
@@ -217,7 +216,6 @@ export default function AppLayout() {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const loader = useLoader()
-  const [quota, setQuota] = useState(null)
   // Neta or swayamsevak: asked after every sign-in, once the curtain lifts.
   // A guest's side is the door it came in by (not asked after sign-in); it
   // switches from the same menu, into this browser's guest on the other side.
@@ -255,14 +253,6 @@ export default function AppLayout() {
   }, [fixedAudience, loader, setUser, navigate, t])
   const askAudience = useCallback(() => setAsking(true), [])
 
-  const refreshQuota = useCallback(() => {
-    api.getQuota().then(setQuota).catch(() => {})
-  }, [])
-
-  useEffect(() => {
-    refreshQuota()
-  }, [refreshQuota])
-
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-paper px-4 py-2 sm:h-[68px] sm:px-8 sm:py-0">
@@ -271,14 +261,13 @@ export default function AppLayout() {
         </div>
         <TopNav />
         <div className="flex flex-1 basis-0 items-center justify-end gap-2 sm:gap-3">
-          <span className="contents lg:hidden"><QuotaPill quota={quota} short /></span>
           <LangToggle />
           <AccountMenu onAudience={askAudience} />
         </div>
       </header>
 
       <div className="flex flex-1 flex-col">
-        <Outlet context={{ quota, refreshQuota, audience, askAudience }} />
+        <Outlet context={{ audience, askAudience }} />
       </div>
 
       <SiteFooter className="mb-[calc(72px+max(10px,env(safe-area-inset-bottom)))] md:mb-0" />

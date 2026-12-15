@@ -3,8 +3,6 @@ export default {
   nav: { label: 'Primary', write: 'Write', posts: 'My narratives', schedule: 'Scheduler', settings: 'Settings', customize: 'Customize' },
   account: 'Account',
   logout: 'Log out',
-  quota: '{{n}} of {{limit}} narratives left to publish today',
-  quotaShort: '{{n}}/{{limit}}',
   credit: 'RSS-GPT © 2026',
 
   image: {
@@ -144,7 +142,6 @@ export default {
     translateFailed: 'Could not translate this narrative. Please try again.',
     switchVersion: 'Switch version',
     postedNote: 'Posted. A posted narrative can no longer be changed.',
-    publishLimit: 'You have published all {{limit}} narratives for today. You can still copy this draft.',
   },
 
   welcome: {
@@ -244,10 +241,14 @@ export default {
     recentEmpty: 'Your first narrative will show up here',
     posted: 'Posted',
     draft: 'Draft',
-    quotaLeft: '{{left}} of {{total}} narratives left today',
     reset: 'Resets at midnight',
     trending: 'Trending',
     updated: 'Updated {{time}}',
+    hottest: "Today's hottest story",
+    ctaTop: 'Write a narrative on this',
+    topPreview: 'The post it makes · sample',
+    topPreviewOpp: 'The answer it makes · sample',
+    national: 'National',
     top: 'Top narrative',
     cta: 'Write narrative',
     sheetTitle: 'Customize your feed',

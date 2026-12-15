@@ -64,14 +64,6 @@
 .rail-cat:active { transform: translateX(3px) scale(.98); transition-duration: .1s; }
 .rail-cat[aria-checked="true"] > span:first-child { animation: rail-pop .28s var(--ease-spring); }
 @keyframes rail-pop { from { transform: scale(.82); } }
-/* The quota's odometer (WriteRail): one 1em window per digit, the strip rolls behind it. */
-.odo-col {
-  display: inline-block; height: 1em; overflow: hidden; vertical-align: top;
-  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
-}
-.odo-col > span { display: block; transition: transform .85s var(--ease-out); }
-.odo-col > span > span { display: block; height: 1em; }
 
 /* Category colours cross-fade. */
 .feed-cat { transition: color .25s, background-color .25s; }
@@ -240,3 +232,6 @@
 /* What follows paints over the map; the rail keeps its sticky. */
 .feed-map ~ * { z-index: 1; }
 .feed-map ~ :not(.sticky) { position: relative; }
+
+/* The feed's top story (TopStory.jsx): a glow in its party's colour. */
+.top-story-glow { background: radial-gradient(closest-side, var(--glow), rgba(0, 0, 0, 0) 70%); opacity: .35; }

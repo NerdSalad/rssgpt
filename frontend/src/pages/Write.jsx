@@ -39,7 +39,7 @@ export default function Write() {
   const { t, i18n } = useTranslation()
   const uiLang = i18n.language
   const { user } = useAuth()
-  const { quota, refreshQuota, audience = 'neta', askAudience } = useOutletContext() || {}
+  const { audience = 'neta', askAudience } = useOutletContext() || {}
   const [params, setRouterParams] = useSearchParams()
   // Two changes in one tick (a chip's clear, then the page back to 1) must build on each other: the router's
   // own functional form gives both the same old address, so the second undid the first.
@@ -365,11 +365,8 @@ export default function Write() {
         remember(res)
       })
       .catch((err) => setError(errorMessage(err, t)))
-      .finally(() => refreshQuota?.())
-  }, [refreshQuota, remember, t])
+  }, [remember, t])
 
-  // The daily limit counts published posts, so sharing is what it gates.
-  const canPublish = !quota || quota.unlimited || quota.remaining > 0
 
   // A story can be written again with other options (platform, language): each press is a new post. Earlier drafts stay in My posts.
   const writeOrRefine = generate
@@ -435,7 +432,6 @@ export default function Write() {
       written={todays}
       onSelect={openStory}
       recent={recent}
-      quota={quota}
     />
   )
 
@@ -460,8 +456,6 @@ export default function Write() {
       name={user?.isGuest ? t('app.guest.name') : user?.name}
       against={againstParty}
       speaker={againstParty ? (detail || selected)?.speakerHi || '' : ''}
-      canPublish={canPublish}
-      publishLimitText={t('app.write.publishLimit', { limit: quota?.limit ?? 5 })}
       onShared={markShared}
       onRegenerate={regenerate}
       onRefine={refine}

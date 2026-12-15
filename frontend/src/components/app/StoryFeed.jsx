@@ -11,6 +11,7 @@ import useMediaQuery from './useMediaQuery.js'
 import WriteRail from './WriteRail.jsx'
 import { CAT, catFor, dayKey, PAGE_SIZE, radioKeys, TABS, WHEN, withTopFirst } from './feedShared.jsx'
 import Greeting from './Greeting.jsx'
+import TopStory from './TopStory.jsx'
 import Pager from './Pager.jsx'
 import { setCustomize } from './customize.js'
 import LevelBar from './LevelBar.jsx'
@@ -307,7 +308,7 @@ function Chip({ on, onClick, children, role = 'radio', tabIndex }) {
  * ink block (phone), then the title row, the trending band, the headlines
  * line and the stories, twelve a page, the first as the lead card.
  */
-export default function StoryFeed({ stories, loading, error, tab, onTab, level = 'national', onLevel, region: regionParam, onRegion, userState = '', issue, onIssue, page, onPage, written, onSelect, recent = [], quota }) {
+export default function StoryFeed({ stories, loading, error, tab, onTab, level = 'national', onLevel, region: regionParam, onRegion, userState = '', issue, onIssue, page, onPage, written, onSelect, recent = [] }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const isDesktop = useMediaQuery('(min-width: 1024px)')
@@ -622,13 +623,21 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
             ) : isDesktop ? (
               <ul className="m-0 grid list-none auto-rows-[minmax(236px,auto)] grid-cols-12 gap-3.5 p-0">
                 {(() => {
-                  const spans = rowSpans(g.items.map((s) => (s.id === leadId ? 2 : 1)), cols)
-                  return g.items.map((s, k) => <GridCard key={s.id} story={s} lead={s.id === leadId} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} span={spans[k]} />)
+                  // The top story takes its own full row (TopStory); the rest share rows as before.
+                  const top = g.items.find((s) => s.id === leadId)
+                  const rest = g.items.filter((s) => s.id !== leadId)
+                  const spans = rowSpans(rest.map(() => 1), cols)
+                  return [
+                    top && <TopStory key={top.id} story={top} written={Boolean(written[top.id])} onSelect={onSelect} />,
+                    ...rest.map((s, k) => <GridCard key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} span={spans[k]} />),
+                  ]
                 })()}
               </ul>
             ) : (
               <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2')}>
-                {g.items.map((s) => <PhoneCard key={s.id} story={s} lead={s.id === leadId} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} />)}
+                {g.items.map((s) => (s.id === leadId
+                  ? <TopStory key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} compact />
+                  : <PhoneCard key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} />))}
               </ul>
             )}
           </div>
@@ -661,7 +670,9 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           const isLead = (k) => id === 'split-national' && k === 0
           return (
             <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2')}>
-              {top.map((s, k) => <PhoneCard key={s.id} story={s} lead={isLead(k)} written={Boolean(written[s.id])} onSelect={onSelect} i={k} />)}
+              {top.map((s, k) => (isLead(k)
+                ? <TopStory key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} compact />
+                : <PhoneCard key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={k} />))}
             </ul>
           )
         })()
@@ -719,7 +730,6 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           when={when}
           onWhen={pickWhen}
           recent={recent}
-          quota={quota}
         />
         <section aria-labelledby="feed-h" className="flex min-w-0 flex-col gap-3.5">
           <SchedulerStrip />

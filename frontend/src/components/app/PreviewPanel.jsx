@@ -67,7 +67,7 @@ export default function PreviewPanel({
   against = '',
   // Who spoke (in Hindi) on that story, named on the claim's label.
   speaker = '',
-  canPublish = true, publishLimitText, onShared, onRegenerate, onRefine, onToggleVersion,
+  onShared, onRegenerate, onRefine, onToggleVersion,
   onNextAngle, onHashtags, tagsSaving = false, tagsError = '', role = '', onImageMode, actionsEl = null,
   // Bumped by the page's "Text narrative" button (top right) to leave the image for the words.
   exitImage = 0,
@@ -77,7 +77,6 @@ export default function PreviewPanel({
   const { t } = useTranslation()
   const [copied, copy] = useCopy()
   const [instruction, setInstruction] = useState('')
-  const [gateMsg, setGateMsg] = useState('')
   // The post in the other language, kept per post so switching back is free.
   const [translations, setTranslations] = useState({})
   const [showTranslated, setShowTranslated] = useState(null)
@@ -291,12 +290,6 @@ export default function PreviewPanel({
     // Reddit takes no hashtags.
     const body = postText(p === 'reddit' && viewed ? withoutHashtags(viewed) : shown)
     setPasteMsg('')
-    // Sharing publishes, and publishing is what the daily limit counts.
-    if (!posted && !canPublish) {
-      setGateMsg(publishLimitText)
-      return
-    }
-    setGateMsg('')
     const limit = PLATFORM_LIMITS[p]
     if (limit && charCount(body) > limit) {
       // Over X's 280 its composer fails to load: it opens with the start of
@@ -471,9 +464,9 @@ export default function PreviewPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      {(error || gateMsg || translateError) && (
+      {(error || translateError) && (
         <p role="alert" className="m-0 rounded-2xl border-[1.5px] border-critical bg-card px-4 py-3 text-[15px] font-medium text-critical">
-          {error || gateMsg || translateError}
+          {error || translateError}
         </p>
       )}
       {(notice || pasteMsg) && !error && (

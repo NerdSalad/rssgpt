@@ -1,59 +1,9 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { PARTY } from '../../data/partyRoles'
 import { cx, PLATFORM_BRAND, PlatformLogo } from '../sb'
 import { CAT, CAT_ICONS, radioKeys, TABS, WHEN } from './feedShared.jsx'
 import Greeting from './Greeting.jsx'
-
-const C58 = 2 * Math.PI * 26
-const STRIP = Array.from({ length: 40 }, (_, i) => i % 10)
-
-/** A number that rolls to its value like an odometer: each digit is a strip of 0-9s, the right
-    columns spin more turns and land 70ms after their left neighbour. Decorative (aria-hidden). */
-function Odometer({ value }) {
-  const [shown, setShown] = useState(false)
-  useEffect(() => { const id = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(id) }, [])
-  const digits = String(value).split('').map(Number)
-  return digits.map((d, i) => (
-    <span key={digits.length - i} className="odo-col">
-      <span style={{ transform: `translateY(-${shown ? (i + 1) * 10 + d : 0}em)`, transitionDelay: `${i * 70}ms` }}>
-        {STRIP.map((n, k) => <span key={k}>{n}</span>)}
-      </span>
-    </span>
-  ))
-}
-
-/** The quota as a 58px ring with "left/total" inside (Addendum 3 A.3). */
-export function QuotaCard({ quota }) {
-  const { t } = useTranslation()
-  if (!quota || quota.unlimited) return null
-  const { remaining: left, limit: total } = quota
-  const frac = total ? left / total : 0
-  const text = t('app.feed.quotaLeft', { left, total })
-  return (
-    <div className="flex shrink-0 items-center gap-3.5 rounded-[18px] border border-[rgba(243,238,228,.12)] bg-[rgba(243,238,228,.05)] p-3.5" aria-label={t('app.quota', { n: left, limit: total })} role="group">
-      <span className="relative grid size-[58px] shrink-0 place-items-center">
-        <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true" className="absolute inset-0">
-          <circle cx="29" cy="29" r="26" fill="none" stroke="rgba(243,238,228,.14)" strokeWidth="6" />
-          <circle
-            cx="29" cy="29" r="26" fill="none"
-            stroke={left === 0 ? '#C2412D' : '#F07A1A'}
-            strokeWidth="6" strokeLinecap="round"
-            strokeDasharray={`${(C58 * frac).toFixed(1)} ${C58.toFixed(1)}`}
-            transform="rotate(-90 29 29)"
-          />
-        </svg>
-        <span aria-hidden="true" className="relative font-display text-[20px] leading-none font-bold tabular-nums"><Odometer value={left} />/{total}</span>
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5" aria-hidden="true">
-        <span className="text-[15px] leading-tight font-semibold">{text}</span>
-        <span className="text-[12.5px] text-[#CFC4B4]">{t('app.feed.reset')}</span>
-      </span>
-    </div>
-  )
-}
-
 
 function RecentPosts({ posts }) {
   const { t } = useTranslation()
@@ -108,9 +58,9 @@ function RecentPosts({ posts }) {
 /**
  * Desktop left rail (Addendum 3 A.3): the party card, the three categories as
  * a radio group with counts, the when filter (topic and kind sit over the feed), recent posts and
- * the quota ring. Sticky; scrolls on its own when the screen is short.
+ * Sticky; scrolls on its own when the screen is short.
  */
-export default function WriteRail({ tab, onTab, counts, when, onWhen, recent, quota }) {
+export default function WriteRail({ tab, onTab, counts, when, onWhen, recent }) {
   const { t, i18n } = useTranslation()
   const en = i18n.language === 'en'
   return (
@@ -191,7 +141,6 @@ export default function WriteRail({ tab, onTab, counts, when, onWhen, recent, qu
       <span aria-hidden="true" className="h-px shrink-0 bg-[rgba(243,238,228,.10)]" />
       <RecentPosts posts={recent} />
       <div className="mt-auto" />
-      <QuotaCard quota={quota} />
     </aside>
   )
 }

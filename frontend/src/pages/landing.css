@@ -271,3 +271,28 @@
   .lp-snap::-webkit-scrollbar { display: none; }
   .lp-snap > * { flex: 0 0 84%; scroll-snap-align: start; }
 }
+
+/* ───── Issues: pick an issue, the post is ready ───── */
+.iss-glow { background: radial-gradient(closest-side, rgba(226, 97, 28, .32), rgba(226, 97, 28, 0) 70%); }
+.iss-word { font-family: var(--font-serif); font-weight: 800; line-height: 1.3; letter-spacing: 0; }
+.iss-row { transition: background-color .25s ease, color .25s ease, transform .25s var(--ease-out); }
+.iss-row:hover { transform: translateX(4px); }
+.iss-stage { transform: rotate(-1.5deg); animation: iss-pop .5s var(--ease-spring) both; }
+.iss-ghost-l { animation: iss-float-l 6s ease-in-out infinite; }
+.iss-ghost-r { animation: iss-float-r 7s ease-in-out infinite; }
+.iss-thumb { transition: transform .2s ease, outline-color .2s ease; }
+.iss-thumb:hover { transform: translateY(-3px); }
+.iss-cta { transition: transform .2s ease, box-shadow .2s ease; }
+.iss-cta:hover { transform: translateY(-2px); box-shadow: 0 18px 30px -16px rgba(226, 97, 28, .9); }
+.iss-chip { transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+.iss-chip:hover { background: var(--color-saffron); border-color: var(--color-saffron); color: var(--color-ink); }
+.iss-ribbon { -webkit-text-stroke: 1.5px #5C5346; animation: iss-ribbon 38s linear infinite; }
+@keyframes iss-pop { from { transform: translateY(18px) rotate(-4deg) scale(.96); } to { transform: rotate(-1.5deg); } }
+@keyframes iss-float-l { 0%, 100% { transform: rotate(-9deg) translateY(0); } 50% { transform: rotate(-7deg) translateY(-10px); } }
+@keyframes iss-float-r { 0%, 100% { transform: rotate(8deg) translateY(0); } 50% { transform: rotate(10deg) translateY(-8px); } }
+@keyframes iss-ribbon { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .iss-stage, .iss-ghost-l, .iss-ghost-r, .iss-ribbon { animation: none; }
+  .iss-row, .iss-thumb, .iss-cta, .iss-chip { transition: none; }
+  .iss-row:hover, .iss-thumb:hover, .iss-cta:hover { transform: none; }
+}
