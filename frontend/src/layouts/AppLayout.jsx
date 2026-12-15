@@ -23,17 +23,17 @@ const NAV = [
   { to: '/settings', key: 'settings', Icon: Icons.Gear },
 ]
 
-/** A guest has no profile or settings of its own; the Scheduler shows only where it is open (admins, for now). */
-function useNav() {
+/** A guest has no profile or settings of its own; the Scheduler shows only where it is open (admins, for now); Issues are for a neta only. */
+function useNav(audience) {
   const { user } = useAuth()
-  return NAV.filter((n) => !(n.key === 'settings' && user?.isGuest) && !(n.key === 'schedule' && !user?.canSchedule))
+  return NAV.filter((n) => !(n.key === 'settings' && user?.isGuest) && !(n.key === 'schedule' && !user?.canSchedule) && !(n.key === 'topics' && audience !== 'neta'))
 }
 
 /** Centred pill nav; the ink selection and its saffron dot slide between items (M14). */
-function TopNav() {
+function TopNav({ audience }) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const NAV = useNav()
+  const NAV = useNav(audience)
   const refs = useRef([])
   const [ind, setInd] = useState(null)
   const idx = NAV.findIndex((n) => pathname.startsWith(n.to))
@@ -81,9 +81,9 @@ function TopNav() {
 }
 
 /** Mobile bottom tab bar, above the safe-area inset. */
-function TabBar() {
+function TabBar({ audience }) {
   const { t } = useTranslation()
-  const NAV = useNav()
+  const NAV = useNav(audience)
   // The page on screen may offer a "Customize" button (the feed's filters), second in the bar.
   const customize = useCustomize()
   const items = NAV.map(({ to, key, Icon }) => (
@@ -225,9 +225,11 @@ export default function AppLayout() {
   const audience = fixedAudience || chosenAudience
   const [asking, setAsking] = useState(false)
   // The other tabs' code, once the browser is idle: the first click on each opens at once.
-  const navPaths = useNav().map((n) => n.to).join(' ')
+  const navPaths = useNav(audience).map((n) => n.to).join(' ')
   useEffect(() => { prefetchWhenIdle(navPaths.split(' ')) }, [navPaths])
   const { pathname: path } = useLocation()
+  // A swayamsevak has no Issues tab; an old link or bookmark goes to Write.
+  useEffect(() => { if (audience !== 'neta' && path.startsWith('/topics')) navigate('/write', { replace: true }) }, [audience, path, navigate])
   useEffect(() => {
     // On /write only: a new account answers its questions on /welcome first,
     // and the ask comes after the diya, as the news opens.
@@ -260,7 +262,7 @@ export default function AppLayout() {
         <div className="flex flex-1 basis-0 items-center">
           <Wordmark to="/write" size="clamp(20px, 5.6vw, 28px)" />
         </div>
-        <TopNav />
+        <TopNav audience={audience} />
         <div className="flex flex-1 basis-0 items-center justify-end gap-2 sm:gap-3">
           <LangToggle />
           <AccountMenu onAudience={askAudience} />
@@ -272,7 +274,7 @@ export default function AppLayout() {
       </div>
 
       <SiteFooter className="mb-[calc(72px+max(10px,env(safe-area-inset-bottom)))] md:mb-0" />
-      <TabBar />
+      <TabBar audience={audience} />
       <AudiencePopup open={asking} current={audience} onChoose={chooseAudience} />
     </div>
   )
