@@ -313,6 +313,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const isDesktop = useMediaQuery('(min-width: 1024px)')
+  const tablet = useMediaQuery('(min-width: 768px)')
   const wide = useMediaQuery('(min-width: 1280px)')
   const wider = useMediaQuery('(min-width: 1680px)')
   const cols = wider ? 4 : wide ? 3 : 2
@@ -422,9 +423,10 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
   const splitState = useMemo(() => matching.filter((s) => s.scope === 'state' && (region === 'all' || s.region === region)), [matching, region])
 
 
-  // Desktop grid: whole rows on every page (page 1 also has the top story), so no card is left alone to stretch across a row.
-  const grid = isDesktop && view === 'grid'
-  const per = grid ? cols * Math.max(2, Math.round(10 / cols)) : PAGE_SIZE
+  // Grid on a computer or tablet: whole rows on every page (page 1 also has the top story), so no card is left alone on the last row.
+  const grid = tablet && view === 'grid'
+  const gridCols = isDesktop ? cols : 2
+  const per = grid ? gridCols * Math.max(2, Math.round(10 / gridCols)) : PAGE_SIZE
   const first = grid ? per + 1 : PAGE_SIZE
   const total = 1 + Math.ceil(Math.max(0, filtered.length - first) / per)
   const current = Math.min(Math.max(1, page), total)
@@ -640,7 +642,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
                 })()}
               </ul>
             ) : (
-              <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2')}>
+              <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2')}>
                 {g.items.map((s) => (s.id === leadId
                   ? <TopStory key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} compact />
                   : <PhoneCard key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} />))}
@@ -659,7 +661,10 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     { value: 'all', label: t('app.feed.levels.allRegions') },
     ...regionsShown.map((r) => ({ value: r.region, label: `${regionName(r.region, lang)} (${r.count})${r.region === userState ? ` · ${t('app.feed.levels.yours')}` : ''}` })),
   ]
-  const splitHalf = ({ id, title, picker, items, more, empty }) => (
+  const splitHalf = ({ id, title, picker, items, more, empty }) => {
+  // Two across on a tablet: the national half's top story has its own row, so one more card keeps the rows even.
+  const shownN = SPLIT_N + (id === 'split-national' && tablet && view === 'grid' ? 1 : 0)
+  return (
     <section aria-labelledby={id} className="flex flex-col gap-2.5">
       <div className="flex min-h-11 flex-wrap items-center gap-2">
         <h2 id={id} className="hd m-0 text-[22px] leading-none" style={{ color: cat.deep }}>{title}</h2>
@@ -672,8 +677,8 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
         <p className="m-0 rounded-[18px] border-[1.5px] border-dashed border-line p-5 text-[16px] text-muted">{empty}</p>
       ) : (
         (() => {
-          const top = items.slice(0, SPLIT_N)
           const isLead = (k) => id === 'split-national' && k === 0
+          const top = items.slice(0, shownN)
           return (
             <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2')}>
               {top.map((s, k) => (isLead(k)
@@ -683,17 +688,18 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
           )
         })()
       )}
-      {items.length > SPLIT_N && (
+      {items.length > shownN && (
         <button
           type="button"
           onClick={more}
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-ink bg-card text-[16px] font-semibold"
         >
-          {t('app.feed.split.more', { count: items.length - SPLIT_N })} <Icons.ArrowRight size={16} />
+          {t('app.feed.split.more', { count: items.length - shownN })} <Icons.ArrowRight size={16} />
         </button>
       )}
     </section>
   )
+  }
   const splitBody = splitView && (
     <div key={`split-${tab}-${region}`} className="flex flex-col gap-6">
       {splitHalf({
