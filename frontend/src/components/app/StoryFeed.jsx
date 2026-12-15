@@ -188,8 +188,9 @@ function ListRow({ story, written, onSelect, i }) {
   )
 }
 
-/** Phone: the lead at full width with a larger headline, the rest compact with a round button; all in the same colours. */
-function PhoneCard({ story, lead, written, onSelect, i }) {
+/** Phone: the lead at full width with a larger headline, the rest compact with a round button; all in the same colours.
+ * `dense` (the List view): the headline only, in a slimmer row. */
+function PhoneCard({ story, lead, written, onSelect, i, dense = false }) {
   const { t } = useTranslation()
   const cat = catFor(story)
   if (lead) {
@@ -215,7 +216,7 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
     )
   }
   return (
-    <li className="feed-rise feed-card relative flex items-center gap-3 overflow-hidden rounded-[18px] border border-line bg-card py-3 pr-3 pl-4" style={{ '--i': i, '--cat': cat.c, '--cat-deep': cat.deep }}>
+    <li className={cx('feed-rise feed-card relative flex items-center gap-3 overflow-hidden border border-line bg-card pr-3 pl-4', dense ? 'rounded-[14px] py-2' : 'rounded-[18px] py-3')} style={{ '--i': i, '--cat': cat.c, '--cat-deep': cat.deep }}>
       <span aria-hidden="true" className="feed-sidebar absolute inset-y-0 left-0 w-[5px]" style={{ background: cat.c }} />
       <PartyMark story={story} color={cat.deep} small />
       <span className="relative flex min-w-0 flex-1 flex-col gap-1.5">
@@ -223,9 +224,9 @@ function PhoneCard({ story, lead, written, onSelect, i }) {
           <TopicTag story={story} cat={cat} />
           {written && <Written />}
         </span>
-        <span className="feed-hl line-clamp-2 font-serif text-[17px] leading-[1.5] font-bold">{story.headline}</span>
-        <Summary story={story} className="line-clamp-2 text-[16.5px]" />
-        <Speaker story={story} className="text-[13px] text-muted" />
+        <span className={cx('feed-hl font-serif leading-[1.5] font-bold', dense ? 'line-clamp-2 text-[16px]' : 'line-clamp-2 text-[17px]')}>{story.headline}</span>
+        {!dense && <Summary story={story} className="line-clamp-2 text-[16.5px]" />}
+        {!dense && <Speaker story={story} className="text-[13px] text-muted" />}
       </span>
       <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" round />
     </li>
@@ -645,7 +646,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
               <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2')}>
                 {g.items.map((s) => (s.id === leadId
                   ? <TopStory key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} compact />
-                  : <PhoneCard key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} />))}
+                  : <PhoneCard key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={n++} dense={view === 'list'} />))}
               </ul>
             )}
           </div>
@@ -683,7 +684,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
             <ul className={cx('m-0 grid list-none gap-2.5 p-0', view === 'grid' && 'md:grid-cols-2')}>
               {top.map((s, k) => (isLead(k)
                 ? <TopStory key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} compact />
-                : <PhoneCard key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={k} />))}
+                : <PhoneCard key={s.id} story={s} written={Boolean(written[s.id])} onSelect={onSelect} i={k} dense={view === 'list'} />))}
             </ul>
           )
         })()

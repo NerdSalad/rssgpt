@@ -92,7 +92,7 @@ function Preview({ story, width = 'w-[190px]', rotate = 'rotate-2' }) {
 }
 
 /** A topic: a big outline rank, its name, the lead line, how many and from where, how hot. #1 takes the full row. */
-function TopicCard({ topic, rank, i, lang, thumb, onOpen, wide = false }) {
+function TopicCard({ topic, rank, i, lang, onOpen, wide = false }) {
   const { t } = useTranslation()
   const c = CAT[CAT_OF[topic.side]]
   const lead = topic.stories[0]
@@ -112,9 +112,10 @@ function TopicCard({ topic, rank, i, lang, thumb, onOpen, wide = false }) {
             <HeatBars value={topic.heat} on={c.c} />
           </span>
         </span>
-        {thumb && lead && (
-          <span className="hidden w-[84px] shrink-0 self-center sm:block">
-            <Preview story={lead} width="w-[84px]" rotate="rotate-3" />
+        {lead && (
+          // The post it would make, tilted: smaller and lighter on a phone, a glimpse beside the words.
+          <span className="w-[60px] shrink-0 self-center opacity-75 sm:w-[84px] sm:opacity-100">
+            <Preview story={lead} width="w-full" rotate="rotate-6 sm:rotate-3" />
           </span>
         )}
       </button>
@@ -234,19 +235,6 @@ function Rail({ side, counts, onSide }) {
   )
 }
 
-/** The small cards draw a real post each, so only where there is room for them. */
-function useWide() {
-  const [wide, setWide] = useState(() => typeof matchMedia === 'function' && matchMedia('(min-width: 1024px)').matches)
-  useEffect(() => {
-    if (typeof matchMedia !== 'function') return
-    const m = matchMedia('(min-width: 1024px)')
-    const on = () => setWide(m.matches)
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [])
-  return wide
-}
-
 /** Local trial: the last three days' hot stories grouped by issue, BJP and opposition apart (scripts/build_topics.py). */
 export default function Topics() {
   const { t, i18n } = useTranslation()
@@ -259,7 +247,6 @@ export default function Topics() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const topRef = useRef(null)
-  const wide = useWide()
 
   useEffect(() => {
     let live = true
@@ -362,7 +349,7 @@ export default function Topics() {
           ) : (
               <ul key={`${side}-${region}`} className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
                 {shown.map((tp, i) => (
-                  <TopicCard key={tp.name} topic={tp} rank={rankOf(tp)} i={i} lang={lang} thumb={wide} wide={i === 0 && shown.length % 2 === 1} onOpen={() => openTopic(tp)} />
+                  <TopicCard key={tp.name} topic={tp} rank={rankOf(tp)} i={i} lang={lang} wide={i === 0 && shown.length % 2 === 1} onOpen={() => openTopic(tp)} />
                 ))}
               </ul>
             )}
