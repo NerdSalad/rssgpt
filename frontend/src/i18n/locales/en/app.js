@@ -308,6 +308,7 @@ export default {
     all: 'All',
     others: 'Others',
     hotFirst: 'Hottest first',
+    allPlaces: 'All places',
     read: 'Read the full story',
     panelTitle: 'A post on this issue',
     related: 'Related issues',

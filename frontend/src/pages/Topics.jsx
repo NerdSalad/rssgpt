@@ -5,7 +5,7 @@ import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { regionName } from '../data/regions'
 import { savedCardWho, savedPhoto } from '../utils/photoStore'
-import { cx, Icons, LineReveal } from '../components/sb'
+import { cx, Dropdown, Icons, LineReveal } from '../components/sb'
 import Pager from '../components/app/Pager.jsx'
 import { MiniCard } from '../components/scheduler/Preview.jsx'
 import { CAT, CAT_ICONS, radioKeys } from '../components/app/feedShared.jsx'
@@ -198,7 +198,7 @@ function Rail({ side, counts, onSide, places, region, onRegion, lang }) {
     <aside className="flex flex-col gap-3 rounded-[24px] bg-ink p-4 text-paper sm:gap-4 sm:rounded-[28px] sm:p-6 lg:gap-6 lg:sticky lg:top-24 lg:w-[320px] lg:shrink-0 lg:self-start">
       <div className="flex flex-col gap-3">
         {/* On a phone the heading is one short line, so the issues show sooner. */}
-        <LineReveal lines={t('app.topics.titleLines', { returnObjects: true })} className="m-0 text-[30px] leading-[.9] max-sm:[&>.sb-line]:mr-2 max-sm:[&>.sb-line]:inline-block sm:text-[clamp(40px,5vw,60px)]" />
+        <LineReveal lines={t('app.topics.titleLines', { returnObjects: true })} className="m-0 text-[44px] leading-[.9] max-sm:flex max-sm:justify-center max-sm:gap-3 sm:text-[clamp(40px,5vw,60px)]" />
         <p className="sb-fade-in m-0 hidden text-[17px] leading-[1.55] text-[#E9E1D3] sm:block">{t('app.topics.introLong')}</p>
       </div>
       <div role="radiogroup" aria-label={t('app.topics.sideLabel')} className="grid grid-cols-2 gap-2.5 lg:flex lg:flex-col" onKeyDown={(e) => radioKeys(e, SIDES, side, onSide)}>
@@ -348,38 +348,34 @@ export default function Topics() {
                 <button type="button" onClick={() => go({ topic: '', page: '' })} className="sb-press inline-flex min-h-12 w-fit items-center gap-2 rounded-full border-[1.5px] border-line bg-card px-5 text-[16px] font-semibold text-ink hover:border-ink">
                   <Icons.ArrowLeft size={18} /> {t('app.topics.back')}
                 </button>
-                {/* The opened issue's own header: its rank, name, how many stories and from where. */}
-                <header key={opened.name} className="feed-rise relative flex gap-4 overflow-hidden rounded-[24px] border-[1.5px] border-line bg-card p-5 sm:gap-5 sm:p-7" style={{ '--i': 0 }}>
-                  <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5" style={{ background: CAT[CAT_OF[side]].c }} />
-                  <span aria-hidden="true" className="hd shrink-0 text-[52px] leading-[.85] font-bold text-transparent sm:text-[72px]" style={{ WebkitTextStroke: `1.5px ${CAT[CAT_OF[side]].c}` }}>#{rankOf(opened)}</span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-3">
-                    <span className="flex flex-wrap items-center gap-2 text-[15px] text-muted">
-                      <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 font-semibold" style={{ background: CAT[CAT_OF[side]].tint, color: CAT[CAT_OF[side]].deep }}>
-                        {t(`app.topics.sides.${side}`)} <HeatBars value={opened.heat} on={CAT[CAT_OF[side]].c} />
+                {/* The opened issue's own dark header, as the hot issues box: its rank, side, how hot, name and how many stories. */}
+                <header key={opened.name} className="feed-rise relative flex gap-4 overflow-hidden rounded-[24px] bg-ink p-5 text-dark-text sm:gap-5 sm:rounded-[28px] sm:p-7" style={{ '--i': 0 }}>
+                  <span aria-hidden="true" className="top-story-glow pointer-events-none absolute -top-24 -right-16 size-[320px] rounded-full" style={{ '--glow': CAT[CAT_OF[side]].c }} />
+                  <span aria-hidden="true" className="hd relative shrink-0 text-[52px] leading-[.85] font-bold text-transparent sm:text-[72px]" style={{ WebkitTextStroke: `1.5px ${CAT[CAT_OF[side]].c}` }}>#{rankOf(opened)}</span>
+                  <span className="relative flex min-w-0 flex-1 flex-col gap-3">
+                    <span className="flex flex-wrap items-center gap-2 text-[15px] text-dark-muted">
+                      <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 font-semibold" style={{ background: CAT[CAT_OF[side]].c, color: side === 'bjp' ? '#15120E' : '#FFFFFF' }}>
+                        {t(`app.topics.sides.${side}`)} <HeatBars value={opened.heat} on={side === 'bjp' ? '#15120E' : '#FFFFFF'} off={side === 'bjp' ? 'rgba(21,18,14,.3)' : 'rgba(255,255,255,.35)'} />
                       </span>
                       {t('app.topics.window')}
                     </span>
-                    <LineReveal as="h2" lines={[opened.name]} accent={null} className="m-0 font-serif text-[clamp(26px,4vw,44px)] leading-[1.25]" />
-                    <span className="text-[16px] font-semibold text-ink">{t('app.topics.count', { count: opened.stories.length })}</span>
+                    <LineReveal as="h2" lines={[opened.name]} accent={null} className="m-0 font-serif text-[clamp(26px,4vw,44px)] leading-[1.25] text-dark-text" />
+                    <span className="text-[16px] font-semibold text-dark-text">{t('app.topics.count', { count: opened.stories.length })}</span>
                   </span>
                 </header>
-                <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('app.topics.where')}>
-                  {[['', opened.stories.length], ...placeCounts(opened.stories)].map(([r, n]) => {
-                    const on = region === r
-                    return (
-                      <button
-                        key={r || 'all'}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => go({ region: r, page: '' })}
-                        className={cx('sb-press inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] px-4 text-[16px] font-semibold', on ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink hover:border-ink')}
-                      >
-                        {r ? placeName(r, lang, t) : t('app.topics.all')}
-                        <span className={cx('font-mono text-[14px]', on ? 'text-dark-muted' : 'text-muted')}>{n}</span>
-                      </button>
-                    )
-                  })}
-                  <span className="ml-auto text-[15px] font-semibold text-muted">{t('app.topics.hotFirst')}</span>
+                <div className="flex items-center gap-3">
+                  <label className="sr-only-sb" htmlFor="topic-where">{t('app.topics.where')}</label>
+                  <Dropdown
+                    id="topic-where"
+                    fit
+                    value={region}
+                    onChange={(r) => go({ region: r, page: '' })}
+                    options={[['', opened.stories.length], ...placeCounts(opened.stories)].map(([r, n]) => ({ value: r, label: `${r ? placeName(r, lang, t) : t('app.topics.allPlaces')} (${n})` }))}
+                    buttonClassName="h-12 border-line bg-card text-[17px] font-semibold"
+                  />
+                  <span className="ml-auto inline-flex items-center gap-1.5 text-[17px] font-semibold text-ink-2">
+                    <HeatBars value={3} /> {t('app.topics.hotFirst')}
+                  </span>
                 </div>
                 <ul key={`${opened.name}-${region}-${current}`} className="m-0 flex list-none flex-col gap-4 p-0">
                   {shown.map((s, i) => <StoryItem key={s.id} story={s} side={side} i={i} lang={lang} />)}
