@@ -193,7 +193,7 @@ function TopicPanel({ topic, related, rankOf, onOpen }) {
 }
 
 /** The dark rail on the left (as on Write): the heading, the BJP / opposition choice with counts, and where from. */
-function Rail({ side, counts, onSide, places, region, onRegion, lang }) {
+function Rail({ side, counts, onSide }) {
   const { t } = useTranslation()
   return (
     <aside className="flex flex-col gap-3 rounded-[24px] bg-ink p-4 text-paper sm:gap-4 sm:rounded-[28px] sm:p-6 lg:gap-6 lg:sticky lg:top-24 lg:w-[320px] lg:shrink-0 lg:self-start">
@@ -230,27 +230,6 @@ function Rail({ side, counts, onSide, places, region, onRegion, lang }) {
           )
         })}
       </div>
-      {places.length > 1 && (
-        <div className="flex flex-col gap-2.5 border-t border-dark-line pt-3 sm:pt-4 lg:pt-5">
-          <span className="hidden text-[15px] font-semibold text-dark-muted sm:block">{t('app.topics.where')}</span>
-          <div className="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible">
-            {['', ...places].map((r) => {
-              const on = region === r
-              return (
-                <button
-                  key={r || 'all'}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => onRegion(r)}
-                  className={cx('sb-press min-h-11 shrink-0 rounded-full border px-4 text-[16px] font-semibold', on ? 'border-paper bg-paper text-ink' : 'border-dark-line text-dark-text hover:border-dark-muted')}
-                >
-                  {r ? placeName(r, lang, t) : t('app.topics.all')}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
     </aside>
   )
 }
@@ -299,10 +278,8 @@ export default function Topics() {
   // The topics come hottest first (GET /news/topics); only the top few of a side are shown.
   const mine = useMemo(() => (data || []).filter((tp) => tp.side === side).slice(0, TOP_N), [data, side])
   const rankOf = (tp) => mine.indexOf(tp) + 1
-  // "Where from": the states with the most of this side's stories, national last.
-  const places = useMemo(() => placeCounts(mine.flatMap((tp) => tp.stories)).map(([r]) => r).filter((r) => r !== NATIONAL).slice(0, 6), [mine])
   const opened = open && mine.find((tp) => tp.name === open)
-  const topicsHere = region ? mine.filter((tp) => tp.stories.some((s) => regionOf(s) === region)) : mine
+  const topicsHere = mine
   const storiesHere = opened ? (region ? opened.stories.filter((s) => regionOf(s) === region) : opened.stories) : []
   const list = opened ? storiesHere : topicsHere
   const per = opened ? STORIES_PER_PAGE : TOP_N
@@ -333,10 +310,6 @@ export default function Topics() {
           side={side}
           counts={counts}
           onSide={(v) => go({ side: v, topic: '', region: '', page: '' })}
-          places={opened ? [] : places}
-          region={region}
-          onRegion={(r) => go({ region: r, page: '' })}
-          lang={lang}
         />}
         <section className="flex min-w-0 flex-1 flex-col gap-5">
           {error ? (
@@ -346,7 +319,7 @@ export default function Topics() {
           ) : opened ? (
             <div className="flex flex-col gap-6 xl:flex-row xl:gap-7">
               <div className="flex min-w-0 flex-1 flex-col gap-5">
-                <button type="button" onClick={() => go({ topic: '', page: '' })} className="sb-press inline-flex min-h-12 w-fit items-center gap-2 rounded-full border-[1.5px] border-line bg-card px-5 text-[16px] font-semibold text-ink hover:border-ink">
+                <button type="button" onClick={() => go({ topic: '', region: '', page: '' })} className="sb-press inline-flex min-h-12 w-fit items-center gap-2 rounded-full border-[1.5px] border-line bg-card px-5 text-[16px] font-semibold text-ink hover:border-ink">
                   <Icons.ArrowLeft size={18} /> {t('app.topics.back')}
                 </button>
                 {/* The opened issue's own dark header, as the hot issues box: its rank, side, how hot, name and how many stories. */}
