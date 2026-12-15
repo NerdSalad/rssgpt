@@ -14,6 +14,7 @@ import './app.css'
 const SIDES = ['bjp', 'opposition']
 const CAT_OF = { bjp: 'own', opposition: 'opposition' }
 const TOP_N = 5 // only the hottest few, so the page reads as the day's hot issues, not all the news
+const MIN_STORIES = 5 // fewer stories than this is one story, not an issue
 const STORIES_PER_PAGE = 10
 const NATIONAL = '_national'
 // The split bar: the two states with the most stories, then everything else.
@@ -286,8 +287,8 @@ export default function Topics() {
     Promise.all([api.getTopics(), api.getStories({ lang })])
       .then(([topics, stories]) => {
         const byId = new Map(stories.map((s) => [s.id, s]))
-        // A story that left the feed (older than three days) leaves its topic too.
-        const list = topics.map((tp) => ({ ...tp, stories: tp.ids.map((id) => byId.get(id)).filter(Boolean) })).filter((tp) => tp.stories.length)
+        // A story that left the feed (older than three days) leaves its topic too; an issue needs MIN_STORIES stories left.
+        const list = topics.map((tp) => ({ ...tp, stories: tp.ids.map((id) => byId.get(id)).filter(Boolean) })).filter((tp) => tp.stories.length >= MIN_STORIES)
         if (live) setData(list)
       })
       .catch(() => live && setError(t('app.topics.error')))
