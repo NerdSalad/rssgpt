@@ -96,6 +96,8 @@ def stories_of(topic: dict, rows: list[dict]) -> list[dict]:
 
 
 def main() -> int:
+    # Topic names are Hindi: a Windows console's cp1252 would crash the run before it saves.
+    sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--hours", type=int, default=72)
     ap.add_argument("--dry-run", action="store_true")
