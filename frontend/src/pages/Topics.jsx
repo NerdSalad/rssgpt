@@ -140,14 +140,14 @@ function StoryItem({ story, side, i, lang }) {
           <button
             type="button"
             onClick={() => navigate(writeUrl(story), FROM_TOPICS)}
-            className="feed-cta inline-flex h-12 w-fit items-center gap-2 rounded-full px-5 text-[16px] font-semibold text-white"
+            className="feed-cta inline-flex h-12 w-fit items-center gap-2 rounded-full px-5 text-[16px] font-semibold text-white after:absolute after:inset-0 after:content-['']"
             style={{ background: c.btn }}
           >
             {t('app.feed.cta')} <Icons.ArrowRight size={17} className="feed-arrow" />
           </button>
           {/* Production has no source link: many are the party's YouTube videos. */}
           {import.meta.env.DEV && story.sourceUrl && (
-            <a href={story.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[16px] font-semibold underline decoration-line underline-offset-4 hover:decoration-ink" style={{ color: c.deep }}>
+            <a href={story.sourceUrl} target="_blank" rel="noopener noreferrer" className="relative z-[1] text-[16px] font-semibold underline decoration-line underline-offset-4 hover:decoration-ink" style={{ color: c.deep }}>
               {t('app.topics.read')}
             </a>
           )}
@@ -195,9 +195,10 @@ function TopicPanel({ topic, related, rankOf, onOpen }) {
 function Rail({ side, counts, onSide, places, region, onRegion, lang }) {
   const { t } = useTranslation()
   return (
-    <aside className="flex flex-col gap-4 rounded-[28px] bg-ink p-5 text-paper sm:p-6 lg:gap-6 lg:sticky lg:top-24 lg:w-[320px] lg:shrink-0 lg:self-start">
+    <aside className="flex flex-col gap-3 rounded-[24px] bg-ink p-4 text-paper sm:gap-4 sm:rounded-[28px] sm:p-6 lg:gap-6 lg:sticky lg:top-24 lg:w-[320px] lg:shrink-0 lg:self-start">
       <div className="flex flex-col gap-3">
-        <LineReveal lines={t('app.topics.titleLines', { returnObjects: true })} className="m-0 text-[clamp(40px,5vw,60px)] leading-[.9]" />
+        {/* On a phone the heading is one short line, so the issues show sooner. */}
+        <LineReveal lines={t('app.topics.titleLines', { returnObjects: true })} className="m-0 text-[30px] leading-[.9] max-sm:[&>.sb-line]:mr-2 max-sm:[&>.sb-line]:inline-block sm:text-[clamp(40px,5vw,60px)]" />
         <p className="sb-fade-in m-0 hidden text-[17px] leading-[1.55] text-[#E9E1D3] sm:block">{t('app.topics.introLong')}</p>
       </div>
       <div role="radiogroup" aria-label={t('app.topics.sideLabel')} className="grid grid-cols-2 gap-2.5 lg:flex lg:flex-col" onKeyDown={(e) => radioKeys(e, SIDES, side, onSide)}>
@@ -213,7 +214,7 @@ function Rail({ side, counts, onSide, places, region, onRegion, lang }) {
               aria-checked={on}
               tabIndex={on ? 0 : -1}
               onClick={() => onSide(id)}
-              className="rail-focus rail-cat flex min-h-16 items-center gap-3 rounded-2xl border px-4 text-left lg:min-h-[72px] lg:px-3.5"
+              className="rail-focus rail-cat flex min-h-12 items-center gap-3 rounded-2xl border px-4 text-left sm:min-h-16 lg:min-h-[72px] lg:px-3.5"
               style={on ? { background: c.c, borderColor: c.c, color: ink } : { background: 'rgba(243,238,228,.05)', borderColor: 'rgba(243,238,228,.10)' }}
             >
               <span className="hidden size-11 shrink-0 place-items-center rounded-xl sm:grid" style={{ background: on ? 'rgba(21,18,14,.9)' : 'rgba(243,238,228,.08)', color: on ? c.lead : '#F3EEE4' }}>
@@ -223,15 +224,15 @@ function Rail({ side, counts, onSide, places, region, onRegion, lang }) {
                 <span className="text-[18px] leading-tight font-semibold">{t(`app.topics.sides.${id}`)}</span>
                 <span className={cx('hidden text-[14px] lg:block', on ? 'opacity-85' : 'text-[#CFC4B4]')}>{t(`app.topics.sideBody.${id}`)}</span>
               </span>
-              <span className="hd shrink-0 text-[26px] leading-none font-bold">{counts[id] || 0}</span>
+              <span className="hd shrink-0 text-[22px] leading-none font-bold sm:text-[26px]">{counts[id] || 0}</span>
             </button>
           )
         })}
       </div>
       {places.length > 1 && (
-        <div className="flex flex-col gap-2.5 border-t border-dark-line pt-4 lg:pt-5">
-          <span className="text-[15px] font-semibold text-dark-muted">{t('app.topics.where')}</span>
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible">
+        <div className="flex flex-col gap-2.5 border-t border-dark-line pt-3 sm:pt-4 lg:pt-5">
+          <span className="hidden text-[15px] font-semibold text-dark-muted sm:block">{t('app.topics.where')}</span>
+          <div className="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible">
             {['', ...places].map((r) => {
               const on = region === r
               return (
@@ -327,7 +328,7 @@ export default function Topics() {
     <main className="relative flex flex-1 flex-col">
       <span aria-hidden="true" className="feed-map pointer-events-none fixed z-0 select-none" />
       <div ref={topRef} className="mx-auto flex w-full max-w-[1500px] scroll-mt-24 flex-col gap-6 px-4 pt-6 pb-14 sm:px-8 lg:flex-row lg:gap-8 lg:pt-8">
-        <Rail
+        {!opened && <Rail
           side={side}
           counts={counts}
           onSide={(v) => go({ side: v, topic: '', region: '', page: '' })}
@@ -335,7 +336,7 @@ export default function Topics() {
           region={region}
           onRegion={(r) => go({ region: r, page: '' })}
           lang={lang}
-        />
+        />}
         <section className="flex min-w-0 flex-1 flex-col gap-5">
           {error ? (
             <p role="alert" className="m-0 rounded-[20px] border-[1.5px] border-critical bg-card p-5 text-[17px] text-critical">{error}</p>
@@ -347,14 +348,20 @@ export default function Topics() {
                 <button type="button" onClick={() => go({ topic: '', page: '' })} className="sb-press inline-flex min-h-12 w-fit items-center gap-2 rounded-full border-[1.5px] border-line bg-card px-5 text-[16px] font-semibold text-ink hover:border-ink">
                   <Icons.ArrowLeft size={18} /> {t('app.topics.back')}
                 </button>
-                <header key={opened.name} className="flex flex-col gap-3">
-                  <span className="sb-fade-in flex flex-wrap items-center gap-3 text-[16px] text-muted">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1 text-[15px] font-bold text-dark-text">
-                      {t('app.topics.rankHot', { rank: rankOf(opened) })} <HeatBars value={opened.heat} on="#E2611C" off="rgba(243,238,228,.25)" />
+                {/* The opened issue's own header: its rank, name, how many stories and from where. */}
+                <header key={opened.name} className="feed-rise relative flex gap-4 overflow-hidden rounded-[24px] border-[1.5px] border-line bg-card p-5 sm:gap-5 sm:p-7" style={{ '--i': 0 }}>
+                  <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5" style={{ background: CAT[CAT_OF[side]].c }} />
+                  <span aria-hidden="true" className="hd shrink-0 text-[52px] leading-[.85] font-bold text-transparent sm:text-[72px]" style={{ WebkitTextStroke: `1.5px ${CAT[CAT_OF[side]].c}` }}>#{rankOf(opened)}</span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-3">
+                    <span className="flex flex-wrap items-center gap-2 text-[15px] text-muted">
+                      <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 font-semibold" style={{ background: CAT[CAT_OF[side]].tint, color: CAT[CAT_OF[side]].deep }}>
+                        {t(`app.topics.sides.${side}`)} <HeatBars value={opened.heat} on={CAT[CAT_OF[side]].c} />
+                      </span>
+                      {t('app.topics.window')}
                     </span>
-                    {t('app.topics.count', { count: opened.stories.length })} · {t('app.topics.window')}
+                    <LineReveal as="h2" lines={[opened.name]} accent={null} className="m-0 font-serif text-[clamp(26px,4vw,44px)] leading-[1.25]" />
+                    <span className="text-[16px] font-semibold text-ink">{t('app.topics.count', { count: opened.stories.length })}</span>
                   </span>
-                  <LineReveal as="h2" lines={[opened.name]} accent={null} className="m-0 font-serif text-[clamp(32px,4vw,46px)] leading-[1.25]" />
                 </header>
                 <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('app.topics.where')}>
                   {[['', opened.stories.length], ...placeCounts(opened.stories)].map(([r, n]) => {
