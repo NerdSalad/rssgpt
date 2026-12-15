@@ -1,6 +1,6 @@
 // Signed-in app: top bar, /write, /posts, /settings, plus /donate and /join.
 export default {
-  nav: { label: 'मुख्य', write: 'लिखें', posts: 'मेरे नैरेटिव', schedule: 'शेड्यूलर', settings: 'सेटिंग्स', customize: 'अपनी पसंद' },
+  nav: { label: 'मुख्य', write: 'लिखें', topics: 'मुद्दे', posts: 'मेरे नैरेटिव', schedule: 'शेड्यूलर', settings: 'सेटिंग्स', customize: 'अपनी पसंद' },
   account: 'खाता',
   logout: 'लॉग आउट',
   credit: 'RSS-GPT © 2026',
@@ -276,6 +276,25 @@ export default {
     noSummary: 'इस नैरेटिव का सारांश अभी नहीं है।',
   },
 
+  topics: {
+    title: 'गरम मुद्दे',
+    titleLines: ['गरम', 'मुद्दे'],
+    sideBody: { bjp: 'भाजपा की जीत और काम', opposition: 'कांग्रेस और सपा की पोल' },
+    hottest: 'सबसे गरम',
+    open: 'ख़बरें देखें',
+    intro: 'पिछले 3 दिन की सबसे गरम ख़बरें, मुद्दे के हिसाब से',
+    sideLabel: 'किसके मुद्दे',
+    sides: { bjp: 'भाजपा', opposition: 'विपक्ष' },
+    hot: 'गरम',
+    count_one: '{{count}} ख़बर',
+    count_other: '{{count}} ख़बरें',
+    window: 'पिछले 3 दिन',
+    national: 'राष्ट्रीय',
+    back: 'सारे मुद्दे',
+    loading: 'मुद्दे आ रहे हैं…',
+    empty: 'अभी कोई मुद्दा नहीं',
+    error: 'मुद्दे नहीं आ पाए। थोड़ी देर में फिर कोशिश करें।',
+  },
   posts: {
     open: 'खोलें',
     title: 'मेरे नैरेटिव',

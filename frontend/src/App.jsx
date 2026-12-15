@@ -11,6 +11,7 @@ const Start = lazy(() => import('./pages/Start.jsx'))
 const AppLayout = lazy(() => import('./layouts/AppLayout.jsx'))
 const Write = lazy(() => import('./pages/Write.jsx'))
 const Posts = lazy(() => import('./pages/Posts.jsx'))
+const Topics = lazy(() => import('./pages/Topics.jsx'))
 const Settings = lazy(() => import('./pages/Settings.jsx'))
 const Analytics = lazy(() => import('./pages/Analytics.jsx'))
 const Welcome = lazy(() => import('./pages/Welcome.jsx'))
@@ -60,6 +61,7 @@ export default function App() {
         <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
           <Route path="/write" element={<Write />} />
           <Route path="/posts" element={<Posts />} />
+          <Route path="/topics" element={<Topics />} />
           <Route path="/settings" element={<NotForGuest><Settings /></NotForGuest>} />
           <Route path="/analytics" element={<NotForGuest><Analytics /></NotForGuest>} />
           <Route path="/welcome" element={<NotForGuest><Welcome /></NotForGuest>} />

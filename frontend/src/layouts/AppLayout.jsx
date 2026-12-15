@@ -16,6 +16,7 @@ import SiteFooter from '../components/app/SiteFooter.jsx'
 import '../pages/app.css'
 
 const NAV = [
+  { to: '/topics', key: 'topics', Icon: Icons.Spark },
   { to: '/write', key: 'write', Icon: Icons.Pen },
   { to: '/posts', key: 'posts', Icon: Icons.List },
   { to: '/schedule', key: 'schedule', Icon: Icons.Clock },
