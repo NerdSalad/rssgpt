@@ -237,12 +237,16 @@ function PhoneCard({ story, lead, written, onSelect, i, dense = false }) {
 function FilterSheet({ open, onClose, children }) {
   const ref = useRef(null)
   const startY = useRef(null)
+  // The latest onClose without re-running the effect: it is a new function every render, and a re-run
+  // moved focus to the first button, scrolling the sheet back to its top on every choice.
+  const closeRef = useRef(onClose)
+  useEffect(() => { closeRef.current = onClose })
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement
     ref.current?.querySelector('button')?.focus()
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') closeRef.current()
       if (e.key !== 'Tab' || !ref.current) return
       const items = [...ref.current.querySelectorAll('button, [href], select, input')].filter((el) => !el.disabled)
       if (!items.length) return
@@ -261,7 +265,7 @@ function FilterSheet({ open, onClose, children }) {
       document.removeEventListener('keydown', onKey)
       prev?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end">
