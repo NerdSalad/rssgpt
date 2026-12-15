@@ -61,7 +61,7 @@ export default function Issues() {
               <li key={i.slug} className="flex w-[232px] shrink-0 snap-start flex-col gap-2.5">
                 <span lang="hi" className="iss-word text-[20px] text-[#F3EEE4]">{i.word}</span>
                 <img src={card(i.slug)} alt={t('landing.issues.stageAlt', { title: name })} width="232" height="290" loading="lazy" className="block h-auto w-full rounded-xl shadow-[0_24px_40px_-24px_rgba(0,0,0,.9)]" />
-                <Link to={`${base}?issue=${i.slug}`} className="flex h-12 items-center justify-center rounded-full bg-saffron font-display text-[18px] font-bold text-ink no-underline">
+                <Link to={`${base}?issue=${i.slug}`} className="flex min-h-12 items-center justify-center rounded-full bg-saffron px-4 py-2 text-center font-display text-[17px] leading-tight font-bold text-ink no-underline">
                   {t('landing.issues.open', { word: i.word, title: name })} →
                 </Link>
               </li>
@@ -147,10 +147,10 @@ export default function Issues() {
             </div>
             <Link
               to={`${base}?issue=${issue.slug}`}
-              className="iss-cta flex h-[60px] items-center justify-center gap-3 rounded-full bg-saffron font-display text-[22px] font-bold text-ink no-underline"
+              className="iss-cta flex min-h-[60px] items-center justify-center gap-3 rounded-full bg-saffron py-3 pr-3 pl-6 text-center font-display text-[clamp(18px,1.4vw,22px)] leading-tight font-bold text-ink no-underline"
             >
               {t('landing.issues.open', { word: issue.word, title })}
-              <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-ink text-[18px] text-saffron">→</span>
+              <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-[18px] text-saffron">→</span>
             </Link>
             {!user && (
               <Link to="/start" className="text-center text-[15px] text-[#F4A574] underline-offset-4 hover:underline">{t('landing.issues.guest')}</Link>

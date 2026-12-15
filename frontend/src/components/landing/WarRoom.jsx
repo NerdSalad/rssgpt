@@ -104,7 +104,7 @@ export default function WarRoom() {
   const features = [1, 2, 3, 4]
 
   return (
-    <section id="warroom" aria-labelledby="wr-h" className="flex scroll-mt-20 flex-col gap-8 px-4 pb-[clamp(64px,8vw,120px)] sm:px-[clamp(16px,4vw,48px)]">
+    <section id="warroom" aria-labelledby="wr-h" className="flex scroll-mt-20 flex-col gap-8 px-4 pt-[clamp(64px,8vw,120px)] pb-[clamp(64px,8vw,120px)] sm:px-[clamp(16px,4vw,48px)]">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <h2 id="wr-h" className="hd lp-h2 text-[clamp(56px,8vw,128px)]">
           {k('h1')}
