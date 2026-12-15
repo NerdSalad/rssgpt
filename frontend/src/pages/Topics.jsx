@@ -92,14 +92,14 @@ function Preview({ story, width = 'w-[190px]', rotate = 'rotate-2' }) {
 }
 
 /** A topic: a big outline rank, its name, the lead line, how many and from where, how hot. #1 takes the full row. */
-function TopicCard({ topic, rank, i, lang, onOpen, wide = false }) {
+function TopicCard({ topic, rank, i, lang, thumb, onOpen, wide = false }) {
   const { t } = useTranslation()
   const c = CAT[CAT_OF[topic.side]]
   const lead = topic.stories[0]
   return (
     <li className={cx('feed-rise feed-card relative flex overflow-hidden rounded-[24px] border-[1.5px] border-line bg-card', wide && 'md:col-span-2')} style={{ '--i': i + 1, '--cat': c.c, '--cat-deep': c.deep }}>
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 gap-4 p-5 text-left after:absolute after:inset-0 after:content-[''] sm:p-6">
-        <span className="relative z-[1] flex min-w-0 flex-1 flex-col gap-2.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-2.5">
           <span className="flex items-start gap-3">
             <span aria-hidden="true" className="hd text-[46px] leading-[.85] font-bold text-transparent sm:text-[54px]" style={{ WebkitTextStroke: `1.5px ${c.c}` }}>#{rank}</span>
             <span className="sr-only-sb">#{rank}</span>
@@ -112,10 +112,9 @@ function TopicCard({ topic, rank, i, lang, onOpen, wide = false }) {
             <HeatBars value={topic.heat} on={c.c} />
           </span>
         </span>
-        {lead && (
-          // The post it would make, tilted. On a phone it sits faintly behind the words, as the lotus does on the feed's cards.
-          <span aria-hidden="true" className="pointer-events-none absolute right-3 bottom-4 w-[92px] opacity-[.16] sm:pointer-events-auto sm:static sm:w-[84px] sm:shrink-0 sm:self-center sm:opacity-100">
-            <Preview story={lead} width="w-full" rotate="rotate-6 sm:rotate-3" />
+        {thumb && lead && (
+          <span className="hidden w-[84px] shrink-0 self-center sm:block">
+            <Preview story={lead} width="w-[84px]" rotate="rotate-3" />
           </span>
         )}
       </button>
@@ -235,6 +234,19 @@ function Rail({ side, counts, onSide }) {
   )
 }
 
+/** The small cards draw a real post each, so only where there is room for them. */
+function useWide() {
+  const [wide, setWide] = useState(() => typeof matchMedia === 'function' && matchMedia('(min-width: 1024px)').matches)
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return
+    const m = matchMedia('(min-width: 1024px)')
+    const on = () => setWide(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return wide
+}
+
 /** Local trial: the last three days' hot stories grouped by issue, BJP and opposition apart (scripts/build_topics.py). */
 export default function Topics() {
   const { t, i18n } = useTranslation()
@@ -247,6 +259,7 @@ export default function Topics() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const topRef = useRef(null)
+  const wide = useWide()
 
   useEffect(() => {
     let live = true
@@ -349,7 +362,7 @@ export default function Topics() {
           ) : (
               <ul key={`${side}-${region}`} className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
                 {shown.map((tp, i) => (
-                  <TopicCard key={tp.name} topic={tp} rank={rankOf(tp)} i={i} lang={lang} wide={i === 0 && shown.length % 2 === 1} onOpen={() => openTopic(tp)} />
+                  <TopicCard key={tp.name} topic={tp} rank={rankOf(tp)} i={i} lang={lang} thumb={wide} wide={i === 0 && shown.length % 2 === 1} onOpen={() => openTopic(tp)} />
                 ))}
               </ul>
             )}
