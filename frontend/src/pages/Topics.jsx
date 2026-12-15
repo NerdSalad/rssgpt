@@ -99,7 +99,7 @@ function TopicCard({ topic, rank, i, lang, onOpen, wide = false }) {
   return (
     <li className={cx('feed-rise feed-card relative flex overflow-hidden rounded-[24px] border-[1.5px] border-line bg-card', wide && 'md:col-span-2')} style={{ '--i': i + 1, '--cat': c.c, '--cat-deep': c.deep }}>
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 gap-4 p-5 text-left after:absolute after:inset-0 after:content-[''] sm:p-6">
-        <span className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <span className="relative z-[1] flex min-w-0 flex-1 flex-col gap-2.5">
           <span className="flex items-start gap-3">
             <span aria-hidden="true" className="hd text-[46px] leading-[.85] font-bold text-transparent sm:text-[54px]" style={{ WebkitTextStroke: `1.5px ${c.c}` }}>#{rank}</span>
             <span className="sr-only-sb">#{rank}</span>
@@ -113,8 +113,8 @@ function TopicCard({ topic, rank, i, lang, onOpen, wide = false }) {
           </span>
         </span>
         {lead && (
-          // The post it would make, tilted: smaller and lighter on a phone, a glimpse beside the words.
-          <span className="w-[60px] shrink-0 self-center opacity-75 sm:w-[84px] sm:opacity-100">
+          // The post it would make, tilted. On a phone it sits faintly behind the words, as the lotus does on the feed's cards.
+          <span aria-hidden="true" className="pointer-events-none absolute right-3 bottom-4 w-[92px] opacity-[.16] sm:pointer-events-auto sm:static sm:w-[84px] sm:shrink-0 sm:self-center sm:opacity-100">
             <Preview story={lead} width="w-full" rotate="rotate-6 sm:rotate-3" />
           </span>
         )}
