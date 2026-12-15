@@ -176,7 +176,7 @@
 .no-js .sb-reveal { opacity: 1; transform: none; }
 
 .sb-line { display: block; overflow: hidden; padding-bottom: .04em; }
-[lang="hi"] .sb-line { padding-top: .14em; }
+[lang="hi"] .sb-line, .sb-line.sb-line-hi { padding-top: .14em; }
 .sb-line > span {
   display: block;
   animation: sb-up 1.1s var(--ease-out) both;

@@ -123,8 +123,8 @@
 .feed-row .feed-hl { transition: transform .4s cubic-bezier(.22, 1, .36, 1), color .35s ease; }
 .feed-row:hover .feed-hl,
 .feed-row:focus-within .feed-hl { transform: translateX(4px); color: var(--cat-deep); }
-.feed-hl { line-height: 1.5; }
-[lang="hi"] .feed-hl { line-height: 1.62; }
+/* Headlines are Hindi in either app language, so they always get the room their matras need. */
+.feed-hl { line-height: 1.62; }
 [lang="hi"] .feed-h1 { line-height: 1.15; }
 [lang="en"] .feed-h1 { text-transform: uppercase; }
 

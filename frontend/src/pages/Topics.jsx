@@ -399,7 +399,7 @@ export default function Topics() {
                     </span>
                     {t('app.topics.count', { count: opened.stories.length })} · {t('app.topics.window')}
                   </span>
-                  <LineReveal as="h2" lang="hi" lines={[opened.name]} accent={null} className="m-0 font-serif text-[clamp(32px,4vw,46px)] leading-[1.25]" />
+                  <LineReveal as="h2" lines={[opened.name]} accent={null} className="m-0 font-serif text-[clamp(32px,4vw,46px)] leading-[1.25]" />
                 </header>
                 <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('app.topics.where')}>
                   {[['', opened.stories.length], ...placeCounts(opened.stories)].map(([r, n]) => {
