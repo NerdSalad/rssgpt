@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { track } from '../analytics/tracker.js'
 import { setOverlay } from '../observability/posthog.js'
 import { useTranslation } from 'react-i18next'
-import { useOutletContext, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router'
 import * as api from '../api'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { OPPOSITION_PARTIES } from '../data/bjpLeaders'
@@ -88,7 +88,14 @@ export default function Write() {
     })
     window.scrollTo({ top: 0 })
   }, [setParams])
+  // Opened from the Issues page: back goes there, as it was left.
+  const fromTopics = useLocation().state?.from === 'topics'
+  const navigate = useNavigate()
   const backToFeed = useCallback(() => {
+    if (fromTopics) {
+      navigate(-1)
+      return
+    }
     setParams((p) => {
       const next = new URLSearchParams(p)
       next.delete('story')
@@ -97,7 +104,7 @@ export default function Write() {
     })
     // The feed opens from its top, not at the scroll of the post just read.
     window.scrollTo({ top: 0 })
-  }, [setParams])
+  }, [setParams, fromTopics, navigate])
 
   const [platform, setPlatform] = useState(initialPlatform)
   // The master account writes assertive by default; everyone else, inspiring.
@@ -484,7 +491,7 @@ export default function Write() {
     ? [t('app.image.back'), () => setDraftAside(true)]
     : shownPost && !generating
       ? [t('app.image.backToImage'), () => setOpenImage((k) => k + 1)]
-      : [t('app.feed.back'), backToFeed]
+      : [t(fromTopics ? 'app.topics.back' : 'app.feed.back'), backToFeed]
   const backLink = (
     <button type="button" onClick={onBack} className={cx(headBtn, 'bg-ink text-paper hover:border-saffron-deep hover:bg-saffron-deep')}>
       ← {backLabel}

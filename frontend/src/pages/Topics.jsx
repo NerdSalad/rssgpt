@@ -77,6 +77,8 @@ function useWho() {
 
 const tenantOf = (story) => (story?.category === 'opposition' && story.tenant ? story.tenant : 'bjp')
 const writeUrl = (story) => `/write?story=${encodeURIComponent(story.id)}`
+// Write's back button then returns here (to this issue, filter and page) instead of to its own feed.
+const FROM_TOPICS = { state: { from: 'topics' } }
 
 /** The hottest story's post, drawn live with the app's own card code. */
 function Preview({ story, width = 'w-[190px]', rotate = 'rotate-2' }) {
@@ -117,7 +119,7 @@ function HeroTopic({ topic, rank, lang, onOpen }) {
             {t('app.topics.allNews')} <Icons.ArrowRight size={18} className="feed-arrow" />
           </button>
           {lead && (
-            <button type="button" onClick={() => navigate(writeUrl(lead))} className="sb-press inline-flex h-[52px] items-center rounded-full border-[1.5px] border-[#5A5148] px-5 text-[17px] font-semibold text-dark-text hover:border-dark-text">
+            <button type="button" onClick={() => navigate(writeUrl(lead), FROM_TOPICS)} className="sb-press inline-flex h-[52px] items-center rounded-full border-[1.5px] border-[#5A5148] px-5 text-[17px] font-semibold text-dark-text hover:border-dark-text">
               {t('app.topics.writeHottest')}
             </button>
           )}
@@ -182,7 +184,7 @@ function StoryItem({ story, side, i, lang }) {
         <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
           <button
             type="button"
-            onClick={() => navigate(writeUrl(story))}
+            onClick={() => navigate(writeUrl(story), FROM_TOPICS)}
             className="feed-cta inline-flex h-12 w-fit items-center gap-2 rounded-full px-5 text-[16px] font-semibold text-white"
             style={{ background: c.btn }}
           >
@@ -213,7 +215,7 @@ function TopicPanel({ topic, related, rankOf, onOpen }) {
       {lead && (
         <>
           <span className="relative mx-auto"><Preview story={lead} width="w-[200px]" rotate="-rotate-1" /></span>
-          <button type="button" onClick={() => navigate(writeUrl(lead))} className="feed-cta relative inline-flex h-[52px] items-center justify-center gap-2 rounded-full px-5 font-display text-[18px] font-bold" style={{ background: c.c, color: ink }}>
+          <button type="button" onClick={() => navigate(writeUrl(lead), FROM_TOPICS)} className="feed-cta relative inline-flex h-[52px] items-center justify-center gap-2 rounded-full px-5 font-display text-[18px] font-bold" style={{ background: c.c, color: ink }}>
             {t('app.topics.writeHottest')} <Icons.ArrowRight size={18} className="feed-arrow" />
           </button>
         </>
