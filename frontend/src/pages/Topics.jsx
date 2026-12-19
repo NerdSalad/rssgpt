@@ -14,7 +14,7 @@ import './app.css'
 const SIDES = ['bjp', 'opposition']
 const CAT_OF = { bjp: 'own', opposition: 'opposition' }
 const TOP_N = 5 // only the hottest few, so the page reads as the day's hot issues, not all the news
-const MIN_STORIES = 5 // fewer stories than this is one story, not an issue
+const MIN_STORIES = 3 // fewer stories than this is one story, not an issue
 const STORIES_PER_PAGE = 10
 const NATIONAL = '_national'
 
