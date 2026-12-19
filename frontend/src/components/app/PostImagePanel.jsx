@@ -6,6 +6,7 @@ import BjpCardOptions from './BjpCardOptions.jsx'
 import { zipFiles } from '../../utils/zipFiles'
 import { ONE_LOOK } from '../../data/bjpLeaders'
 import useMediaQuery from '../landing/useMediaQuery'
+import useCopy from './useCopy'
 
 /**
  * Below the post while it is shown as an image: the dark / light switch, a
@@ -174,6 +175,8 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
     }
   }
 
+  const [copied, copy] = useCopy()
+
   const share = (platform) => {
     if (!ready) return
     setNote('')
@@ -263,6 +266,16 @@ export default function PostImagePanel({ file, download = null, text, look, onLo
         >
           {saving ? <span className="sb-spin block size-4 rounded-full border-2 border-current border-r-transparent" /> : <Icons.Download size={18} />}
           {saving ? t('app.image.downloading') : multi ? t('app.image.downloadAll', { count: pages.length + 1 }) : t('app.image.download')}
+        </button>
+        {/* The caption to paste beside the image, without going back to the text. */}
+        <button
+          type="button"
+          onClick={() => copy(text)}
+          disabled={!text}
+          className="inline-flex min-h-12 min-w-0 flex-[1_1_200px] items-center justify-center gap-2 rounded-full border-[1.5px] border-ink px-5 text-[16px] font-semibold text-ink transition-colors hover:bg-paper-2 disabled:opacity-60"
+        >
+          {copied ? <Icons.Check size={18} /> : <Icons.Copy size={18} />}
+          {copied ? t('app.write.copied') : t('app.write.copy')}
         </button>
       </div>
     </>
