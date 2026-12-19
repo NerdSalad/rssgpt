@@ -39,3 +39,19 @@ def test_sangh_brief_lite_is_only_what_the_cards_and_their_order_need(monkeypatc
     assert "max-age=60" in lite.headers["cache-control"]
     full = client.get("/news/sangh/brief")
     assert full.json()[0]["summary"] == "long summary" and full.json()[0]["tags"] == ["x"]
+
+
+def test_rewrite_check_catches_names_not_common_words():
+    from backend.scripts.anonymize_sangh_news import leaks
+
+    def out(text):
+        return {"headline": text, "description": "", "summary": ""}
+
+    # Still names the speaker or Dr Bhagwat: rejected.
+    assert leaks(out("मोहन भागवत ने परिवार पर बात की"), "सरसंघचालक डॉ. मोहन भागवत", False)
+    assert leaks(out("कन्हैया लाल जैन का आभार"), "कन्हैया लाल जैन", False)
+    # The scripture, a word that only contains a name, or the idea itself in the loose pass: kept.
+    assert not leaks(out("श्रीमद्भागवत और भागवत कथा जीवन सिखाती है"), "भक्ति वेदांत वन महाराज", False)
+    assert not leaks(out("साहस से समाज बदलता है"), "स्वामी कृष्ण साह", False)
+    assert not leaks(out("परिवर्तन भाषणों से नहीं, आचरण से आता है"), "अरुण कुमार", True)
+    assert not leaks(out("स्थानीय बाज़ार में रौनक है"), "स्थानीय व्यापारी", True)
