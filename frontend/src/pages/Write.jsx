@@ -563,7 +563,8 @@ export default function Write() {
         </main>
       ) : (
         <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-28">
-          {!imageOpen && !generating && storyContext}
+          {/* On a phone the story box goes once the post is written: the post is what is read and shared. */}
+          {!imageOpen && !generating && !shownPost && storyContext}
 
           {!shownPost && !generating && <section aria-label={t('app.write.voice')} className="flex flex-col gap-3">
             <button
