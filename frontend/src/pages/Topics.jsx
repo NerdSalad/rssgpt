@@ -44,7 +44,7 @@ const OTHERS_COLOR = '#CFC4B4'
 const placeColor = (r) => PLACE_COLOR[r] || OTHER_STATES[[...r].reduce((a, ch) => a + ch.charCodeAt(0), 0) % OTHER_STATES.length]
 
 /** Where a topic's stories come from: one bar, and one short legend line (state codes, the full name on hover). */
-function Split({ stories, lang }) {
+function Split({ stories, lang, count, heat }) {
   const { t } = useTranslation()
   const parts = useMemo(() => {
     const all = placeCounts(stories)
@@ -61,11 +61,13 @@ function Split({ stories, lang }) {
   }, [stories, lang, t])
   const total = stories.length || 1
   return (
-    <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <span className="flex min-w-0 flex-1 flex-col gap-2">
       <span aria-hidden="true" className="flex h-2 w-full gap-[2px] overflow-hidden rounded-full bg-paper-2">
         {parts.map((p) => <span key={p.key} className="h-full" style={{ width: `${(p.n / total) * 100}%`, background: p.color }} />)}
       </span>
+      {/* One line under the bar: how many, where from, how hot. */}
       <span className="flex min-w-0 items-center gap-x-3 overflow-hidden text-[14px] font-medium whitespace-nowrap text-muted">
+        {count}
         {parts.map((p) => (
           <span key={p.key} title={`${p.full}: ${p.n}`} className="inline-flex items-center gap-1">
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: p.color }} />
@@ -73,6 +75,7 @@ function Split({ stories, lang }) {
             <span aria-hidden="true">{p.short}</span> <b className="text-ink">{p.n}</b>
           </span>
         ))}
+        {heat && <span className="ml-auto shrink-0 pl-2">{heat}</span>}
       </span>
     </span>
   )
@@ -110,17 +113,19 @@ function TopicCard({ topic, rank, i, lang, thumb, onOpen, wide = false }) {
   return (
     <li className={cx('feed-rise feed-card relative flex overflow-hidden rounded-[24px] border-[1.5px] border-line bg-card', wide && 'md:col-span-2')} style={{ '--i': i + 1, '--cat': c.c, '--cat-deep': c.deep }}>
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 gap-4 p-5 text-left after:absolute after:inset-0 after:content-[''] sm:p-6">
+        {/* The rank keeps its own column top to bottom, so every line of the card starts at the same edge. */}
+        <span aria-hidden="true" className="hd w-[52px] shrink-0 text-[46px] leading-[.85] font-bold text-transparent sm:w-[64px] sm:text-[54px]" style={{ WebkitTextStroke: `1.5px ${c.c}` }}>#{rank}</span>
+        <span className="sr-only-sb">#{rank}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-2.5">
-          <span className="flex items-start gap-3">
-            <span aria-hidden="true" className="hd text-[46px] leading-[.85] font-bold text-transparent sm:text-[54px]" style={{ WebkitTextStroke: `1.5px ${c.c}` }}>#{rank}</span>
-            <span className="sr-only-sb">#{rank}</span>
-            <span className="feed-hl font-serif text-[21px] leading-[1.35] font-bold text-ink">{topic.name}</span>
-          </span>
+          <span className="feed-hl font-serif text-[21px] leading-[1.35] font-bold text-ink">{topic.name}</span>
           {lead && <span className="line-clamp-2 text-[18px] leading-[1.55] font-medium text-ink-2">{lead.headline}</span>}
-          <span className="mt-auto flex items-center gap-4 pt-1">
-            <span className="shrink-0 text-[15px] font-semibold text-ink">{t('app.topics.count', { count: topic.stories.length })}</span>
-            <Split stories={topic.stories} lang={lang} />
-            <HeatBars value={topic.heat} on={c.c} />
+          <span className="mt-auto flex pt-1">
+            <Split
+              stories={topic.stories}
+              lang={lang}
+              count={<span className="shrink-0 text-[15px] font-semibold text-ink">{t('app.topics.count', { count: topic.stories.length })} ·</span>}
+              heat={<HeatBars value={topic.heat} on={c.c} />}
+            />
           </span>
         </span>
         {thumb && lead && (
