@@ -205,13 +205,15 @@ function TopicPanel({ topic, related, rankOf, onOpen }) {
 
 /** The dark rail on the left (as on Write): the heading, the BJP / opposition choice with counts, and where from. */
 function Rail({ side, counts, onSide }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // Devanagari reads small next to Latin at one size: on a desktop the Hindi text goes a step up (phones keep theirs).
+  const hi = i18n.language !== 'en'
   return (
-    <aside className="flex flex-col gap-3 rounded-[24px] bg-ink p-4 text-paper sm:gap-4 sm:rounded-[28px] sm:p-6 lg:gap-6 lg:sticky lg:top-24 lg:w-[320px] lg:shrink-0 lg:self-start">
+    <aside className="flex flex-col gap-3 rounded-[24px] bg-ink p-4 text-paper sm:gap-4 sm:rounded-[28px] sm:p-6 lg:gap-6 lg:sticky lg:top-24 lg:w-[360px] lg:shrink-0 lg:self-start">
       <div className="flex flex-col gap-3">
         {/* On a phone the heading is one short line, so the issues show sooner. */}
         <LineReveal lines={t('app.topics.titleLines', { returnObjects: true })} className="m-0 text-[44px] leading-[.9] max-sm:flex max-sm:justify-center max-sm:gap-3 sm:text-[clamp(40px,5vw,60px)]" />
-        <p className="sb-fade-in m-0 hidden text-[17px] leading-[1.55] text-[#E9E1D3] sm:block">{t('app.topics.introLong')}</p>
+        <p className={cx('sb-fade-in m-0 hidden text-[17px] leading-[1.55] text-[#E9E1D3] sm:block', hi ? 'lg:text-[21px]' : 'lg:text-[19px]')}>{t('app.topics.introLong')}</p>
       </div>
       <div role="radiogroup" aria-label={t('app.topics.sideLabel')} className="grid grid-cols-2 gap-2.5 lg:flex lg:flex-col" onKeyDown={(e) => radioKeys(e, SIDES, side, onSide)}>
         {SIDES.map((id) => {
@@ -226,17 +228,17 @@ function Rail({ side, counts, onSide }) {
               aria-checked={on}
               tabIndex={on ? 0 : -1}
               onClick={() => onSide(id)}
-              className="rail-focus rail-cat flex min-h-12 items-center gap-3 rounded-2xl border px-4 text-left sm:min-h-16 lg:min-h-[72px] lg:px-3.5"
+              className="rail-focus rail-cat flex min-h-12 items-center gap-3 rounded-2xl border px-4 text-left sm:min-h-16 lg:min-h-[88px] lg:px-4"
               style={on ? { background: c.c, borderColor: c.c, color: ink } : { background: 'rgba(243,238,228,.05)', borderColor: 'rgba(243,238,228,.10)' }}
             >
-              <span className="hidden size-11 shrink-0 place-items-center rounded-xl sm:grid" style={{ background: on ? 'rgba(21,18,14,.9)' : 'rgba(243,238,228,.08)', color: on ? c.lead : '#F3EEE4' }}>
+              <span className="hidden size-11 shrink-0 place-items-center rounded-xl sm:grid lg:size-12" style={{ background: on ? 'rgba(21,18,14,.9)' : 'rgba(243,238,228,.08)', color: on ? c.lead : '#F3EEE4' }}>
                 {CAT_ICONS[CAT_OF[id]]}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[18px] leading-tight font-semibold">{t(`app.topics.sides.${id}`)}</span>
-                <span className={cx('hidden text-[14px] lg:block', on ? 'opacity-85' : 'text-[#CFC4B4]')}>{t(`app.topics.sideBody.${id}`)}</span>
+                <span className={cx('text-[18px] leading-tight font-semibold', hi ? 'lg:text-[23px]' : 'lg:text-[21px]')}>{t(`app.topics.sides.${id}`)}</span>
+                <span className={cx('hidden text-[14px] lg:block', hi ? 'lg:text-[17px]' : 'lg:text-[15.5px]', on ? 'opacity-85' : 'text-[#CFC4B4]')}>{t(`app.topics.sideBody.${id}`)}</span>
               </span>
-              <span className="hd shrink-0 text-[22px] leading-none font-bold sm:text-[26px]">{counts[id] || 0}</span>
+              <span className="hd shrink-0 text-[22px] leading-none font-bold sm:text-[26px] lg:text-[32px]">{counts[id] || 0}</span>
             </button>
           )
         })}
