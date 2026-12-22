@@ -16,6 +16,7 @@ def test_opposition_is_congress_and_samajwadi_not_the_bjp():
 
     assert is_opposition_slug("congress")
     assert is_opposition_slug("samajwadi")
+    assert is_opposition_slug("jansuraaj")
     assert not is_opposition_slug("bjp")
     assert not is_opposition_slug("general")
 

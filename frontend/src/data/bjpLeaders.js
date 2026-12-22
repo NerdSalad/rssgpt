@@ -61,7 +61,7 @@ export const BJP_PICKABLE = ['classic', 'banner', 'stage']
 // 'attack' is the card for a story about the opposition (utils/postImage.js drawAttack): never
 // picked or saved, it takes the place of the writer's choice on such a story.
 export const ONE_LOOK = ['banner', 'stage', 'attack']
-export const OPPOSITION_PARTIES = ['congress', 'samajwadi']
+export const OPPOSITION_PARTIES = ['congress', 'samajwadi', 'jansuraaj']
 export const DEFAULT_FRONT = ['modi', 'shah']
 export const DEFAULT_TEAM = ['yogi', 'vajpayee', 'rajnath']
 export const MAX_TEAM = 4

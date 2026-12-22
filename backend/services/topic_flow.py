@@ -50,7 +50,8 @@ POST_PROMPTS = {
     "support_frames": "topic_post_support_frames_system.txt",
     "oppose": "topic_post_oppose_system.txt",
 }
-OPPONENTS = {"congress": "Indian National Congress (Congress)", "samajwadi": "Samajwadi Party (SP)"}
+OPPONENTS = {"congress": "Indian National Congress (Congress)", "samajwadi": "Samajwadi Party (SP)",
+             "jansuraaj": "Jan Suraaj Party (Prashant Kishor's party)"}
 
 DEFAULT_HASHTAGS = ["#भाजपा", "#नरेंद्र_मोदी"]
 SUGGEST = {
@@ -290,7 +291,7 @@ How to tell who it is, from what is there only:
   उत्तर प्रदेश के मुख्यमंत्री (on a UP channel, "मुख्यमंत्री के नाते", "मेरी सरकार") = योगी आदित्यनाथ / Yogi Adityanath;
   मध्य प्रदेश के मुख्यमंत्री (on an MP channel) = मोहन यादव / Mohan Yadav;
   लोकसभा में नेता प्रतिपक्ष (Leader of Opposition) = राहुल गांधी / Rahul Gandhi; कांग्रेस अध्यक्ष = मल्लिकार्जुन खड़गे / Mallikarjun Kharge;
-  समाजवादी पार्टी के अध्यक्ष = अखिलेश यादव / Akhilesh Yadav.
+  समाजवादी पार्टी के अध्यक्ष = अखिलेश यादव / Akhilesh Yadav; जन सुराज के सूत्रधार (on the Jan Suraaj channel) = प्रशांत किशोर / Prashant Kishor.
 If none of these makes it certain (a narrator's explainer, a news report, people in the street, a voice with no name or office), answer with empty strings. Never guess from style or topic alone.
 "anchor": true when no leader can be named and the words are mostly an anchor's, presenter's, reporter's or narrator's (a news bulletin, an explainer, a host talking to the camera); otherwise false. A leader you name is never the anchor.
 Return only one JSON object: {"hi": "the name in Hindi (Devanagari), with no honorific like श्री or जी", "en": "the name in English, with no honorific", "anchor": false}"""

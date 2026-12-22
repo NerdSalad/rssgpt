@@ -26,7 +26,7 @@ COLLECTION = "topics"
 MODEL = "deepseek-chat"
 LABEL_BATCH = 80
 MIN_HEAT = 2  # only the clashes, attacks and allegations make topics (heat 2 and 3)
-OPPOSITION = {"congress", "samajwadi"}
+OPPOSITION = {"congress", "samajwadi", "jansuraaj"}
 
 
 def _when(row: dict) -> datetime | None:

@@ -169,7 +169,7 @@ export default {
   },
 
   feed: {
-    oppositionFilter: { label: 'Filter opposition stories', all: 'All opposition', congress: 'Congress', samajwadi: 'Samajwadi Party' },
+    oppositionFilter: { label: 'Filter opposition stories', all: 'All opposition', congress: 'Congress', samajwadi: 'Samajwadi Party', jansuraaj: 'Jan Suraaj' },
     speaker: 'Spoken by {{name}}',
     speakerSr: 'Spoken by',
     search: 'Search narratives',

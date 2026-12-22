@@ -1049,6 +1049,13 @@ export const AGAINST = {
     bars: [{ bg: '#ffffff', ink: '#b01212', edge: '#ffd60a' }, { bg: '#0f7a2a', ink: '#ffffff', edge: '#ffffff' }, { bg: '#ffd60a', ink: '#2a0505', edge: '#ffffff' }],
     strip: '#3a0505', stripInk: '#ffd60a',
   },
+  // Jan Suraaj: a deep green and yellow ground, no symbol (its logo carries Gandhi and Ambedkar; never crossed out).
+  jansuraaj: {
+    ground: ['#062a1c', '#0c4a32', '#13704a', '#08301f'], glow: 'rgba(255,214,90,',
+    symbol: null, symbolAlpha: 0, cross: '#ffffff', crossAlpha: 0,
+    bars: [{ bg: '#ffd60a', ink: '#062a1c', edge: '#ffffff' }, { bg: '#ffffff', ink: '#0c4a32', edge: '#ffd60a' }, { bg: '#d7141a', ink: '#ffffff', edge: '#ffffff' }],
+    strip: '#062a1c', stripInk: '#ffd60a',
+  },
 };
 
 /**

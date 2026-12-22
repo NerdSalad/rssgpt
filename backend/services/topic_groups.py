@@ -21,7 +21,7 @@ how many stories carry it ("n") and one or two example headlines. All are from t
 2. Give every topic a Hindi name: one punchy line in two halves (4 to 9 words in all) whose last words truly rhyme
    (प्यार / इनकार, शोर / ज़ोर, झूठ / लूट), in plain everyday words whose meaning is clear at once; no made-up words, no question marks.
    e.g. "जिन्ना से प्यार, देश से इनकार", "वोट चोरी का शोर, हार का ज़ोर".
-   Name the party or leader involved when the stories do (कांग्रेस, सपा, राहुल, अखिलेश, मोदी, योगी ...). Name the topic after its sharpest clash.
+   Name the party or leader involved when the stories do (कांग्रेस, सपा, जन सुराज, राहुल, अखिलेश, प्रशांत किशोर, मोदी, योगी ...). Name the topic after its sharpest clash.
    {tone}
    The name always speaks for the BJP: never repeat a charge against the BJP or its governments as if it were true.
    Never target a religion, caste or community as a whole.
@@ -42,7 +42,7 @@ written from the BJP's side. All topics are from the {side} side.
 For each topic write a Hindi name: one punchy line in two halves (4 to 9 words in all) whose last words truly rhyme
 (प्यार / इनकार, शोर / ज़ोर, झूठ / लूट), in plain everyday words whose meaning is clear at once; no made-up words, no question marks.
 e.g. "जिन्ना से प्यार, देश से इनकार", "वोट चोरी का शोर, हार का ज़ोर".
-Name the party or leader involved when the headlines do (कांग्रेस, सपा, राहुल, अखिलेश, मोदी, योगी ...), after the sharpest clash.
+Name the party or leader involved when the headlines do (कांग्रेस, सपा, जन सुराज, राहुल, अखिलेश, प्रशांत किशोर, मोदी, योगी ...), after the sharpest clash.
 {tone}
 The name always speaks for the BJP: never repeat a charge against the BJP, its governments, chief ministers, police or schemes as if it were true
 (not "5 किलो राशन से पेट नहीं भरता", not "सवालों से भागते मुख्यमंत्री"). Never target a religion, caste or community as a whole.
@@ -108,13 +108,13 @@ def group_labels(*, client, model: str, side: str, labels: list[dict]) -> list[d
     """labels: [{"label", "n", "examples"}]; returns [{"name", "keys"}] with keys 1-based into labels."""
     user = json.dumps([{"k": k, "label": x["label"], "n": x["n"], "examples": x["examples"]}
                        for k, x in enumerate(labels, 1)], ensure_ascii=False)
-    system = GROUP_SYSTEM.format(side="BJP" if side == "bjp" else "opposition (Congress, Samajwadi Party)", tone=TONE[side])
+    system = GROUP_SYSTEM.format(side="BJP" if side == "bjp" else "opposition (Congress, Samajwadi Party, Jan Suraaj)", tone=TONE[side])
     return parse_groups(_ask(client, model, system, user, min(30 * len(labels) + 1500, 8000)), len(labels))
 
 
 def name_topics(*, client, model: str, side: str, topics: list[list[str]]) -> list[str | None]:
     """topics: each topic's headlines (hottest first); returns a rhyming name per topic, None where none came back."""
-    system = NAME_SYSTEM.format(side="BJP" if side == "bjp" else "opposition (Congress, Samajwadi Party)", tone=TONE[side])
+    system = NAME_SYSTEM.format(side="BJP" if side == "bjp" else "opposition (Congress, Samajwadi Party, Jan Suraaj)", tone=TONE[side])
     names: list[str | None] = []
     for i in range(0, len(topics), NAME_BATCH):
         batch = topics[i:i + NAME_BATCH]

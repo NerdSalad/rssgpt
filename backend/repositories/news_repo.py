@@ -27,7 +27,7 @@ def _language_clause(language: str) -> dict:
 # How long a party story stays in the feed, and which tenants it applies to.
 # Kept together so widening the window or adding a tenant is one edit.
 FRESH_WINDOW = timedelta(days=3)
-FRESH_WINDOW_TENANTS = ("congress", "samajwadi", "bjp")
+FRESH_WINDOW_TENANTS = ("congress", "samajwadi", "jansuraaj", "bjp")
 # Each party keeps at least this many stories per scope (national / state) in the feed, however old.
 FEED_KEEP = 12
 

@@ -576,6 +576,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
         { value: '', label: t('app.feed.oppositionFilter.all') },
         { value: 'congress', label: t('app.feed.oppositionFilter.congress') },
         { value: 'samajwadi', label: t('app.feed.oppositionFilter.samajwadi') },
+        { value: 'jansuraaj', label: t('app.feed.oppositionFilter.jansuraaj') },
       ]}
       fit
       className="shrink-0"
@@ -916,7 +917,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
             <fieldset className="m-0 border-0 p-0">
               <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.feed.oppositionFilter.label')}</legend>
               <div role="radiogroup" aria-label={t('app.feed.oppositionFilter.label')} className="flex flex-wrap gap-2">
-                {[['', 'all'], ['congress', 'congress'], ['samajwadi', 'samajwadi']].map(([value, key]) => (
+                {[['', 'all'], ['congress', 'congress'], ['samajwadi', 'samajwadi'], ['jansuraaj', 'jansuraaj']].map(([value, key]) => (
                   <Chip key={key} on={oppositionTenant === value} onClick={() => { setOppositionTenant(value); resetPage() }}>
                     {t(`app.feed.oppositionFilter.${key}`)}
                   </Chip>

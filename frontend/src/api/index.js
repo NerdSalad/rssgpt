@@ -66,11 +66,12 @@ function toProfilePatch(p) {
   return out
 }
 
-const OPPOSITION = new Set(['congress', 'samajwadi'])
+const OPPOSITION = new Set(['congress', 'samajwadi', 'jansuraaj'])
 const SOURCE_LABELS = {
   bjp: { en: 'BJP', hi: 'भाजपा' },
   congress: { en: 'Congress', hi: 'कांग्रेस' },
   samajwadi: { en: 'Samajwadi Party', hi: 'समाजवादी पार्टी' },
+  jansuraaj: { en: 'Jan Suraaj', hi: 'जन सुराज' },
   general: { en: 'General news', hi: 'आम ख़बर' },
 }
 

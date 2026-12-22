@@ -30,6 +30,14 @@
       "source_name": "Bharatiya Janata Party",
       "is_general": false,
       "is_opposition": false
+    },
+    {
+      "tenant_id": 4,
+      "slug": "jansuraaj",
+      "name": "Jan Suraaj Party",
+      "source_name": "Jan Suraaj",
+      "is_general": false,
+      "is_opposition": true
     }
   ]
 }

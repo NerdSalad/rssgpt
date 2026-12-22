@@ -169,7 +169,7 @@ export default {
   },
 
   feed: {
-    oppositionFilter: { label: 'विपक्षी नैरेटिव छाँटें', all: 'पूरा विपक्ष', congress: 'कांग्रेस', samajwadi: 'समाजवादी पार्टी' },
+    oppositionFilter: { label: 'विपक्षी नैरेटिव छाँटें', all: 'पूरा विपक्ष', congress: 'कांग्रेस', samajwadi: 'समाजवादी पार्टी', jansuraaj: 'जन सुराज' },
     speaker: 'वक्ता: {{name}}',
     speakerSr: 'वक्ता',
     search: 'नैरेटिव खोजें',

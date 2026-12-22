@@ -98,3 +98,8 @@ def test_prompts_carry_sirs_words_unchanged():
     assert "Title - 5- 8 words" in card and "Caption - Write a brief description of that topic (70 words only)" in card
     assert "Opening" in post and "3 words in each line" in post
     assert "Pointers - 4 items" in post and "Each line: 6 words" in post
+
+
+def test_a_jan_suraaj_card_attacks_jan_suraaj_not_congress():
+    text = tf._prompt(tf.CARD_PROMPTS, "oppose", "jansuraaj")
+    assert "Jan Suraaj" in text and "Congress" not in text
