@@ -37,6 +37,12 @@ def test_support_card_without_a_note_is_refused():
     assert tf.parse_card(json.dumps({**CARD, "note": ""}, ensure_ascii=False), "support") is None
 
 
+def test_a_song_with_no_political_message_is_skipped_on_both_sides():
+    # A BJP channel once posted a Punjabi love song; it became a "story" and a love-poem post.
+    assert tf.parse_card('{"skip": true}', "support") == {"skip": True}
+    assert tf.parse_card('{"skip": true}', "oppose") == {"skip": True}
+
+
 def test_opposition_card_is_still_read_by_its_frames():
     raw = json.dumps({"JSON_1": "शीर्षक पर सवाल", "JSON_2": "विवरण", "JSON_4": ["एक कोण"]}, ensure_ascii=False)
     assert tf.parse_card(raw)["narrative_frames"] == ["एक कोण"]

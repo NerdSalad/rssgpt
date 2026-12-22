@@ -31,3 +31,4 @@ Return only one JSON object, nothing before or after it, in exactly this shape:
 {"title": "the Title", "note": "the Detailed Note", "caption": "the Caption", "hashtags": ["#one", "#two", "#three"]}
 Write the title, the note and the caption in Hindi, in the Devanagari script, whatever language the lines are in (Hindi, English, Punjabi or any other): carry the meaning faithfully into Hindi. Never Roman-script Hindi, never Gurmukhi or any other script. Names, too, in Devanagari. Each hashtag is one run of words joined by underscores, with no spaces.
 Do not use the dash characters — or – anywhere in what you write. Where you would use one, use a comma, a danda (।) or start a new sentence.
+If the lines carry no political message at all (a film or love song, a poem, a bhajan or music with no political words, an advertisement, a countdown or silence), there is no topic to write: return only {"skip": true} instead.

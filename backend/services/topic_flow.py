@@ -62,6 +62,8 @@ _MAX_SUGGESTIONS = 10
 _MAX_LINES = 120  # a guard on a very long topic; the card needs the gist, not every line
 
 COLLECTION = "topic_cards"
+# Topic stories with no political message (a song, an advert): no card, and not tried again.
+SKIPPED_COLLECTION = "topic_cards_skipped"
 
 
 def stance_for(tenant_slug: str | None) -> str:
@@ -116,9 +118,12 @@ def parse_card_support(raw: str) -> dict[str, Any] | None:
 
 
 def parse_card(raw: str, stance: str = "oppose") -> dict[str, Any] | None:
+    data = _json(raw)
+    # A song, poem or advert on a party channel: no story to show (the prompts' "skip").
+    if isinstance(data, dict) and data.get("skip") is True:
+        return {"skip": True}
     if stance == "support":
         return parse_card_support(raw)
-    data = _json(raw)
     if not isinstance(data, dict):
         return None
     title = _clean(data.get("JSON_1"))
@@ -179,6 +184,8 @@ def build_card(*, client, model: str, news_doc: dict) -> dict[str, Any] | None:
             response_format={"type": "json_object"},
         )
         card = parse_card(resp.choices[0].message.content or "", stance)
+        if card and card.get("skip"):
+            return {"skip": True, "news_oid": news_doc["_id"], "tenant_slug": slug, "created_at": datetime.now(timezone.utc)}
         if card and not (is_hindi(card["headline"]) and is_hindi(card["summary"])):
             # Punjabi, English or Roman-script Hindi: once more, reminded.
             user_msg += "\n\nWrite the whole answer in Hindi, in the Devanagari script."

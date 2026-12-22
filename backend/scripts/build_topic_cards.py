@@ -103,6 +103,9 @@ def main() -> int:
     }
     docs = list(news_db["news"].find(query, {"research": 0}))
     done = {c["news_oid"] for c in cards.find({"news_oid": {"$in": [d["_id"] for d in docs]}}, {"news_oid": 1})}
+    # Stories found to carry no political message (a song, an advert) get no card and are not tried again.
+    skipped = db[tf.SKIPPED_COLLECTION]
+    done |= {c["news_oid"] for c in skipped.find({"news_oid": {"$in": [d["_id"] for d in docs]}}, {"news_oid": 1})}
     todo = [d for d in docs if d["_id"] not in done and tf.topic_lines(d)]
     if args.rebuild_support:
         old = {c["news_oid"] for c in cards.find(
@@ -139,6 +142,10 @@ def main() -> int:
             if not card:
                 failed += 1
                 print(f"  no card: {doc['_id']}", flush=True)
+                continue
+            if card.get("skip"):
+                skipped.update_one({"news_oid": doc["_id"]}, {"$setOnInsert": card}, upsert=True)
+                print(f"  skipped, no political message: {doc.get('tenant_slug')} {doc['_id']}", flush=True)
                 continue
             if args.rebuild_support:
                 # The card stays (its speaker, scope and place in the feed); its words and note are new.
