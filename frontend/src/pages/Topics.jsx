@@ -204,12 +204,15 @@ function TopicPanel({ topic, related, rankOf, onOpen }) {
 }
 
 /** The dark rail on the left (as on Write): the heading, the BJP / opposition choice with counts, and where from. */
-function Rail({ side, counts, onSide }) {
+function Rail({ side, counts, onSide, top }) {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const lead = top?.stories[0]
+  const sc = CAT[CAT_OF[side]]
   // Devanagari reads small next to Latin at one size: on a desktop the Hindi text goes a step up (phones keep theirs).
   const hi = i18n.language !== 'en'
   return (
-    <aside className="flex flex-col gap-3 rounded-[24px] bg-ink p-4 text-paper sm:gap-4 sm:rounded-[28px] sm:p-6 lg:gap-6 lg:sticky lg:top-24 lg:w-[360px] lg:shrink-0 lg:self-start">
+    <aside className="flex flex-col gap-3 rounded-[24px] bg-ink p-4 text-paper sm:gap-4 sm:rounded-[28px] sm:p-6 lg:gap-5 lg:sticky lg:top-24 lg:w-[360px] lg:shrink-0 lg:self-start">
       <div className="flex flex-col gap-3">
         {/* On a phone the heading is one short line, so the issues show sooner. */}
         <LineReveal lines={t('app.topics.titleLines', { returnObjects: true })} className="m-0 text-[44px] leading-[.9] max-sm:flex max-sm:justify-center max-sm:gap-3 sm:text-[clamp(40px,5vw,60px)]" />
@@ -243,6 +246,21 @@ function Rail({ side, counts, onSide }) {
           )
         })}
       </div>
+      {/* Desktop: the side's hottest issue and a way to write on it, so the panel is not empty under the choice. */}
+      {lead && (
+        <div className="hidden flex-col gap-3 border-t border-dark-line pt-4 lg:flex">
+          <div className="flex items-center gap-4">
+            <span className="shrink-0"><Preview story={lead} width="w-[80px]" rotate="-rotate-2" /></span>
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="text-[14px] font-semibold" style={{ color: sc.c }}>#1 · {t('app.topics.hottest')}</span>
+              <span className={cx('line-clamp-3 leading-snug font-semibold', hi ? 'text-[19px]' : 'text-[17px]')}>{top.name}</span>
+            </span>
+          </div>
+          <button type="button" onClick={() => navigate(writeUrl(lead), FROM_TOPICS)} className="feed-cta inline-flex h-[52px] items-center justify-center gap-2 rounded-full px-5 font-display text-[18px] font-bold" style={{ background: sc.c, color: side === 'bjp' ? '#15120E' : '#FFFFFF' }}>
+            {t('app.topics.writeHottest')} <Icons.ArrowRight size={18} className="feed-arrow" />
+          </button>
+        </div>
+      )}
     </aside>
   )
 }
@@ -323,6 +341,7 @@ export default function Topics() {
           side={side}
           counts={counts}
           onSide={(v) => go({ side: v, topic: '', region: '', page: '' })}
+          top={mine[0]}
         />}
         <section className="flex min-w-0 flex-1 flex-col gap-5">
           {error ? (
