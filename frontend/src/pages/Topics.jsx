@@ -114,11 +114,15 @@ function TopicCard({ topic, rank, i, lang, thumb, onOpen, wide = false }) {
     <li className={cx('feed-rise feed-card relative flex overflow-hidden rounded-[24px] border-[1.5px] border-line bg-card', wide && 'md:col-span-2')} style={{ '--i': i + 1, '--cat': c.c, '--cat-deep': c.deep }}>
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 gap-4 p-5 text-left after:absolute after:inset-0 after:content-[''] sm:p-6">
         {/* The rank keeps its own column top to bottom, so every line of the card starts at the same edge. */}
-        <span aria-hidden="true" className="hd w-[52px] shrink-0 text-[46px] leading-[.85] font-bold text-transparent sm:w-[64px] sm:text-[54px]" style={{ WebkitTextStroke: `1.5px ${c.c}` }}>#{rank}</span>
+        <span aria-hidden="true" className="topic-rank relative w-[64px] shrink-0 sm:w-[92px]" style={{ '--rank': c.c }}>
+          {/* A blurred copy behind the numeral gives it a soft glow; the numeral itself fades from its colour to the card. */}
+          <span className="topic-rank-glow hd absolute top-0 left-0">{rank}</span>
+          <span className="topic-rank-num hd relative block"><span className="topic-rank-hash">#</span>{rank}</span>
+        </span>
         <span className="sr-only-sb">#{rank}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-2.5">
           <span className="feed-hl font-serif text-[21px] leading-[1.35] font-bold text-ink">{topic.name}</span>
-          {lead && <span className="line-clamp-2 text-[18px] leading-[1.55] font-medium text-ink-2">{lead.headline}</span>}
+          {lead && <span className="line-clamp-2 text-[18px] leading-[1.6] font-medium text-ink-2 sm:text-[19px]">{lead.headline}</span>}
           <span className="mt-auto flex pt-1">
             <Split
               stories={topic.stories}

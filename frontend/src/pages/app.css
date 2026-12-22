@@ -235,3 +235,19 @@
 
 /* The feed's top story (TopStory.jsx): a glow in its party's colour. */
 .top-story-glow { background: radial-gradient(closest-side, var(--glow), rgba(0, 0, 0, 0) 70%); opacity: .35; }
+
+/* Hot issue cards (Topics.jsx): a tall rank numeral that fills its column, fading from the side's colour into the
+   card, outlined, over a blurred copy of itself. */
+.topic-rank-num, .topic-rank-glow { font-weight: 700; line-height: .78; font-size: 96px; }
+.topic-rank-num {
+  color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rank) 55%, transparent), color-mix(in srgb, var(--rank) 0%, transparent) 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1.5px var(--rank);
+}
+.topic-rank-hash { font-size: .42em; vertical-align: top; margin-right: 2px; -webkit-text-stroke-width: 1.2px; }
+.topic-rank-glow { color: var(--rank); opacity: .28; filter: blur(14px); padding-left: .2em; }
+@media (min-width: 640px) {
+  .topic-rank-num, .topic-rank-glow { font-size: 132px; }
+}
