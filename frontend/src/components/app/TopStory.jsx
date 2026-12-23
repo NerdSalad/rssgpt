@@ -9,7 +9,7 @@ import { MiniCard } from '../scheduler/Preview.jsx'
 import { cx, Icons } from '../sb'
 import { catFor } from './feedShared.jsx'
 
-const OPPOSITION_PARTY = { congress: { hi: 'कांग्रेस', en: 'Congress' }, samajwadi: { hi: 'सपा', en: 'SP' } }
+const OPPOSITION_PARTY = { congress: { hi: 'कांग्रेस', en: 'Congress' }, samajwadi: { hi: 'सपा', en: 'SP' }, jansuraaj: { hi: 'जन सुराज', en: 'Jan Suraaj' } }
 
 /** The story's issue, as the feed's issue filter would place it: the first that matches, or none. */
 function issueOf(story) {

@@ -35,7 +35,7 @@ function readView() {
 const GridIcon = () => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
 )
-const OPPOSITION_PARTY = { congress: { hi: 'कांग्रेस', en: 'Congress' }, samajwadi: { hi: 'सपा', en: 'SP' } }
+const OPPOSITION_PARTY = { congress: { hi: 'कांग्रेस', en: 'Congress' }, samajwadi: { hi: 'सपा', en: 'SP' }, jansuraaj: { hi: 'जन सुराज', en: 'Jan Suraaj' } }
 
 // Each party's mark, faint in a card's corner as Shri Ram is on the Sangh's
 // cards: the BJP's lotus, the Congress hand, the SP's bicycle (public/party-symbols).

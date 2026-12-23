@@ -56,6 +56,7 @@ export default {
       attackNote: {
         congress: 'This story is about the Congress, so the card is blue: your photo large, the headline on bars, the hand crossed out behind.',
         samajwadi: 'This story is about the Samajwadi Party, so the card is red: your photo large, the headline on bars, the cycle crossed out behind.',
+        jansuraaj: 'This story is about Jan Suraaj, so the card is green and yellow: your photo large and the headline on bars.',
       },
       frontBanner: 'The leader in the large photo, right',
       teamBanner: 'Leaders in the square photos on top (0 to 4)',
