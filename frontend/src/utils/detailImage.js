@@ -247,7 +247,7 @@ export async function drawDetailPage(canvas, opts, index = 0) {
     const cy = TOP_H + 20 + boxH / 2
     ctx.save()
     ctx.globalAlpha = A.symbolAlpha * 0.7
-    ctx.drawImage(tintedAt(sym, w, h, '#ffffff', scale), cx - w / 2, cy - h / 2, w, h)
+    ctx.drawImage(A.tint === false ? sym : tintedAt(sym, w, h, '#ffffff', scale), cx - w / 2, cy - h / 2, w, h)
     ctx.restore()
     ctx.save()
     ctx.globalAlpha = A.crossAlpha * 0.8

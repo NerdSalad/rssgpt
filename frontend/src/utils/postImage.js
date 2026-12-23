@@ -1036,7 +1036,7 @@ async function drawBanner(canvas, {
 
 // The opposition's card ('attack'): one layout, the colours of the party the story is about.
 // Congress: a blue ground, the hand crossed out; the Samajwadi Party: a red ground, the cycle crossed out;
-// Jan Suraaj: green and yellow, its election symbol (the school bag) crossed out.
+// Jan Suraaj: green and yellow, its round logo crossed out (drawn in its own colours, not tinted).
 export const AGAINST = {
   congress: {
     ground: ['#08163d', '#10307a', '#1d52c2', '#0b1f55'], glow: 'rgba(130,175,255,',
@@ -1050,10 +1050,10 @@ export const AGAINST = {
     bars: [{ bg: '#ffffff', ink: '#b01212', edge: '#ffd60a' }, { bg: '#0f7a2a', ink: '#ffffff', edge: '#ffffff' }, { bg: '#ffd60a', ink: '#2a0505', edge: '#ffffff' }],
     strip: '#3a0505', stripInk: '#ffd60a',
   },
-  // Jan Suraaj: its election symbol, the school bag (not its flag logo, which carries Gandhi and Ambedkar).
+  // Jan Suraaj: its round logo, faint in its own colours (tint: false).
   jansuraaj: {
     ground: ['#062a1c', '#0c4a32', '#13704a', '#08301f'], glow: 'rgba(255,214,90,',
-    symbol: '/party-symbols/jsp-bag.webp', symbolAlpha: 0.2, cross: '#ff3b30', crossAlpha: 0.42,
+    symbol: '/party-symbols/jsp-logo.webp', tint: false, symbolAlpha: 0.3, cross: '#ff3b30', crossAlpha: 0.5,
     bars: [{ bg: '#ffd60a', ink: '#062a1c', edge: '#ffffff' }, { bg: '#ffffff', ink: '#0c4a32', edge: '#ffd60a' }, { bg: '#d7141a', ink: '#ffffff', edge: '#ffffff' }],
     strip: '#062a1c', stripInk: '#ffd60a',
   },
@@ -1140,7 +1140,7 @@ async function drawAttack(canvas, {
     const cy = headerBottom + 10 + boxH / 2;
     ctx.save();
     ctx.globalAlpha = A.symbolAlpha;
-    ctx.drawImage(tinted(sym, w, h, '#ffffff'), cx - w / 2, cy - h / 2, w, h);
+    ctx.drawImage(A.tint === false ? sym : tinted(sym, w, h, '#ffffff'), cx - w / 2, cy - h / 2, w, h);
     ctx.restore();
     // The cross: two broad strokes over the symbol, translucent, round ended.
     ctx.save();
