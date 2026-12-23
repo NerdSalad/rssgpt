@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/AuthContext.jsx'
@@ -21,6 +21,15 @@ export default function Issues() {
   const { user } = useAuth()
   const base = user ? '/write' : '/signup'
   const [sel, setSel] = useState(0)
+  // The stage moves to the next issue every few seconds; a hover or focus pauses it, a pick stops it.
+  const [auto, setAuto] = useState(true)
+  const [hold, setHold] = useState(false)
+  useEffect(() => {
+    if (!auto || hold || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const id = setInterval(() => setSel((s) => (s + 1) % ISSUES.length), 5000)
+    return () => clearInterval(id)
+  }, [auto, hold])
+  const pick = (k) => { setSel(k); setAuto(false) }
   const issue = ISSUES[sel]
   const title = t(`issues.${issue.slug}.title`)
   const ghostA = ISSUES[(sel + 3) % ISSUES.length].slug
@@ -70,7 +79,7 @@ export default function Issues() {
         </ul>
 
         {/* Computer: the list, the stage and what the post comes with. */}
-        <div className="hidden grid-cols-[minmax(280px,360px)_minmax(0,1fr)_minmax(320px,384px)] items-start gap-8 lg:grid">
+        <div onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)} className="hidden grid-cols-[minmax(280px,360px)_minmax(0,1fr)_minmax(320px,384px)] items-start gap-8 lg:grid">
           <div role="radiogroup" aria-label={t('landing.issues.listLabel')} className="flex flex-col gap-1">
             {ISSUES.map((i, k) => {
               const on = k === sel
@@ -80,7 +89,7 @@ export default function Issues() {
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  onClick={() => setSel(k)}
+                  onClick={() => pick(k)}
                   className={cx('iss-row flex min-h-14 items-center gap-4 rounded-2xl px-4 py-1.5 text-left', on ? 'bg-saffron text-ink' : 'text-dark-text hover:bg-[#221C16]')}
                 >
                   <span className={cx('w-6 font-mono text-[13px] font-semibold', on ? 'text-[#3B2412]' : 'text-[#8F8678]')}>{String(k + 1).padStart(2, '0')}</span>
@@ -118,7 +127,7 @@ export default function Issues() {
                   type="button"
                   aria-label={t(`issues.${i.slug}.title`)}
                   aria-pressed={k === sel}
-                  onClick={() => setSel(k)}
+                  onClick={() => pick(k)}
                   className={cx('iss-thumb rounded-md outline-2 outline-offset-2', k === sel ? 'outline-saffron' : 'outline-transparent')}
                 >
                   <img src={thumb(i.slug)} alt="" width="40" height="50" loading="lazy" className="block rounded-[5px]" />
