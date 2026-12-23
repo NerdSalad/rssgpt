@@ -5,3 +5,4 @@ inc-hand.webp    The Congress hand, its outline alone: from
                  https://commons.wikimedia.org/wiki/File:Indian_National_Congress_hand_logo.svg (public domain)
 sp-cycle.webp    The Samajwadi Party's bicycle, the white drawing alone: from
                  https://commons.wikimedia.org/wiki/File:Samajwadi_Party.png (CC0)
+jsp-bag.webp     Jan Suraaj Party's election symbol, the school bag: drawn for RSS-GPT (no outside source).
