@@ -17,6 +17,9 @@ const PAGES = {
 
 const done = new Set()
 
+/** A page's code, to wait on. Resolves at once when it is already loaded. */
+export const loadRoute = async (to) => PAGES[to.split(/[?#]/)[0]]?.()
+
 export function prefetchRoute(to) {
   const path = String(to || '').split(/[?#]/)[0]
   const load = PAGES[path]

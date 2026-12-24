@@ -1,7 +1,6 @@
 // Strings shared by every page. Page-specific strings live in their own file.
 export default {
   brand: 'RSS-GPT',
-  greet: 'Jai Shree Ram',
   bmkj: 'Bharat Mata ki Jai',
   values: 'Nation · Race · Culture',
   valuesCaps: 'RASHTRA · JATI · SANSKRITI',

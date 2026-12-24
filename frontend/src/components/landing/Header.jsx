@@ -18,7 +18,7 @@ const NAV = [
 
 export default function Header() {
   const { t } = useTranslation()
-  const [hidden, setHidden] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   const toggleRef = useRef(null)
@@ -28,28 +28,15 @@ export default function Header() {
     prefetchWhenIdle(['/start', '/signup', '/login'])
   }, [])
 
-  // Hide on scroll down, show on scroll up (never near the top).
+  // Past the top the bar becomes a compact dark pill. It always stays on screen.
   useEffect(() => {
-    let last = window.scrollY
-    let raf = 0
-    const onScroll = () => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => {
-        const y = window.scrollY
-        if (Math.abs(y - last) > 6) {
-          setHidden(y > last && y > 120)
-          last = y
-        }
-      })
-    }
+    const onScroll = () => setScrolled(window.scrollY > 64)
+    onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      cancelAnimationFrame(raf)
-    }
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // Menu: Escape closes, focus moves in, page doesn't scroll behind it.
+  // Menu: Escape closes, focus moves in and stays out of the page behind it, which doesn't scroll.
   useEffect(() => {
     if (!open) return
     const onKey = (e) => {
@@ -58,28 +45,41 @@ export default function Header() {
         toggleRef.current?.focus()
       }
     }
+    // The menu is for small screens only: widening the window past it closes it.
+    const wide = window.matchMedia('(min-width: 1024px)')
+    const onWide = () => setOpen(false)
+    const behind = []
+    for (let el = menuRef.current?.nextElementSibling; el; el = el.nextElementSibling) behind.push(el)
+    behind.forEach((el) => { el.inert = true })
+    wide.addEventListener('change', onWide)
     document.addEventListener('keydown', onKey)
     document.documentElement.style.overflow = 'hidden'
     menuRef.current?.querySelector('a')?.focus()
     return () => {
+      behind.forEach((el) => { el.inert = false })
+      wide.removeEventListener('change', onWide)
       document.removeEventListener('keydown', onKey)
       document.documentElement.style.overflow = ''
     }
   }, [open])
 
+  // Light text on the dark pill, and over the open menu.
+  const dark = scrolled || open
+
   return (
     <>
       <header
         className={cx(
-          'lp-header sticky top-0 z-30 flex items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] border-b border-line px-4 py-3 sm:px-[clamp(16px,4vw,48px)] lg:py-[18px]',
-          hidden && !open && 'is-hidden',
+          'lp-header sticky top-0 z-30 flex h-[76px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-[clamp(16px,4vw,48px)] lg:grid lg:grid-cols-[1fr_auto_1fr]',
+          scrolled && 'is-scrolled',
+          dark ? 'text-dark-text' : 'text-ink',
         )}
       >
-        <span className="flex justify-self-start">
-          <Wordmark size={32} to="/" />
+        <span className="lp-header-logo flex justify-self-start">
+          <Wordmark size="clamp(24px, 8.2vw, 32px)" to="/" tone={dark ? 'ink' : 'paper'} />
         </span>
 
-        <nav aria-label={t('landing.nav.main')} className="hidden items-center gap-7 text-[16px] font-medium lg:flex">
+        <nav aria-label={t('landing.nav.main')} className="hidden items-center gap-5 text-[16px] xl:gap-7 font-medium lg:flex">
           {NAV.map((n) => (
             <AnchorLink key={n.id} id={n.id} className={cx('sb-ul py-2', n.wide && 'hidden xl:inline')}>
               {t(`landing.nav.${n.key}`)}
@@ -88,21 +88,21 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2.5 justify-self-end">
-          {/* The RSS-GPT number: full on wide screens, the WhatsApp mark on smaller ones. */}
+          {/* The RSS-GPT number: full on wide screens, the WhatsApp mark on smaller ones; the narrowest phones have it in the menu. */}
           <a
             href={CONTACT_PHONE_WA}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${t('landing.nav.whatsapp')}: ${CONTACT_PHONE_DISPLAY}`}
-            className="inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] border-ink px-3 text-[15px] font-semibold whitespace-nowrap no-underline hover:bg-paper-2 min-[1600px]:px-4"
+            className={cx('lp-ctl inline-flex items-center justify-center gap-2 rounded-full px-3 text-[15px] font-semibold whitespace-nowrap no-underline max-[359px]:hidden min-[1600px]:px-4', dark && 'is-dark')}
           >
-            <PlatformLogo platform="whatsapp" size={18} className="text-[#1FA855]" />
+            <PlatformLogo platform="whatsapp" size={18} className={dark ? 'text-[#25D366]' : 'text-[#1FA855]'} />
             <span className="hidden font-mono text-[14px] tracking-[.02em] min-[1600px]:inline">{CONTACT_PHONE_DISPLAY}</span>
           </a>
-          <LangToggle id="site-lang-toggle" />
+          <LangToggle id="site-lang-toggle" tone={dark ? 'dark' : 'light'} className={cx('lp-ctl', dark && 'is-dark')} />
           {/* Wrapped: RollButton's own inline-flex would override `hidden`. */}
           <span className="hidden sm:contents">
-            <RollButton to="/start" size="sm">
+            <RollButton to="/start" size="sm" variant={dark ? 'accent' : 'primary'} className="whitespace-nowrap">
               {t('landing.nav.start')}
             </RollButton>
           </span>
@@ -113,7 +113,7 @@ export default function Header() {
             aria-controls="lp-menu"
             aria-label={t(open ? 'landing.nav.closeMenu' : 'landing.nav.openMenu')}
             onClick={() => setOpen((o) => !o)}
-            className="grid size-11 place-items-center rounded-full border-[1.5px] border-ink lg:hidden"
+            className={cx('lp-ctl grid place-items-center rounded-full lg:hidden', dark && 'is-dark')}
           >
             {open ? <Icons.Close size={20} /> : <Icons.Menu size={20} />}
           </button>

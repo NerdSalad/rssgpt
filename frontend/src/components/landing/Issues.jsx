@@ -21,15 +21,21 @@ export default function Issues() {
   const { user } = useAuth()
   const base = user ? '/write' : '/signup'
   const [sel, setSel] = useState(0)
-  // The stage moves to the next issue every few seconds; a hover or focus pauses it, a pick stops it.
-  const [auto, setAuto] = useState(true)
-  const [hold, setHold] = useState(false)
+  // The stage moves to the next issue every 5 s; a picked issue stays for 12 s, then it moves on again.
+  // It waits only while the pointer is on the details card (its button must not change under a click)
+  // or someone is moving through it by keyboard.
+  const [wait, setWait] = useState({ ms: 5000 })
+  const [over, setOver] = useState(false)
+  const [keys, setKeys] = useState(false)
   useEffect(() => {
-    if (!auto || hold || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const id = setInterval(() => setSel((s) => (s + 1) % ISSUES.length), 5000)
-    return () => clearInterval(id)
-  }, [auto, hold])
-  const pick = (k) => { setSel(k); setAuto(false) }
+    if (over || keys || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const id = setTimeout(() => {
+      setSel((s) => (s + 1) % ISSUES.length)
+      setWait({ ms: 5000 })
+    }, wait.ms)
+    return () => clearTimeout(id)
+  }, [wait, over, keys])
+  const pick = (k) => { setSel(k); setWait({ ms: 12000 }) }
   const issue = ISSUES[sel]
   const title = t(`issues.${issue.slug}.title`)
   const ghostA = ISSUES[(sel + 3) % ISSUES.length].slug
@@ -79,7 +85,7 @@ export default function Issues() {
         </ul>
 
         {/* Computer: the list, the stage and what the post comes with. */}
-        <div onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)} className="hidden grid-cols-[minmax(280px,360px)_minmax(0,1fr)_minmax(320px,384px)] items-start gap-8 lg:grid">
+        <div onFocus={(e) => setKeys(e.target.matches(':focus-visible'))} onBlur={() => setKeys(false)} className="hidden grid-cols-[minmax(280px,360px)_minmax(0,1fr)_minmax(320px,384px)] items-start gap-8 lg:grid">
           <div role="radiogroup" aria-label={t('landing.issues.listLabel')} className="flex flex-col gap-1">
             {ISSUES.map((i, k) => {
               const on = k === sel
@@ -136,7 +142,7 @@ export default function Issues() {
             </div>
           </div>
 
-          <aside className="flex flex-col gap-4 rounded-[24px] border border-dark-line bg-[#1E1813] p-6">
+          <aside onMouseEnter={() => setOver(true)} onMouseLeave={() => setOver(false)} className="flex flex-col gap-4 rounded-[24px] border border-dark-line bg-[#1E1813] p-6">
             <span className="text-[15px] font-semibold text-[#F4A574]">{t('landing.issues.inPost')}</span>
             <h3 className="hd m-0 text-[38px] leading-none">{title}</h3>
             <p className="m-0 text-[16px] leading-[1.55] text-dark-muted">{t(`landing.issues.items.${issue.slug}`)}</p>

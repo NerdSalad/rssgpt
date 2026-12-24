@@ -98,7 +98,7 @@ function PostItem({ post, lang, onChange, onDelete }) {
         className="flex flex-col gap-2 text-left after:absolute after:inset-0 after:content-['']"
       >
         {post.headline && <span className="feed-hl line-clamp-2 font-serif text-[17px] leading-[1.55] font-bold whitespace-pre-line">{post.headline}</span>}
-        <span className="line-clamp-4 font-serif text-[15px] leading-[1.65] text-ink-2 whitespace-pre-line">{post.text}</span>
+        <span className="line-clamp-4 font-serif text-[15px] leading-[1.5] text-ink-2 sm:leading-[1.65] whitespace-pre-line">{post.text}</span>
         {post.tags?.length > 0 && <span className="truncate text-[14px] font-bold text-saffron-deep">{post.tags.join(' ')}</span>}
       </button>
 

@@ -22,35 +22,46 @@ export function DriftRow({ items, duration, reverse = false, render }) {
   useEffect(() => {
     const reduced = prefersReducedMotion()
     const dir = reverse ? 1 : -1
+    const track = trackRef.current
     let raf
-    let prev = performance.now()
+    let prev = 0
+    // Measured when it changes, not every frame: reading it makes the browser lay the page out again.
+    let copyW = track.scrollWidth / COPIES
+    const ro = new ResizeObserver(() => { copyW = track.scrollWidth / COPIES })
+    ro.observe(track)
     const tick = (now) => {
       const dt = Math.min(64, now - prev)
       prev = now
       const s = state.current
-      const track = trackRef.current
-      if (track) {
-        const copyW = track.scrollWidth / COPIES
-        if (!s.drag) {
-          if (!reduced && Math.abs(s.v) > 0.02) {
-            // A flick glides on and slows down.
-            s.x += s.v * dt
-            s.v *= Math.pow(0.94, dt / 16)
-          } else {
-            s.v = 0
-            if (!reduced && !s.paused && !document.hidden) s.x += (dir * copyW * dt) / (duration * 1000)
-          }
+      if (!s.drag) {
+        if (!reduced && Math.abs(s.v) > 0.02) {
+          // A flick glides on and slows down.
+          s.x += s.v * dt
+          s.v *= Math.pow(0.94, dt / 16)
+        } else {
+          s.v = 0
+          if (!reduced && !s.paused && !document.hidden) s.x += (dir * copyW * dt) / (duration * 1000)
         }
-        if (copyW > 0) {
-          while (s.x <= -copyW) s.x += copyW
-          while (s.x > 0) s.x -= copyW
-        }
-        track.style.transform = `translate3d(${s.x}px,0,0)`
       }
+      if (copyW > 0) {
+        while (s.x <= -copyW) s.x += copyW
+        while (s.x > 0) s.x -= copyW
+      }
+      track.style.transform = `translate3d(${s.x}px,0,0)`
       raf = requestAnimationFrame(tick)
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    // Only while the row is on screen, or nearly.
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf)
+      prev = performance.now()
+      if (e.isIntersecting) raf = requestAnimationFrame(tick)
+    }, { rootMargin: '200px' })
+    io.observe(track.parentElement)
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+      ro.disconnect()
+    }
   }, [duration, reverse])
 
   const s = state.current

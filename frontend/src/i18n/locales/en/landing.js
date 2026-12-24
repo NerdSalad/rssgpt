@@ -27,6 +27,7 @@ export default {
 
     check3: 'New narratives every day',
     flagAlt: 'The saffron Bhagwa Dhwaj flying over the Ram Mandir at sunrise',
+    place: 'Shri Ram Mandir, Ayodhya',
   },
   bands: {
     label: 'Values',

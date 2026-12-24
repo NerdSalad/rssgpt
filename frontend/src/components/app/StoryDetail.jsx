@@ -46,7 +46,7 @@ export default function StoryDetail({ story, loading, compact = false }) {
   const showBody = !compact || open
 
   return (
-    <article className={cx('flex flex-col rounded-[20px] border-[1.5px] bg-card', compact ? 'gap-2 border-line p-4' : 'gap-4 border-ink p-5 sm:p-7')}>
+    <article className={cx('flex flex-col rounded-[20px] border-[1.5px] bg-card', compact ? 'gap-2 border-line p-4' : 'gap-3 border-ink p-4 sm:gap-4 sm:p-7')}>
       {/* The Sangh's story has no strip: no party chip, label or speaker. */}
       {story.category !== 'sangh' && story.tenant !== 'rss' && (
         <div className="flex flex-wrap items-center gap-2">
@@ -60,19 +60,19 @@ export default function StoryDetail({ story, loading, compact = false }) {
         </div>
       )}
 
-      <h3 className={cx('m-0 font-serif font-bold text-ink', compact ? 'text-[21px] leading-[1.6]' : 'text-[clamp(26px,2.8vw,34px)] leading-[1.5]')}>
+      <h3 className={cx('m-0 font-serif font-bold text-ink', compact ? 'text-[19px] leading-[1.4] sm:text-[21px] sm:leading-[1.6]' : 'text-[22px] leading-[1.4] sm:text-[clamp(26px,2.8vw,34px)] sm:leading-[1.5]')}>
         {story.headline}
       </h3>
 
       {showBody && (
-        <div id={bodyId} className="flex flex-col gap-4">
-          {summary && <p className="m-0 font-serif text-[20px] leading-[1.95] font-medium text-ink-2 sm:text-[23px]">{summary}</p>}
-          {extra && <p className="m-0 border-t border-line pt-4 font-serif text-[19px] leading-[1.95] font-medium text-ink-2 sm:text-[21px]">{extra}</p>}
+        <div id={bodyId} className="flex flex-col gap-3 sm:gap-4">
+          {summary && <p className="m-0 font-serif text-[16.5px] leading-[1.6] font-medium text-ink-2 sm:text-[23px] sm:leading-[1.95]">{summary}</p>}
+          {extra && <p className="m-0 border-t border-line pt-3 font-serif text-[16.5px] leading-[1.6] font-medium text-ink-2 sm:pt-4 sm:text-[21px] sm:leading-[1.95]">{extra}</p>}
           {!summary && !extra && <p className="m-0 text-[15px] text-muted">{t('app.storyDetail.noSummary')}</p>}
         </div>
       )}
 
-      <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[13px] text-muted', !compact && 'border-t border-line pt-4')}>
+      <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[13px] text-muted', !compact && 'border-t border-line pt-2 sm:pt-4')}>
         {date && <span>{date}</span>}
         <span>{kind}</span>
         {showBody && <span>{t('app.storyDetail.minRead', { n: minutes })}</span>}

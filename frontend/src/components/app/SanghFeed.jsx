@@ -111,7 +111,7 @@ export default function SanghFeed({ stories, totalCount, loading, error, onSelec
           <h1 id="sangh-h" className="hd m-0 text-[clamp(30px,5.4vw,64px)] leading-[1] lg:text-[44px] min-[1280px]:text-[50px]">
             {t('app.sangh.title1')} <span className="text-saffron">{t('app.sangh.title2')}</span>
           </h1>
-          <p className="m-0 max-w-[680px] font-serif text-[18px] leading-[1.85] font-medium text-dark-text/90 sm:text-[21px] lg:text-[19px]">{t('app.sangh.sub')}</p>
+          <p className="m-0 max-w-[680px] font-serif text-[16.5px] leading-[1.6] font-medium text-dark-text/90 sm:text-[21px] sm:leading-[1.85] lg:text-[19px]">{t('app.sangh.sub')}</p>
         </div>
       </aside>
 
@@ -201,7 +201,7 @@ export default function SanghFeed({ stories, totalCount, loading, error, onSelec
                 <span className="flex items-center gap-2 text-[14px] text-muted">
                   <span className="rounded-full bg-saffron-tint px-2.5 py-0.5 text-[12.5px] font-semibold text-saffron-deep">{t('app.sangh.tag')}</span>
                 </span>
-                <span className={cx('feed-hl pb-1 font-serif font-bold leading-[1.5]', i === 0 ? 'line-clamp-3 text-[28px] sm:text-[31px]' : 'line-clamp-4 text-[22px] sm:text-[23px]')}>{s.headline}</span>
+                <span className={cx('feed-hl pb-1 font-serif font-bold leading-[1.5]', i === 0 ? 'line-clamp-3 text-[23px] sm:text-[31px]' : 'line-clamp-4 text-[20px] sm:text-[23px]')}>{s.headline}</span>
                 <span className="mt-auto">
                   <button
                     type="button"

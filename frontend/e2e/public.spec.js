@@ -7,25 +7,6 @@ const SIZES = [
   { name: 'desktop', width: 1440, height: 900 },
 ]
 
-// The hero's "Jai Shree Ram · Nation · Race · Culture" pill is one line at every width.
-for (const lang of ['hi', 'en']) {
-  for (const width of [320, 360, 390, 1440]) {
-    test(`landing hero pill is one line: ${lang} ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 })
-      await setLang(page, lang)
-      await blockRealOtp(page)
-      await page.goto('/')
-      await closeLangPopup(page)
-      const pill = page.locator('span.rounded-full', { hasText: lang === 'hi' ? 'जय श्री राम' : /Jai Shree Ram/i }).first()
-      await expect(pill).toBeVisible()
-      const box = await pill.boundingBox()
-      expect(box.height).toBeLessThan(44)
-      expect(box.x + box.width).toBeLessThanOrEqual(width)
-      expect(await pill.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
-    })
-  }
-}
-
 // The hero's two ticks ("Hindi and English", "New narratives every day") share one line on a phone.
 for (const lang of ['hi', 'en']) {
   test(`landing hero ticks: two, on one line (${lang}, 360px)`, async ({ page }) => {
@@ -42,6 +23,89 @@ for (const lang of ['hi', 'en']) {
     await expect(page.locator('section#top')).not.toContainText(/4 platforms|4 प्लेटफ़ॉर्म/)
   })
 }
+
+// The first screen: the button is on it without scrolling, and the header stays put as a compact pill.
+for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1024, 768], [1280, 720], [1440, 900]]) {
+  for (const lang of ['hi', 'en']) {
+    test(`landing first screen: ${lang} ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await setLang(page, lang)
+      await page.goto('/')
+      await closeLangPopup(page)
+      await expect(page.locator('.lp-hero-cta')).toBeInViewport({ ratio: 1 })
+      if (width < 1024) await expect(page.locator('[aria-controls="lp-menu"]')).toBeInViewport({ ratio: 1 })
+      await expectNoHorizontalOverflow(page)
+      const top = () => page.locator('main').evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY))
+      const before = await top()
+      await page.evaluate(() => window.scrollTo(0, 500))
+      await expect(page.locator('.lp-header')).toHaveClass(/is-scrolled/)
+      await expect(page.locator('.lp-header')).toBeInViewport({ ratio: 1 })
+      expect(await top()).toBe(before) // the compact header moves nothing below it
+    })
+  }
+}
+
+test('landing menu: focus moves in, the page behind is out of reach, Escape returns', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await setLang(page, 'en')
+  await page.goto('/')
+  await closeLangPopup(page)
+  const toggle = page.locator('[aria-controls="lp-menu"]')
+  await toggle.click()
+  await expect(page.locator('#lp-menu a').first()).toBeFocused()
+  await expect(page.locator('main')).toHaveAttribute('inert', '')
+  await page.keyboard.press('Escape')
+  await expect(toggle).toBeFocused()
+  await expect(page.locator('main')).not.toHaveAttribute('inert')
+  // Widened to a desktop with the menu open: it closes and lets the page go.
+  await toggle.click()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.locator('main')).not.toHaveAttribute('inert')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('landing: "Start writing" goes to /start through the curtain', async ({ page }) => {
+  await setLang(page, 'hi')
+  await page.goto('/')
+  await closeLangPopup(page)
+  await page.locator('.lp-hero-cta').click()
+  await expect(page.locator('.sb-ld')).toBeVisible()
+  await expect(page).toHaveURL(/\/start$/)
+  await expect(page.locator('.sb-ld')).toHaveCount(0)
+  await expect(page.locator('h1')).toBeVisible()
+})
+
+test('landing hero: with reduced motion everything is there at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await setLang(page, 'hi')
+  await page.goto('/')
+  await closeLangPopup(page)
+  for (const s of ['.lp-header', '.lp-hero h1', '.lp-hero-cta', '.lp-scene']) {
+    await expect(page.locator(s)).toBeVisible()
+    expect(await page.locator(s).evaluate((el) => getComputedStyle(el).opacity + getComputedStyle(el).animationName)).toBe('1none')
+  }
+})
+
+test('issues stage moves on by itself, and again after a pick with the pointer left on it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await setLang(page, 'en')
+  await page.goto('/')
+  await closeLangPopup(page)
+  const rows = page.locator('#issues [role="radio"]')
+  const on = () => rows.evaluateAll((els) => els.findIndex((el) => el.getAttribute('aria-checked') === 'true'))
+  const first = await on()
+  await expect.poll(on, { timeout: 8000 }).not.toBe(first)
+  await rows.nth(6).click()
+  await page.waitForTimeout(7000)
+  expect(await on()).toBe(6) // a pick is given time to be read
+  await expect.poll(on, { timeout: 8000 }).toBe(7)
+  await expect.poll(on, { timeout: 8000 }).toBe(8)
+  // Over the details card it waits.
+  await page.locator('#issues aside').hover()
+  const held = await on()
+  await page.waitForTimeout(6500)
+  expect(await on()).toBe(held)
+})
 
 // Phone landing: the two hero buttons share a line, the swipe rows move on their own,
 // and "Who will define Bharat?" stacks its cards as it does on a desktop.
@@ -102,7 +166,7 @@ for (const lang of ['hi', 'en']) {
       await expect(h1).toContainText(lang === 'hi' ? 'संगठित हों' : 'Unite and strengthen')
 
       // Every section renders.
-      for (const id of ['issues', 'voices', 'warroom', 'how', 'team', 'faq']) {
+      for (const id of ['issues', 'voices', 'how', 'team', 'faq']) {
         await expect(page.locator(`#${id}`)).toHaveCount(1)
       }
       // Scroll through so lazy images and reveals run, then check width.

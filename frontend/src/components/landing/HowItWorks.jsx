@@ -108,7 +108,7 @@ export default function HowItWorks() {
   const k = (key) => t(`landing.how.${key}`)
 
   return (
-    <section id="how" className="flex scroll-mt-20 flex-col gap-7 px-4 pb-[clamp(64px,8vw,120px)] sm:px-[clamp(16px,4vw,48px)]">
+    <section id="how" className="flex scroll-mt-20 flex-col gap-7 px-4 py-[clamp(64px,8vw,120px)] sm:px-[clamp(16px,4vw,48px)]">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <h2 className="hd lp-h2 text-[clamp(56px,8vw,128px)]">
           {k('h1')}

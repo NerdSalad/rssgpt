@@ -114,7 +114,7 @@ function Speaker({ story, className }) {
 
 /** A line or two of what the story says, under its headline: easy to read, not faint. */
 const Summary = ({ story, className }) =>
-  story.summary && story.summary !== story.headline ? <p className={cx('m-0 leading-[1.65] text-ink-2', className)}>{story.summary}</p> : null
+  story.summary && story.summary !== story.headline ? <p className={cx('m-0 leading-[1.5] text-ink-2 sm:leading-[1.65]', className)}>{story.summary}</p> : null
 
 function Written({ big = false }) {
   const { t } = useTranslation()
@@ -162,8 +162,8 @@ function GridCard({ story, lead, written, onSelect, i, span }) {
           <TopicTag story={story} cat={cat} big />
           {lead && <span className="rounded-full bg-[#F5A524] px-3 py-1 text-[15px] leading-tight font-semibold text-ink">{t('app.feed.top')}</span>}
         </span>
-        <span className={cx('feed-hl pb-1 font-serif leading-[1.5] font-bold', lead ? 'line-clamp-3 text-[28px] sm:text-[31px]' : 'line-clamp-3 text-[22px] sm:text-[23px]')}>{story.headline}</span>
-        <Summary story={story} className={lead ? 'line-clamp-2 text-[20px]' : 'line-clamp-2 text-[18.5px]'} />
+        <span className={cx('feed-hl pb-1 font-serif leading-[1.5] font-bold', lead ? 'line-clamp-3 text-[23px] sm:text-[31px]' : 'line-clamp-3 text-[20px] sm:text-[23px]')}>{story.headline}</span>
+        <Summary story={story} className={lead ? 'line-clamp-2 text-[17px] sm:text-[20px]' : 'line-clamp-2 text-[16.5px] sm:text-[18.5px]'} />
         <Speaker story={story} className={lead ? 'text-[15px]' : 'text-[14.5px]'} />
         <span className="mt-auto flex items-center gap-3">
           <WriteButton story={story} onSelect={onSelect} bg={cat.btn} fg="#fff" />

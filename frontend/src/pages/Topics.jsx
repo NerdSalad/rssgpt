@@ -122,7 +122,7 @@ function TopicCard({ topic, rank, i, lang, thumb, onOpen, wide = false }) {
         <span className="sr-only-sb">#{rank}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-2.5">
           <span className="feed-hl font-serif text-[21px] leading-[1.35] font-bold text-ink">{topic.name}</span>
-          {lead && <span className="line-clamp-2 text-[18px] leading-[1.6] font-medium text-ink-2 sm:text-[19px]">{lead.headline}</span>}
+          {lead && <span className="line-clamp-2 text-[16.5px] leading-[1.5] font-medium text-ink-2 sm:text-[19px] sm:leading-[1.6]">{lead.headline}</span>}
           <span className="mt-auto flex pt-1">
             <Split
               stories={topic.stories}
@@ -155,8 +155,8 @@ function StoryItem({ story, side, i, lang }) {
           <span className="min-w-0 flex-1 truncate">{story.source} · {story.time}</span>
           {story.heat != null && <HeatBars value={story.heat} on={c.c} />}
         </span>
-        <span className="feed-hl font-serif text-[21px] leading-[1.4] font-bold text-ink sm:text-[22px]">{story.headline}</span>
-        {story.summary && story.summary !== story.headline && <p className="m-0 line-clamp-2 text-[18px] leading-[1.6] font-medium text-ink-2">{story.summary}</p>}
+        <span className="feed-hl font-serif text-[20px] leading-[1.4] font-bold text-ink sm:text-[22px]">{story.headline}</span>
+        {story.summary && story.summary !== story.headline && <p className="m-0 line-clamp-2 text-[16.5px] leading-[1.5] font-medium text-ink-2 sm:text-[18px] sm:leading-[1.6]">{story.summary}</p>}
         <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
           <button
             type="button"

@@ -20,24 +20,86 @@
 [lang="hi"] .hd.lp-step-title,
 [lang="hi"] .hd.lp-faq-q { line-height: 1.25; }
 
-/* ───── Sticky header: hides on scroll down, returns on scroll up ───── */
+/* ───── Entrance: header, then the hero, in order (M2) ───── */
 
-.lp-header {
-  background: rgba(243, 238, 228, .94);
-  transition: transform .3s cubic-bezier(.16, 1, .3, 1);
+/* Plays as the arrival curtain wipes away, not behind it: held on its first frame
+   while the curtain is up, then --t0 lets the wipe reach the top of the page. */
+.lp-header, .lp-hero { --t0: 700ms; }
+.lp-in { animation: lp-in var(--dur, 500ms) calc(var(--t0) + var(--in, 0ms)) cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes lp-in { from { opacity: 0; transform: translateY(20px); } }
+.lp-hero .sb-line > span {
+  animation-duration: 750ms;
+  animation-delay: calc(var(--t0) + 180ms + var(--ln-delay, 0ms));
+  animation-timing-function: cubic-bezier(.22, 1, .36, 1);
 }
-.lp-header.is-hidden { transform: translateY(-100%); }
+body:has(.sb-ld:not(.is-out)) :is(.lp-header, .lp-in, .lp-hero-bg, .lp-hero .sb-line > span, [class^="dz-"]) { animation-play-state: paused; }
 
-/* Mobile menu: full-screen panel sliding down, links staggered in. */
+/* ───── Header: clear at the top, a compact dark glass pill once scrolled ───── */
+
+/* The bar keeps its 76px, so the page never shifts; only the pill behind it and
+   the logo change, on transform and opacity. */
+.lp-header {
+  --gutter: 16px;
+  transition: color .5s cubic-bezier(.22, 1, .36, 1);
+  animation: lp-header-in .5s var(--t0) cubic-bezier(.22, 1, .36, 1) backwards;
+}
+@keyframes lp-header-in { from { opacity: 0; transform: translateY(-16px); } }
+.lp-header::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 8px calc(var(--gutter) - 10px);
+  border: 1px solid rgba(243, 238, 228, .14);
+  border-radius: 999px;
+  background: rgba(21, 18, 14, .97);
+  box-shadow: 0 12px 32px -14px rgba(21, 18, 14, .5);
+  opacity: 0;
+  transform: translateY(-10px) scaleX(1.02);
+  transition: opacity .5s cubic-bezier(.22, 1, .36, 1), transform .5s cubic-bezier(.22, 1, .36, 1);
+}
+.lp-header.is-scrolled::before { opacity: 1; transform: none; }
+/* Smoked glass: the page shows through, blurred. Dark enough that the links still
+   read over the cream sections; browsers without the blur keep the solid pill. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .lp-header::before {
+    border-color: rgba(255, 255, 255, .16);
+    background: linear-gradient(180deg, rgba(46, 32, 20, .62), rgba(24, 17, 11, .7));
+    -webkit-backdrop-filter: blur(20px) saturate(1.9) brightness(.62);
+    backdrop-filter: blur(20px) saturate(1.9) brightness(.62);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 14px 34px -14px rgba(21, 18, 14, .5);
+  }
+}
+/* The round controls: one height, a hairline edge and a faint fill. */
+.lp-header .lp-ctl {
+  height: 46px;
+  min-width: 46px;
+  border: 1px solid rgba(21, 18, 14, .2);
+  background-color: rgba(255, 255, 255, .35);
+  transition: background-color .3s, border-color .3s;
+}
+.lp-header .lp-ctl.is-dark { border-color: rgba(255, 255, 255, .2); background-color: rgba(255, 255, 255, .07); }
+.lp-header a.lp-ctl:hover, .lp-header button.lp-ctl:hover { border-color: rgba(226, 97, 28, .6); background-color: rgba(226, 97, 28, .16); }
+/* The chosen language sits just inside the edge; its tap area stays 44px. */
+.lp-header .lp-ctl > button { border: 3px solid transparent; background-clip: padding-box; }
+.lp-header-logo { transform-origin: left center; transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
+.lp-header.is-scrolled .lp-header-logo { transform: scale(.88); }
+@media (min-width: 640px) {
+  .lp-header { --gutter: clamp(16px, 4vw, 48px); }
+  .lp-header::before { inset-inline: max(6px, calc(var(--gutter) - 22px)); }
+}
+
+/* Mobile menu: full-screen panel that fades and settles in, links staggered. */
 .lp-menu {
-  transform: translateY(-100%);
+  opacity: 0;
+  transform: translateY(-28px);
   visibility: hidden;
-  transition: transform .5s cubic-bezier(.16, 1, .3, 1), visibility 0s .5s;
+  transition: opacity .35s ease, transform .5s cubic-bezier(.22, 1, .36, 1), visibility 0s .5s;
 }
 .lp-menu.is-open {
+  opacity: 1;
   transform: none;
   visibility: visible;
-  transition: transform .5s cubic-bezier(.16, 1, .3, 1), visibility 0s;
+  transition: opacity .35s ease, transform .5s cubic-bezier(.22, 1, .36, 1), visibility 0s;
 }
 .lp-menu .lp-menu-item {
   opacity: 0;
@@ -51,43 +113,89 @@
   transition-delay: calc(120ms + var(--i, 0) * 60ms);
 }
 
-/* ───── Hero flag panel (M19) ───── */
+/* ───── Hero ───── */
 
-.lp-flag-panel {
-  height: 720px;
-  /* Dawn sky: pale at the top, warming towards the sun on the horizon. */
-  background:
-    radial-gradient(70% 55% at 62% 26%, rgba(255, 255, 255, .8), rgba(255, 255, 255, 0) 70%),
-    linear-gradient(180deg, #FBEFE2 0%, #FBE3CB 52%, #F8CFA4 100%);
-  box-shadow: 0 30px 70px rgba(21, 18, 14, .16);
-  animation: lp-rise 1.4s .2s cubic-bezier(.16, 1, .3, 1) both;
+/* Headline size: Hindi and English run to different lengths, so each has its own.
+   On a desktop the screen's height counts too, so the button stays on the first screen. */
+.lp-hero { --hero-size: min(14.6vw, 88px); }
+[lang="en"] .lp-hero { --hero-size: min(13vw, 84px); }
+.lp-hero .lp-h-hero { font-size: var(--hero-size); }
+[lang="en"] .lp-hero .lp-h-hero { line-height: .96; letter-spacing: -.02em; }
+.lp-hero-text { gap: 20px; }
+
+/* The first screen is the sky: paper at the top, where the header sits on it, warming
+   to the sun behind the temple. It starts under the header's 76px. */
+.lp-hero { margin-top: -76px; padding-top: 76px; }
+@media (min-width: 768px) {
+  .lp-hero {
+    background:
+      radial-gradient(58% 78% at var(--sun-x, 50%) 92%, rgba(249, 178, 102, .72), rgba(249, 178, 102, 0) 72%),
+      linear-gradient(180deg, #F3EEE4 0%, #F6EBDB 48%, #FADFC0 100%);
+  }
+  .lp-hero-text { margin-bottom: 500px; }
+  .lp-scene { right: 0; bottom: 68px; left: 0; height: 540px; }
 }
-@keyframes lp-rise { from { opacity: 0; transform: translateY(60px); } }
 
-/* The art (DhwajScene) fills the area above the caption; it waves on its own. */
-.lp-flag {
-  position: absolute;
-  inset: 24px 16px 0;
-  width: calc(100% - 32px);
-  height: calc(100% - 24px);
+/* The scene's layers (DhwajScene.jsx) share one 600 x 700 frame, standing on the ground line. */
+.dz-stage { position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 6 / 7; transform: translateX(-50%); }
+.dz-stage :is(div, svg) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dz-stage svg * { position: static; }
+
+/* The sunrise, in order. Everything rests at its final state. Transform and opacity
+   only, on whole layers, so none of it is redrawn while it moves. */
+.dz-sun { animation: dz-rise 1.7s var(--t0) cubic-bezier(.22, 1, .36, 1) backwards; }
+.dz-glow { animation: dz-fade 1.6s calc(var(--t0) + 200ms) ease backwards; }
+.dz-halo { transform-origin: 50% 80%; animation: dz-halo 1.6s calc(var(--t0) + 500ms) cubic-bezier(.22, 1, .36, 1) backwards; }
+.dz-mid { animation: dz-lift 1.2s calc(var(--t0) + 150ms) cubic-bezier(.22, 1, .36, 1) backwards; }
+.dz-temple { animation: dz-lift 1.1s calc(var(--t0) + 250ms) cubic-bezier(.22, 1, .36, 1) backwards; }
+.dz-pole { transform-origin: 21% 100%; animation: dz-pole .8s calc(var(--t0) + 550ms) cubic-bezier(.22, 1, .36, 1) backwards; }
+.dz-flag { transform-origin: 21.3% 31%; will-change: transform; animation: dz-unfurl 1.2s calc(var(--t0) + 1050ms) cubic-bezier(.22, 1, .36, 1) backwards; }
+.dz-rays { transform-origin: 50% 80%; animation: dz-turn 240s linear infinite; }
+.dz-birds { transform: translate(78%, 21%); animation: dz-fly 34s calc(var(--t0) + 2.2s) linear infinite backwards; }
+@keyframes dz-rise { from { transform: translateY(33%); } }
+@keyframes dz-fade { from { opacity: 0; } }
+@keyframes dz-halo { from { opacity: 0; transform: scale(.7); } }
+@keyframes dz-lift { from { opacity: 0; transform: translateY(10%); } }
+@keyframes dz-pole { from { transform: scaleY(0); } }
+@keyframes dz-unfurl { from { opacity: 0; transform: scaleX(.04); } 30% { opacity: 1; } }
+@keyframes dz-turn { to { transform: rotate(360deg); } }
+@keyframes dz-fly {
+  from { opacity: 0; transform: translate(115%, 47%); }
+  8%, 80% { opacity: .75; }
+  to { opacity: 0; transform: translate(-10%, 3%); }
 }
+/* Depth with a mouse: Hero.jsx moves these three. */
+.dz-far, .dz-mid, .dz-temple { transition: translate .9s cubic-bezier(.22, 1, .36, 1); }
 
-/* Phones: the hero art as a background (Hero.jsx). */
+/* Phones: the art as a background, behind the text (Hero.jsx). */
 .lp-hero-bg {
-  opacity: .75;
-  -webkit-mask-image: linear-gradient(to left, #000 12%, rgba(0, 0, 0, .75) 55%, rgba(0, 0, 0, .3) 100%), linear-gradient(to top, rgba(0, 0, 0, .12) 0%, rgba(0, 0, 0, .5) 26%, #000 56%);
+  opacity: .58;
+  -webkit-mask-image: linear-gradient(to left, #000 12%, rgba(0, 0, 0, .75) 55%, rgba(0, 0, 0, .3) 100%), linear-gradient(to top, rgba(0, 0, 0, .12) 0%, rgba(0, 0, 0, .4) 26%, #000 56%);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to left, #000 12%, rgba(0, 0, 0, .75) 55%, rgba(0, 0, 0, .3) 100%), linear-gradient(to top, rgba(0, 0, 0, .12) 0%, rgba(0, 0, 0, .5) 26%, #000 56%);
+  mask-image: linear-gradient(to left, #000 12%, rgba(0, 0, 0, .75) 55%, rgba(0, 0, 0, .3) 100%), linear-gradient(to top, rgba(0, 0, 0, .12) 0%, rgba(0, 0, 0, .4) 26%, #000 56%);
   mask-composite: intersect;
+  animation: lp-hero-bg 1.4s calc(var(--t0) + 150ms) cubic-bezier(.22, 1, .36, 1) both;
 }
-/* The curtain makes #root inert while it is up; the art sharpens once it lifts. */
-#root:not([inert]) .lp-hero-bg { animation: lp-hero-bg 1.6s .15s cubic-bezier(.22, 1, .36, 1) both; }
-@keyframes lp-hero-bg { from { opacity: 0; filter: blur(14px); transform: scale(1.06); } }
+@keyframes lp-hero-bg { from { opacity: 0; transform: scale(1.06); } }
 
-@media (max-width: 767px) {
-  .lp-flag-panel { height: 460px; border-radius: 24px; }
-  .lp-flag { inset: 12px 8px 0; width: calc(100% - 16px); height: calc(100% - 12px); }
+@media (min-width: 1024px) {
+  .lp-hero { --hero-size: clamp(60px, min(7.4vw, 17svh - 42px), 132px); --sun-x: 74%; min-height: min(100svh, 1000px); }
+  [lang="en"] .lp-hero { --hero-size: clamp(56px, min(6.9vw, 16.5svh - 52px), 120px); }
+  .lp-hero-text { width: 50%; margin-bottom: 0; gap: clamp(14px, 2.4svh, 26px); }
+  /* The finial stays clear of the header. */
+  .lp-scene { right: clamp(0px, 2vw, 60px); left: auto; height: calc(100% - 68px - 62px); aspect-ratio: 6 / 7; }
 }
+
+/* Short laptop screens: tighter text, so the ledge stays on the first screen. */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .lp-hero-text { gap: 12px; }
+  .lp-hero .lp-hero-sub { font-size: 18px; line-height: 1.5; }
+}
+
+/* The button: a little lift in scale and glow; the arrow's slide is RollButton's own. */
+.sb-btn.lp-hero-cta { transition: background-color .3s, box-shadow .3s, transform .3s cubic-bezier(.22, 1, .36, 1); }
+.sb-btn.lp-hero-cta:not(:disabled):hover { background-color: #EC6D27; transform: scale(1.02); box-shadow: 0 16px 30px -14px rgba(226, 97, 28, .85); }
+.sb-btn.lp-hero-cta:not(:disabled):active { transform: scale(.98); }
 
 /* ───── Rows in the Why RSS-GPT cards ───── */
 
@@ -199,7 +307,7 @@
 /* ───── Reduced motion: static, final state ───── */
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-flag-panel, .lp-flag, .lp-stack-card, .lp-demo, .lp-px { animation: none !important; transform: none !important; }
+  .lp-stack-card, .lp-demo, .lp-px { animation: none !important; transform: none !important; }
   .lp-menu .lp-menu-item { opacity: 1; transform: none; }
 }
 

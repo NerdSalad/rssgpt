@@ -125,6 +125,8 @@
 .feed-row:focus-within .feed-hl { transform: translateX(4px); color: var(--cat-deep); }
 /* Headlines are Hindi in either app language, so they always get the room their matras need. */
 .feed-hl { line-height: 1.62; }
+/* Phones: as tight as the finished post (PostCard); the padding keeps the first line's matras from being cut. */
+@media (max-width: 639px) { .feed-hl { line-height: 1.4; padding-top: .24em; } }
 [lang="hi"] .feed-h1 { line-height: 1.15; }
 [lang="en"] .feed-h1 { text-transform: uppercase; }
 
