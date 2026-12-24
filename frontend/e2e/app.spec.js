@@ -152,7 +152,8 @@ function fakeBackend() {
     }
     if (path === '/posts/generate') {
       state.generateBodies.push(body)
-      if (state.posts.some((p) => p.news_id === body.news_id)) {
+      // `state.unlimited`: the server's UNLIMITED_POSTS, a story written as often as wanted.
+      if (!state.unlimited && state.posts.some((p) => p.news_id === body.news_id)) {
         return json({ detail: { error: 'duplicate_news_today', message: 'dup' } }, 409)
       }
       const p = {
@@ -628,13 +629,13 @@ test('/write feed: the opposition tab filters by party from one dropdown (All, C
   await expect(page.getByText('Party story')).toHaveCount(0)
   await expect(page.getByText(/Congress story/)).toHaveCount(2)
   await expect(page.getByText('SP story one')).toHaveCount(1)
-  await choose('Samajwadi Party')
+  await choose('Samajwadi Party (1)')
   await expect(page.getByText('SP story one')).toHaveCount(1)
   await expect(page.getByText(/Congress story/)).toHaveCount(0)
-  await choose('Congress')
+  await choose('Congress (2)')
   await expect(page.getByText(/Congress story/)).toHaveCount(2)
   await expect(page.getByText('SP story one')).toHaveCount(0)
-  await choose('All opposition')
+  await choose('All opposition (3)')
   await expect(page.getByText('SP story one')).toHaveCount(1)
   await expect(page.getByText(/Congress story/)).toHaveCount(2)
 })
@@ -656,13 +657,13 @@ test('/write feed: an opposition story shows once, and a party only lists the st
   await page.goto('/write')
   await page.getByRole('radio', { name: /Opposition narratives/ }).click()
   const choose = (name) => pick(page, 'Filter opposition stories', name)
-  await choose('Samajwadi Party')
+  await choose('Samajwadi Party (2)')
   await expect(page.getByText('SP national story')).toHaveCount(1)
   // The SP's national story is not copied under a state.
   await page.getByRole('radio', { name: /State/ }).click()
   await expect(page.getByText('SP national story')).toHaveCount(0)
   // The Congress: Uttar Pradesh only, no Madhya Pradesh in the list (its only MP story is the BJP's).
-  await choose('Congress')
+  await choose('Congress (2)')
   await expect(page.getByText('Congress UP story')).toHaveCount(1)
   const states = page.getByRole('combobox', { name: 'Pick a state' })
   await states.click()
@@ -675,7 +676,7 @@ test('/write feed: an opposition story shows once, and a party only lists the st
   await expect(page.locator('.party-mark')).toHaveCount(1)
   expect(await page.locator('.party-mark').first().evaluate((el) => el.style.getPropertyValue('--mark'))).toContain('inc-hand')
   await page.getByRole('radio', { name: /National/ }).click()
-  await choose('All opposition')
+  await choose('All opposition (2)')
   await expect(page.getByText('SP national story')).toBeVisible()
   expect(await page.locator('.party-mark').first().evaluate((el) => el.style.getPropertyValue('--mark'))).toContain('sp-cycle')
   await page.waitForTimeout(900)
@@ -1248,6 +1249,11 @@ test('a BJP post of two pages: the couplet and the hook on the card, the title a
   await expect(headlineTab).toHaveAttribute('aria-selected', 'false')
   await headlineTab.click()
   await expect(headlineTab).toHaveAttribute('aria-selected', 'true')
+  // Beside them, a fresh post on the same story (the server lets a story be written again), which opens as its image again.
+  api.state.unlimited = true
+  await page.getByRole('button', { name: 'Regenerate narrative' }).click()
+  await expect.poll(() => api.state.posts.length).toBe(2)
+  await expect(page.getByRole('button', { name: 'Download all 2 images (zip)' })).toBeEnabled({ timeout: 15_000 })
   // On a phone the same row, still one image wide.
   await page.setViewportSize({ width: 390, height: 800 })
   // The post's words on a phone: tight type and gaps, so a two-page post does not need endless scrolling.

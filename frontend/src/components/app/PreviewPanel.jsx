@@ -519,7 +519,15 @@ export default function PreviewPanel({
               ),
             })),
           ]}
-        />
+        >
+          {/* The next post on this story without leaving the image: its next angle, or (a two page post, which has none) a fresh draft. */}
+          {topic && (
+            <button type="button" onClick={onNextAngle} className="inline-flex min-h-12 items-center gap-2 rounded-full border-[1.5px] border-ink bg-saffron-tint px-4 text-[15px] font-semibold text-ink hover:bg-paper-2">
+              <Icons.Refresh size={18} />
+              {frame ? t('app.angle.button') : t('app.write.regen')}
+            </button>
+          )}
+        </SlideCarousel>
         </>
       ) : post ? (
         <div className="flex flex-col gap-2">

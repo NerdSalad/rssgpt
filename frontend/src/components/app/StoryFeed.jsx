@@ -397,6 +397,14 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
     return c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stories, tab, oppositionTenant, when, todayKey, yesterdayKey])
+  // How many stories each opposition party has, for the level, the state and the days in view.
+  const partyCounts = useMemo(() => {
+    const c = { '': 0, congress: 0, samajwadi: 0, jansuraaj: 0 }
+    for (const s of levelStories) if (s.category === 'opposition' && inWhen(s)) { c[''] += 1; c[s.tenant] = (c[s.tenant] || 0) + 1 }
+    return c
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [levelStories, when, todayKey, yesterdayKey])
+  const partyOptions = ['', ...Object.keys(OPPOSITION_PARTY)].map((p) => ({ value: p, label: `${t(`app.feed.oppositionFilter.${p || 'all'}`)} (${partyCounts[p]})` }))
   const regionsShown = useMemo(() => regionList.map((r) => ({
     ...r,
     count: stateStories.filter((s) => s.region === r.region && s.category === tab && inParty(s) && inWhen(s)).length,
@@ -572,12 +580,7 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
       ariaLabel={t('app.feed.oppositionFilter.label')}
       value={oppositionTenant}
       onChange={(v) => { setOppositionTenant(v); resetPage() }}
-      options={[
-        { value: '', label: t('app.feed.oppositionFilter.all') },
-        { value: 'congress', label: t('app.feed.oppositionFilter.congress') },
-        { value: 'samajwadi', label: t('app.feed.oppositionFilter.samajwadi') },
-        { value: 'jansuraaj', label: t('app.feed.oppositionFilter.jansuraaj') },
-      ]}
+      options={partyOptions}
       fit
       className="shrink-0"
       buttonClassName="h-11 border-[1.5px] border-line font-semibold"
@@ -917,9 +920,9 @@ export default function StoryFeed({ stories, loading, error, tab, onTab, level =
             <fieldset className="m-0 border-0 p-0">
               <legend className="mb-2.5 p-0 text-[14px] font-semibold text-ink-2">{t('app.feed.oppositionFilter.label')}</legend>
               <div role="radiogroup" aria-label={t('app.feed.oppositionFilter.label')} className="flex flex-wrap gap-2">
-                {[['', 'all'], ['congress', 'congress'], ['samajwadi', 'samajwadi'], ['jansuraaj', 'jansuraaj']].map(([value, key]) => (
-                  <Chip key={key} on={oppositionTenant === value} onClick={() => { setOppositionTenant(value); resetPage() }}>
-                    {t(`app.feed.oppositionFilter.${key}`)}
+                {partyOptions.map(({ value, label }) => (
+                  <Chip key={value} on={oppositionTenant === value} onClick={() => { setOppositionTenant(value); resetPage() }}>
+                    {label}
                   </Chip>
                 ))}
               </div>

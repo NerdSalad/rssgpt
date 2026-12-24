@@ -6,8 +6,9 @@ import { cx, prefersReducedMotion } from '../sb'
  * The card and its "in detail" slides side by side, one in view at a time, swiped or moved with
  * the named buttons under them ("Headline", "Vistar se"), which say what each image is.
  * `slides` is a list of { key, label, node }; with one, there is nothing to move and no buttons.
+ * `children` (a button) sits beside the named buttons.
  */
-export default function SlideCarousel({ slides, className }) {
+export default function SlideCarousel({ slides, className, children = null }) {
   const { t } = useTranslation()
   const track = useRef(null)
   const [at, setAt] = useState(0)
@@ -59,8 +60,9 @@ export default function SlideCarousel({ slides, className }) {
         ))}
       </div>
 
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
       {count > 1 && (
-        <div role="tablist" aria-label={t('app.image.slideCarousel')} className="mx-auto flex max-w-full gap-1 rounded-full border-[1.5px] border-ink bg-card p-1">
+        <div role="tablist" aria-label={t('app.image.slideCarousel')} className="flex max-w-full gap-1 rounded-full border-[1.5px] border-ink bg-card p-1">
           {slides.map((s, i) => (
             <button
               key={s.key}
@@ -78,6 +80,8 @@ export default function SlideCarousel({ slides, className }) {
           ))}
         </div>
       )}
+      {children}
+      </div>
     </div>
   )
 }
