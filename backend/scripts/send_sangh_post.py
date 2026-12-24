@@ -2,7 +2,8 @@
 Mail one Sangh post to a swayamsevak, ready to share: the headline card and the "विस्तार से" slide
 as two images, with the caption (couplet, words) and six or seven Hindi hashtags in the mail.
 
-The newest Sangh story that has not been mailed to this address yet is written up by the Sangh
+Each day takes the subject (THEMES: family, environment, education...) mailed longest ago, and the
+newest story on it that has not been mailed to this address yet. It is written up by the Sangh
 writer (the same one the app uses: couplet, at most 45 words, no party, no names), drawn with the
 app's own card code (render_sangh_post.mjs), and sent over the SMTP the contact form uses. What was
 sent is logged in the sangh_mail_log collection, so the next run takes the next story.
@@ -37,8 +38,24 @@ from backend.services.posts_service import PostsService
 LOG = "sangh_mail_log"
 RENDER = Path(__file__).with_name("render_sangh_post.mjs")
 TARGET_TAGS = 7
-FRESH_DAYS = 7  # how far back a topic may be
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+# The subjects that take turns, one a day.
+THEMES = {
+    "परिवार और संस्कार": r"परिवार|कुटुंब|कुटुम्ब|संस्कार|बच्च|अभिभावक|माता-पिता",
+    "पर्यावरण और जल": r"पर्यावरण|जल संरक्षण|नदिय|प्रकृति|वृक्ष|पेड़|प्लास्टिक",
+    "शिक्षा और ज्ञान": r"शिक्षा|शिक्षक|विद्यार्थ|ज्ञान परंपरा|विज्ञान",
+    "सेवा और परोपकार": r"सेवा|परोपकार|आपदा राहत|करुणा",
+    "स्वदेशी और रोज़गार": r"स्वदेशी|आत्मनिर्भर|स्वावलंबन|रोज़?गार|उद्यम",
+    "युवा और खेल": r"युवा|खेल|ओलंपिक|नई पीढ़ी",
+    "स्वास्थ्य, योग और नशा मुक्ति": r"स्वास्थ्य|(?:^|\s)योग(?=\s|$)|नशा|नशे|आयुर्वेद",
+    "भाषा, कला और साहित्य": r"मातृभाषा|भाषा|(?<!सु)संस्कृत(?!ि)|साहित्य|(?:^|\s)कला(?=\s|$)",
+    "किसान और गाँव": r"किसान|खेती|कृषि|गाँव|गांव|(?<!सं)ग्राम",
+    "नागरिक कर्तव्य और अनुशासन": r"नागरिक कर्तव्य|कर्तव्य|अनुशासन|स्वच्छता",
+    "इतिहास और महापुरुष": r"इतिहास|शिवाजी|स्वतंत्रता संग्राम|बलिदान|जयंती|वीरांगना",
+    "नारी शक्ति": r"नारी|महिला|बेटिय|बहन|मातृशक्ति",
+}
+# Unity was in nearly every mail: a story about it is on no subject of the rotation.
+UNITY = re.compile(r"एकता|एकात्म|अखंड|राष्ट्रवाद|संगठित")
 
 
 def _same_topic(card: dict, sent: list[dict]) -> bool:
@@ -52,15 +69,30 @@ def _same_topic(card: dict, sent: list[dict]) -> bool:
     return False
 
 
+def theme_of(doc: dict) -> str:
+    """The subject of THEMES the headline names; "" for none, or for a story on unity. The tags are too
+    loose for it: a story tagged संस्कार is often about something else."""
+    head = doc.get("headline") or ""
+    if UNITY.search(" ".join([head, *(doc.get("tags") or [])])):
+        return ""
+    return next((name for name, words in THEMES.items() if re.search(words, head)), "")
+
+
+def themes_in_turn(sent: list[dict]) -> list[str]:
+    """Every subject, the one mailed longest ago (or never) first. `sent` is newest first."""
+    used = [r.get("theme") or theme_of(r) for r in sent]
+    return sorted(THEMES, key=lambda t: -(used.index(t) if t in used else len(used)))
+
+
 def _as_story(card: dict) -> dict:
     """A topic card in the shape the Sangh writer reads (headline, summary, grounding text, no quote)."""
     return {**card, "description": "", "quote": "", "context": card.get("note") or "", "src": "topic_cards"}
 
 
 def pick_story(tos: list[str], story_id: str | None) -> dict | None:
-    """The newest topic of the last few days that has not been mailed to this address, and is not a
-    repeat of one that was (same headline or hashtags, even from another source). No party, election
-    or politician in it (the Sangh writer's own rule). With none left, the newest unsent Sangh archive story."""
+    """The newest unsent story on the subject whose turn it is, from the Sangh's own stories: the party
+    feed's cards made every mail read alike. Never a repeat, a party, an election or a politician.
+    With no subject left, the newest unsent story."""
     from bson import ObjectId
 
     if story_id:
@@ -69,15 +101,20 @@ def pick_story(tos: list[str], story_id: str | None) -> dict | None:
             if doc:
                 return _as_story(doc) if coll == "topic_cards" else {**doc, "src": coll}
         return None
-    sent = list(db[LOG].find({"to": {"$in": tos}}, {"news_oid": 1, "headline": 1, "tags": 1}))
+    sent = list(db[LOG].find({"to": {"$in": tos}}, {"news_oid": 1, "headline": 1, "tags": 1, "theme": 1}, sort=[("sent_at", -1)]))
     done = [r["news_oid"] for r in sent]
-    since = datetime.now() - timedelta(days=FRESH_DAYS)
-    cards = db["topic_cards"].find({"published_at": {"$gte": since}, "_id": {"$nin": done}}, sort=[("published_at", -1)])
-    for card in cards:
-        if POLITICAL.search(" ".join(str(card.get(k) or "") for k in ("headline", "summary", "note", "hashtags"))):
-            continue
-        if not _same_topic(card, sent):
-            return _as_story(card)
+    light = {k: 1 for k in ("headline", "summary", "tags")}  # whole stories take minutes to read
+    archive = db["sangh_news"].find({"_id": {"$nin": done}}, light, sort=[("published_at", -1)])
+    first: dict[str, dict] = {}  # each subject's newest story
+    for story in archive:
+        theme = theme_of(story)
+        if theme and theme not in first and not POLITICAL.search(f"{story['headline']} {story.get('summary')}") and not _same_topic(story, sent):
+            first[theme] = story
+            if len(first) == len(THEMES):
+                break
+    for theme in themes_in_turn(sent):
+        if theme in first:
+            return {**pick_story(tos, str(first[theme]["_id"])), "theme": theme}
     doc = db["sangh_news"].find_one({"_id": {"$nin": done}}, sort=[("published_at", -1)])
     return {**doc, "src": "sangh_news"} if doc else None
 
@@ -91,7 +128,13 @@ def write_post(doc: dict) -> dict:
         "target_platform": "WhatsApp", "content_length": "A rhyming couplet, then at most 45 words, then three hashtags",
         "formality_level": "Formal", "hashtags": "Exactly three, in Hindi", "regional_context": "National (India)", "language": "Hindi",
     }
-    text = svc._write_sangh(doc, profile, language="hi", temperature=0.7)
+    theme = doc.get("theme")
+    note = (
+        f"Today's subject is {theme}. Keep the couplet, the words and the hashtags on it, with something a family "
+        "can do about it. Do not turn it into a post on national unity, organising society or nation building; "
+        "the words राष्ट्र, एकता and संगठित at most once in all."
+    ) if theme else None
+    text = svc._write_sangh(doc, profile, language="hi", temperature=0.7, refinement_note=note)
     parts = svc._sangh_parts(text, doc)
     blocks = [b.strip() for b in re.split(r"\n\s*\n", text.strip()) if b.strip()]
     own = blocks[-1].split() if blocks and all(w.startswith("#") for w in blocks[-1].split()) else []
@@ -183,6 +226,7 @@ def main() -> int:
     if not doc:
         print("no Sangh story is left to send", flush=True)
         return 0
+    print(f"subject: {doc.get('theme') or 'none'}", flush=True)
     print(f"story: {doc['headline']} ({str(doc.get('published_at'))[:10]})", flush=True)
     post = write_post(doc)
     print(f"post:\n{post['couplet']}\n\n{post['body']}\n\n{' '.join(post['tags'])}", flush=True)
@@ -202,7 +246,7 @@ def main() -> int:
             failed += 1
             print(f"FAILED for {to}: {exc}", flush=True)
             continue
-        db[LOG].insert_one({"news_oid": doc["_id"], "to": to, "sent_at": datetime.now(timezone.utc), "headline": doc.get("headline"), "tags": doc.get("hashtags") or [], "src": doc.get("src")})
+        db[LOG].insert_one({"news_oid": doc["_id"], "to": to, "sent_at": datetime.now(timezone.utc), "headline": doc.get("headline"), "tags": doc.get("hashtags") or [], "src": doc.get("src"), "theme": doc.get("theme")})
         print(f"sent to {to}", flush=True)
     return 1 if failed else 0
 
