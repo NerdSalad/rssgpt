@@ -1286,7 +1286,7 @@ test('the rail greets on three lines, the whole name on its own, the badge as ta
   await phone.screenshot({ path: `${SHOTS}/rail-greeting-phone.png` })
 })
 
-test('image card: the stage poster, five leaders set and two more the writer adds, no leader in front, one look', async ({ page }) => {
+test('image card: the stage poster, five leaders set and up to four more the writer adds, no leader in front, one look', async ({ page }) => {
   // Drawing the 8K file takes a while on CI's runners.
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -1298,25 +1298,29 @@ test('image card: the stage poster, five leaders set and two more the writer add
   const preview = page.getByLabel('The narrative as an image')
   await expect(preview).toBeVisible()
   await page.getByRole('radio', { name: 'Stage poster' }).click()
-  await expect(page.getByText('Add more leaders (0 to 2)')).toBeVisible()
+  await expect(page.getByText('Add more leaders (0 to 4)')).toBeVisible()
   await expect(page.getByText(/Main leaders/)).toHaveCount(0)
   await expect(page.getByRole('radio', { name: 'Dark' })).toHaveCount(0)
-  // Room for six: three more join the three by default.
   await expect(page.getByText(/Narendra Modi in the middle, with Yogi Adityanath, Amit Shah, Rajnath Singh, Nitin Gadkari, always/)).toBeVisible()
   // Of the default three, Yogi ji and Rajnath ji are set on this card: Atal ji is the writer's one.
-  await expect(page.getByText('1/2')).toBeVisible()
+  await expect(page.getByText('1/4')).toBeVisible()
   await page.getByRole('combobox', { name: '+ Add a leader' }).click()
   await expect(page.getByRole('option', { name: 'Amit Shah' })).toHaveCount(0)
   await page.getByRole('option', { name: 'J. P. Nadda' }).click()
-  await expect(page.getByText('2/2')).toBeVisible()
-  // A list saved with the set leaders in it (as before they were set) still leaves the writer two.
+  for (const name of ['Shivraj Singh Chouhan', 'Jyotiraditya Scindia']) {
+    await page.getByRole('combobox', { name: '+ Add a leader' }).click()
+    await page.getByRole('option', { name }).click()
+  }
+  await expect(page.getByText('4/4')).toBeVisible()
+  await expect(page.getByText('4 leaders added')).toBeVisible()
+  // A list saved with the set leaders in it (as before they were set) still leaves the writer four.
   await page.evaluate(() => localStorage.setItem('rssgpt.bjpCard', JSON.stringify({ template: 'stage', front: ['modi', 'shah'], team: ['yogi', 'shah', 'rajnath', 'gadkari'] })))
   await page.reload()
   await toImage(page)
-  await expect(page.getByText('0/2')).toBeVisible()
+  await expect(page.getByText('0/4')).toBeVisible()
   await page.getByRole('combobox', { name: '+ Add a leader' }).click()
   await page.getByRole('option', { name: 'J. P. Nadda' }).click()
-  await expect(page.getByText('1/2')).toBeVisible()
+  await expect(page.getByText('1/4')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Download all 2 images (zip)' })).toBeEnabled({ timeout: 15_000 })
   await preview.scrollIntoViewIfNeeded()
   await page.screenshot({ path: `${SHOTS}/image-stage.png` })
@@ -1414,8 +1418,19 @@ test('a written narrative opens as its image first; the text is one button away 
   await page.getByRole('button', { name: 'Text narrative →', exact: true }).click()
   await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
   await expect(page.getByLabel('The narrative as an image')).toHaveCount(0)
+  // Turning a tablet swaps the phone and desktop layouts: the words stay the words, and the image stays the image.
+  const wide = async (w) => {
+    await page.setViewportSize({ width: w, height: 844 })
+    await expect(page.getByRole('heading', { name: 'What next' })).toHaveCount(w >= 1024 ? 1 : 0)
+  }
+  await wide(1100)
+  await expect(page.getByText('सेवा केंद्र खुला', { exact: false }).first()).toBeVisible()
+  await expect(page.getByLabel('The narrative as an image')).toHaveCount(0)
+  await wide(390)
   // And back to the image.
   await toImage(page)
+  await expect(page.getByLabel('The narrative as an image')).toBeVisible()
+  await wide(1100)
   await expect(page.getByLabel('The narrative as an image')).toBeVisible()
 })
 

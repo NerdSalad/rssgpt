@@ -73,6 +73,8 @@ export default function PreviewPanel({
   exitImage = 0,
   // Bumped when a narrative has just been written: it opens as its image.
   openImage = 0,
+  // Whether the page was showing the image: kept when the panel is made again (phone and desktop layouts swap).
+  imageOpen = false,
 }) {
   const { t } = useTranslation()
   const [copied, copy] = useCopy()
@@ -104,7 +106,7 @@ export default function PreviewPanel({
 
   // "Make an image": the post shown as its image card in place of the text,
   // with the image's options below it. A Sangh post gets the Sangh's card.
-  const [imageFor, setImageFor] = useState(null)
+  const [imageFor, setImageFor] = useState(imageOpen && post ? post.id : null)
   const [look, setLook] = useState('dark')
   const imageMode = Boolean(post && imageFor === post.id)
   // The page hides the story and the platform while the image is shown.
@@ -118,7 +120,7 @@ export default function PreviewPanel({
     setImageFor(null)
   }, [exitImage])
   // A freshly written narrative opens as its image (once drawn it is sent to the team's monitor, as "Make an image" does).
-  const seenOpen = useRef(0)
+  const seenOpen = useRef(openImage)
   const openPending = useRef(false)
   useLayoutEffect(() => {
     if (!openImage || generating || refining || translating || !post || seenOpen.current === openImage) return

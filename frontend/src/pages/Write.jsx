@@ -471,6 +471,7 @@ export default function Write() {
       onImageMode={setImageOpen}
       exitImage={exitImage}
       openImage={openImage}
+      imageOpen={imageOpen}
       tagsSaving={tagsSaving}
       tagsError={tagsError}
       role={myRole}

@@ -60,7 +60,7 @@ export default {
       },
       frontBanner: 'The leader in the large photo, right',
       teamBanner: 'Leaders in the square photos on top (0 to 4)',
-      teamStage: 'Add more leaders (0 to 2)',
+      teamStage: 'Add more leaders (0 to 4)',
       stageMiddle: '{{name}} in the middle, with {{others}}, always. Leaders you add go at the two ends.',
       front: 'Main leaders, in the two big circles (none puts the lotus there)',
       front1: 'First',

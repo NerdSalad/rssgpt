@@ -1444,7 +1444,7 @@ async function drawStage(canvas, {
   canvas.height = Math.round(HT * scale);
   const ctx = canvas.getContext('2d');
   await loadFonts();
-  const tileSrc = (Array.isArray(teamSrc) ? teamSrc : []).filter(Boolean).slice(0, 6);
+  const tileSrc = (Array.isArray(teamSrc) ? teamSrc : []).filter(Boolean).slice(0, 8);
   // The leader in the middle tile, larger (Modi ji on this card; data/bjpLeaders.stageLeaders).
   const midSrc = Array.isArray(front) ? front.filter(Boolean)[0] || '' : '';
   const [logo, meImg, mandir, midImg, ...tileImgs] = await Promise.all([
@@ -1501,12 +1501,15 @@ async function drawStage(canvas, {
 
   // ── The leaders across the top: the middle one larger, the rest either side ──
   {
-    const S = L.tileS;
+    // More than seven leaders: every tile a little smaller, so the row stays on the card.
+    const count = tiles.length + (midImg ? 1 : 0);
+    const k = Math.min(1, (SIZE - 48 - (count - 1) * L.gap) / ((count - 1) * L.tileS + L.bigS));
+    const S = L.tileS * k;
     // Modi ji stands larger only with an odd number of leaders (he is then the middle one); with an even number he is as tall as the rest.
-    const odd = (tiles.length + (midImg ? 1 : 0)) % 2 === 1;
-    const B = midImg ? (odd ? L.bigS : S) : 0;
-    // Split as the list comes (data/bjpLeaders.stageLeaders): the writer's first
-    // and two set leaders on the left, the other two set and the writer's second on the right.
+    const odd = count % 2 === 1;
+    const B = midImg ? (odd ? L.bigS * k : S) : 0;
+    // Split as the list comes (data/bjpLeaders.stageLeaders): half of the
+    // writer's own and two set leaders on the left, the other two set and the rest on the right.
     const half = Math.ceil(tiles.length / 2);
     const row = [...tiles.slice(0, half).map((img) => [img, S]), ...(midImg ? [[midImg, B]] : []), ...tiles.slice(half).map((img) => [img, S])];
     const total = row.reduce((a, [, z]) => a + z, 0) + Math.max(0, row.length - 1) * L.gap;

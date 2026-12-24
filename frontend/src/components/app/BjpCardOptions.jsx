@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { cx, Dropdown, Icons } from '../sb'
-import { BJP_LEADERS, BJP_PICKABLE, BJP_REGIONS, bjpLeader, bjpLeaderName, MAX_TEAM, maxTeam, STAGE_MIDDLE, STAGE_SET } from '../../data/bjpLeaders'
+import { BJP_LEADERS, BJP_PICKABLE, BJP_REGIONS, bjpLeader, bjpLeaderName, MAX_TEAM, STAGE_MIDDLE, STAGE_SET } from '../../data/bjpLeaders'
 
 /**
  * The BJP card's choices, above the look and the share buttons: the layout
@@ -87,10 +87,9 @@ export default function BjpCardOptions({ bjp, section = 'all' }) {
   const tpl = bjp.value.template
   const banner = tpl === 'banner'
   const stage = tpl === 'stage'
-  const MAX = maxTeam(tpl)
   // On the stage card the five set leaders are not the writer's to count or remove:
   // a list saved before (or on another card) may hold them, and they are left out here.
-  const team = stage ? saved.filter((s) => !STAGE_SET.includes(s)).slice(0, MAX) : saved
+  const team = stage ? saved.filter((s) => !STAGE_SET.includes(s)).slice(0, MAX_TEAM) : saved
   const set = (patch) => bjp.set({ ...bjp.value, ...patch })
 
   const setFront = (i, slug) => {
@@ -100,7 +99,7 @@ export default function BjpCardOptions({ bjp, section = 'all' }) {
     if (slug && next[1 - i] === slug) next[1 - i] = front[i]
     set({ front: next, team: team.filter((s) => !next.includes(s)) })
   }
-  const addTeam = (slug) => team.length < MAX && !team.includes(slug) && set({ team: [...team, slug] })
+  const addTeam = (slug) => team.length < MAX_TEAM && !team.includes(slug) && set({ team: [...team, slug] })
   const removeTeam = (slug) => set({ team: team.filter((s) => s !== slug) })
 
   const showLayout = section === 'all' || section === 'layout'
@@ -119,7 +118,7 @@ export default function BjpCardOptions({ bjp, section = 'all' }) {
                 type="button"
                 role="radio"
                 aria-checked={on}
-                onClick={() => set({ template: id, team: team.filter((s) => id !== 'stage' || !STAGE_SET.includes(s)).slice(0, maxTeam(id)) })}
+                onClick={() => set({ template: id, team: team.filter((s) => id !== 'stage' || !STAGE_SET.includes(s)) })}
                 className={cx(
                   'flex min-h-12 flex-col items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] px-1 py-2 text-[13px] font-semibold transition-colors sm:flex-row sm:gap-2.5 sm:px-2 sm:text-[14px]',
                   on ? 'border-saffron-deep bg-saffron-tint text-ink' : 'border-ink/30 bg-card text-ink-2 hover:border-ink',
@@ -161,7 +160,7 @@ export default function BjpCardOptions({ bjp, section = 'all' }) {
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-2 flex w-full items-baseline justify-between p-0 text-[14px] font-bold text-ink">
           {t(stage ? 'app.image.bjp.teamStage' : banner ? 'app.image.bjp.teamBanner' : 'app.image.bjp.team')}
-          <span className="text-[13px] font-semibold text-muted">{team.length}/{MAX}</span>
+          <span className="text-[13px] font-semibold text-muted">{team.length}/{MAX_TEAM}</span>
         </legend>
         {stage && <p className="m-0 text-[13px] text-muted">{t('app.image.bjp.stageMiddle', { name: bjpLeaderName(bjpLeader(STAGE_MIDDLE), lang), others: STAGE_SET.slice(1).map((s) => bjpLeaderName(bjpLeader(s), lang)).join(', ') })}</p>}
         {team.length > 0 && (
@@ -181,10 +180,10 @@ export default function BjpCardOptions({ bjp, section = 'all' }) {
           value=""
           onChange={addTeam}
           exclude={stage ? [...STAGE_SET, ...team] : [...front, ...team]}
-          placeholder={team.length >= MAX ? t('app.image.bjp.teamFull', { count: MAX }) : t('app.image.bjp.teamAdd')}
+          placeholder={team.length >= MAX_TEAM ? t('app.image.bjp.teamFull', { count: MAX_TEAM }) : t('app.image.bjp.teamAdd')}
           label={t('app.image.bjp.teamAdd')}
           lang={lang}
-          disabled={team.length >= MAX}
+          disabled={team.length >= MAX_TEAM}
         />
       </fieldset>
       )}
