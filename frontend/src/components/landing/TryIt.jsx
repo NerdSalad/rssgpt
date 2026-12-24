@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { switchLang } from '../../i18n/switchLang'
 import { PLATFORMS, Pill, PillGroup, PostCard } from '../sb'
 
 /**
  * Live preview. The demo's language IS the page language: the toggle
- * here calls i18n.changeLanguage, so either toggle switches both.
+ * here calls switchLang, so either toggle switches both.
  */
 export default function TryIt() {
   const { t, i18n } = useTranslation()
@@ -46,7 +47,7 @@ export default function TryIt() {
               size="md"
               className="self-start"
               value={lang}
-              onChange={(v) => i18n.changeLanguage(v)}
+              onChange={(v) => switchLang(v)}
               options={[
                 { value: 'en', label: <span lang="en">English</span> },
                 { value: 'hi', label: <span lang="hi">हिंदी</span> },

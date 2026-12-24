@@ -281,6 +281,18 @@
 .app-pop.right-0 { transform-origin: top right; }
 @keyframes sb-menu { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
 
+/* ───────────────────────── Language change ───────────────────────── */
+/* The page in the new language opens in a circle over the old one, from the
+   control that was pressed (i18n/switchLang.js sets the three values). */
+
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: sb-lang .7s cubic-bezier(.65, 0, .35, 1) both; mix-blend-mode: normal; }
+@keyframes sb-lang {
+  from { clip-path: circle(0 at var(--lang-x) var(--lang-y)); }
+  to { clip-path: circle(var(--lang-r) at var(--lang-x) var(--lang-y)); }
+}
+
 /* ───────────────────────── Reduced motion ───────────────────────── */
 /* Every element's resting style is its final state, so switching off
    animation and transition leaves a correct, static page. */

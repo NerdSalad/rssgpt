@@ -7,6 +7,7 @@ import { STATES, STATE_NAMES } from '../data/indianStatesCities'
 import { LEVELS, MORCHA_POSTS, PARTY } from '../data/partyRoles'
 import PreferencesForm from '../components/app/PreferencesForm.jsx'
 import { cx, Field, Icons, PillGroup, RollButton, Select, TextInput } from '../components/sb'
+import { switchLang } from '../i18n/switchLang'
 import { showPhone } from '../utils/phone.js'
 import './app.css'
 
@@ -223,8 +224,8 @@ function PreferencesTab() {
 function LanguageTab() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
-  const choose = (code) => {
-    i18n.changeLanguage(code)
+  const choose = (code, from) => {
+    switchLang(code, from)
     api.updateProfile({ uiLang: code }).catch(() => {})
   }
   const card = (code, title, body) => {
@@ -236,7 +237,7 @@ function LanguageTab() {
           on ? 'border-ink bg-saffron-tint' : 'border-line bg-card hover:border-ink',
         )}
       >
-        <input type="radio" name="ui-lang" value={code} checked={on} onChange={() => choose(code)} className="sr-only-sb" />
+        <input type="radio" name="ui-lang" value={code} checked={on} onChange={(e) => choose(code, e.currentTarget.closest('label'))} className="sr-only-sb" />
         <span aria-hidden="true" className={cx('mt-1 grid size-6 shrink-0 place-items-center rounded-full border-[1.5px]', on ? 'border-saffron bg-saffron text-ink' : 'border-ink-2')}>
           {on && <Icons.Check size={14} />}
         </span>

@@ -68,8 +68,9 @@ export default function Issues() {
           </div>
         </div>
 
-        {/* Phone: the ready posts in a swipe row, each with its own button. */}
-        <ul className="lp-snap -mx-4 flex list-none snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2 lg:hidden">
+        {/* Phone: the ready posts in a swipe row, each with its own button. The row clips what
+            rises above it, so its top padding leaves room for the matras. */}
+        <ul className="lp-snap -mx-4 flex list-none snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pt-3 pb-2 lg:hidden">
           {ISSUES.map((i) => {
             const name = t(`issues.${i.slug}.title`)
             return (
@@ -173,20 +174,21 @@ export default function Issues() {
           </aside>
         </div>
 
-        <div className="flex flex-wrap items-center gap-7 rounded-[24px] border border-dark-line bg-[#1E1813] px-6 py-6 sm:px-8">
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-4 rounded-[24px] border border-dark-line bg-[#1E1813] p-4 sm:gap-7 sm:px-8 sm:py-6">
           <div className="flex min-w-[240px] flex-col gap-0.5">
-            <b className="hd text-[30px] leading-tight">{t('landing.issues.oppTitle')}</b>
+            <b className="hd text-[26px] leading-tight sm:text-[30px]">{t('landing.issues.oppTitle')}</b>
             <span className="text-[15px] text-dark-muted">{t('landing.issues.oppSub')}</span>
           </div>
-          <ul className="m-0 flex flex-1 list-none flex-wrap gap-2.5 p-0">
+          {/* Phone: two to a row, so the seven of them do not fill the screen; the odd one takes the row. */}
+          <ul className="m-0 grid w-full list-none grid-cols-2 gap-2 p-0 sm:flex sm:w-auto sm:flex-1 sm:flex-wrap sm:gap-2.5">
             {NARRATIVES.map((n) => {
               const name = t(`issues.${n.slug}.title`)
               return (
-                <li key={n.slug}>
+                <li key={n.slug} className="max-sm:last:odd:col-span-2">
                   <Link
                     to={`${base}?tab=opposition&issue=${n.slug}`}
                     aria-label={t('landing.issues.oppOpen', { title: name })}
-                    className="iss-chip inline-flex h-12 items-center gap-2.5 rounded-full border border-[#5C5346] px-4.5 text-[16px] font-semibold text-dark-text no-underline"
+                    className="iss-chip inline-flex h-12 items-center gap-2.5 rounded-full border border-[#5C5346] px-4.5 text-[16px] font-semibold text-dark-text no-underline max-sm:h-full max-sm:min-h-12 max-sm:w-full max-sm:justify-between max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-3 max-sm:py-2 max-sm:text-[14px] max-sm:leading-snug"
                   >
                     {name} <span aria-hidden="true">→</span>
                   </Link>

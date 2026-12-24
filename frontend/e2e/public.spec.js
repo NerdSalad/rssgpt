@@ -193,6 +193,29 @@ test('landing language toggle switches every string', async ({ page }) => {
   await expect(page.locator('h1').first()).toContainText('Unite and strengthen')
 })
 
+test('language change: the new language opens in a circle from the button; quick presses and reduced motion are safe', async ({ page }) => {
+  const errors = watchConsole(page)
+  await setLang(page, 'hi')
+  await page.goto('/login')
+  const en = page.getByRole('button', { name: 'English' })
+  const hi = page.getByRole('button', { name: 'हिंदी' })
+  const circles = () => page.evaluate(() => document.getAnimations().filter((a) => a.animationName === 'sb-lang').length)
+  await en.click()
+  await expect.poll(circles, { intervals: [30] }).toBe(1)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect.poll(circles).toBe(0)
+  // Two presses before the page has changed once: the last one wins.
+  await page.evaluate(() => { for (const l of ['hi', 'en']) document.querySelector(`button[lang=${l}]`).click() })
+  await expect.poll(circles, { intervals: [30] }).toBe(1)
+  await expect.poll(circles).toBe(0)
+  await expect(en).toHaveAttribute('aria-pressed', 'true')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await hi.click()
+  await expect(hi).toHaveAttribute('aria-pressed', 'true')
+  expect(await circles()).toBe(0)
+  expect(errors).toEqual([])
+})
+
 test('FAQ accordion opens one item at a time', async ({ page }) => {
   await setLang(page, 'en')
   await page.goto('/')
