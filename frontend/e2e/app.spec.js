@@ -530,7 +530,7 @@ test('/write: no voice questions and no tone picker; the language is the only ch
   expect(body.voice).toBeUndefined()
 })
 
-test('after creating the account it goes straight to write (the questions page is opened by hand); no fine-tune link on sign-up', async ({ page }) => {
+test('after creating the account it goes straight to the hot issues (the questions page is opened by hand); no fine-tune link on sign-up', async ({ page }) => {
   const api = fakeBackend()
   // Signed up with Google: an email and a name, no phone.
   api.state.user = { email: 'g@example.com', full_name: 'Google Name', phone: null }
@@ -551,8 +551,8 @@ test('after creating the account it goes straight to write (the questions page i
   await pick(page, 'City or district', 'Ayodhya')
   await expect(page.getByRole('button', { name: /Fine-tune/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Create account' }).click()
-  // Sign-up goes straight to /write now; the questions page is still there, opened by hand.
-  await expect(page).toHaveURL(/\/write/, { timeout: 10_000 })
+  // Sign-up goes straight to the hot issues now; the questions page is still there, opened by hand.
+  await expect(page).toHaveURL(/\/topics/, { timeout: 10_000 })
   await page.locator('.sb-ld').waitFor({ state: 'detached', timeout: 10_000 })
   await page.goto('/welcome')
   await expect(page.getByRole('heading', { name: 'How you speak for the party' })).toBeVisible()
@@ -565,17 +565,17 @@ test('after creating the account it goes straight to write (the questions page i
   await page.getByRole('button', { name: 'Save and start writing' }).last().scrollIntoViewIfNeeded()
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   await page.getByRole('button', { name: 'Save and start writing' }).last().click()
-  // A short "Let's begin" curtain, then the feed from its top.
+  // A short "Let's begin" curtain, then the hot issues from their top.
   await expect(page.locator('.sb-ld .sb-ld-headline')).toContainText("Let's begin")
-  await expect(page).toHaveURL(/\/write$/)
+  await expect(page).toHaveURL(/\/topics$/)
   await expect(page.locator('.sb-ld')).toHaveCount(0, { timeout: 10_000 })
-  await expect(page.getByRole('heading', { name: 'Party narratives' })).toBeInViewport()
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   expect(api.state.answerPuts.length).toBe(1)
 })
 
 
-test('/write feed: tabs, 12 a page, pagination, search, back to the same page', async ({ page }) => {
+test('/write feed: tabs, whole rows a page, pagination, search, back to the same page', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const api = fakeBackend()
   const now = new Date().toISOString()
@@ -587,10 +587,11 @@ test('/write feed: tabs, 12 a page, pagination, search, back to the same page', 
   await signedIn(page, api)
   await page.goto('/write')
   await expect(page.getByRole('radio', { name: /Party narratives[\s\S]*30/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(11)
+  // Three across: the top story and three whole rows, then three rows a page.
+  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(10)
   await page.getByRole('button', { name: 'Page 3' }).click()
   await expect(page).toHaveURL(/page=3/)
-  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(8)
+  await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(9)
   await expect(page.getByRole('button', { name: /Story number 25/ })).toBeVisible()
   await page.getByRole('button', { name: /Story number 25/ }).click()
   await expect(page).toHaveURL(/story=s25/)
@@ -645,6 +646,9 @@ test('/write feed: an opposition story shows once, and a party only lists the st
   api.state.news = [
     { ...base, id: 'p1', news_id: 'p1', headline: 'SP national story', tenant_id: 2, tenant_slug: 'samajwadi', scope: 'national' },
     { ...base, id: 'c1', news_id: 'c1', headline: 'Congress UP story', tenant_id: 1, tenant_slug: 'congress', scope: 'state', region: 'Uttar Pradesh' },
+    // The first story is the dark top card, which has no mark; these two are ordinary cards.
+    { ...base, id: 'p2', news_id: 'p2', headline: 'Cycle rally', tenant_id: 2, tenant_slug: 'samajwadi', scope: 'national' },
+    { ...base, id: 'c2', news_id: 'c2', headline: 'Hand rally', tenant_id: 1, tenant_slug: 'congress', scope: 'state', region: 'Uttar Pradesh' },
     { ...base, id: 'b1', news_id: 'b1', headline: 'BJP MP story', tenant_id: 3, tenant_slug: 'bjp', scope: 'state', region: 'Madhya Pradesh' },
   ]
   await setLang(page, 'en')
@@ -657,12 +661,14 @@ test('/write feed: an opposition story shows once, and a party only lists the st
   // The SP's national story is not copied under a state.
   await page.getByRole('radio', { name: /State/ }).click()
   await expect(page.getByText('SP national story')).toHaveCount(0)
-  await expect(page.getByRole('radio', { name: /Madhya Pradesh/ })).toHaveCount(0)
-  // The Congress: Uttar Pradesh only, no Madhya Pradesh chip (its only MP story is the BJP's).
+  // The Congress: Uttar Pradesh only, no Madhya Pradesh in the list (its only MP story is the BJP's).
   await choose('Congress')
   await expect(page.getByText('Congress UP story')).toHaveCount(1)
-  await expect(page.getByRole('radio', { name: /Uttar Pradesh/ })).toBeVisible()
-  await expect(page.getByRole('radio', { name: /Madhya Pradesh/ })).toHaveCount(0)
+  const states = page.getByRole('combobox', { name: 'Pick a state' })
+  await states.click()
+  await expect(page.getByRole('option', { name: /Uttar Pradesh/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /Madhya Pradesh/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await page.waitForTimeout(900) // the chips' entrance
   await page.screenshot({ path: `${SHOTS}/feed-filter-bar.png`, clip: { x: 350, y: 70, width: 1090, height: 220 } })
   // Each card carries its party's mark: the hand on the Congress's, the bicycle on the SP's, the lotus on the BJP's.
@@ -696,19 +702,21 @@ test("/write feed: national and state news, the writer's own state first", async
 
   await page.getByRole('radio', { name: /^State/ }).click()
   await expect(page).toHaveURL(/level=state/)
-  await expect(page.getByRole('radio', { name: /Uttar Pradesh/ })).toHaveAttribute('aria-checked', 'true')
+  const states = page.getByRole('combobox', { name: 'Pick a state' })
+  await expect(states).toContainText('Uttar Pradesh')
   await expect(page.getByText('Lucknow story')).toBeVisible()
   await expect(page.getByText('Bhopal story')).toHaveCount(0)
   await expect(page.getByText('Centre story')).toHaveCount(0)
 
-  await page.getByRole('radio', { name: /All states/ }).click()
+  await states.click()
+  await page.getByRole('option', { name: /All states/ }).click()
   await expect(page.getByText('Bhopal story')).toBeVisible()
   await expect(page.getByText('Lucknow story')).toBeVisible()
 
   // Back from a story returns to the same level and state.
   await page.getByRole('button', { name: /Bhopal story/ }).click()
   await page.goBack()
-  await expect(page.getByRole('radio', { name: /All states/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(states).toContainText('All states')
 })
 
 test('log out from the account menu lands on the landing page', async ({ page }) => {
@@ -804,9 +812,9 @@ test('log in right after the landing page ends an old session: not held up by it
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Digit 1').fill('123456')
   // Before the old check answers, and the new session survives its 401.
-  await expect(page).toHaveURL(/\/write/, { timeout: 6000 })
+  await expect(page).toHaveURL(/\/topics/, { timeout: 6000 })
   await page.waitForTimeout(16000)
-  await expect(page).toHaveURL(/\/write/)
+  await expect(page).toHaveURL(/\/topics/)
   expect(await page.evaluate(() => localStorage.getItem('rssgpt.token'))).toBe('a1')
 })
 
@@ -921,8 +929,10 @@ test('continue as a BJP guest: everything a signed-in writer has, but settings',
   // The way to sign up is a full-width button now, not a small link.
   await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible()
   await page.getByRole('button', { name: /Continue as a BJP guest/ }).click()
-  // A BJP guest goes straight to the party feed: no neta / swayamsevak question.
-  await expect(page).toHaveURL(/\/write/)
+  // A BJP guest goes straight to the hot issues: no neta / swayamsevak question.
+  await expect(page).toHaveURL(/\/topics/)
+  await page.locator('.sb-ld').waitFor({ state: 'detached', timeout: 10_000 })
+  await page.goto('/write')
   await expect(page.getByRole('heading', { name: 'Party narratives' })).toBeVisible()
   // One id per browser, kept for next time.
   expect(api.state.guestBodies[0].device_id).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
@@ -931,7 +941,7 @@ test('continue as a BJP guest: everything a signed-in writer has, but settings',
   await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0)
 
   // Writing, copying and sharing work as for an account.
-  await page.getByRole('button', { name: /Write narrative/ }).first().click()
+  await page.getByRole('button', { name: /Write (a )?narrative/ }).first().click()
   await page.getByRole('button', { name: 'Generate the narrative' }).first().click()
   await page.getByRole('button', { name: 'Text narrative →', exact: true }).click()
   await expect(page.getByText('सेवा केंद्र खुला', { exact: false })).toBeVisible()
@@ -1023,6 +1033,7 @@ test('sangh feed: the last 3 months shuffle anew each visit, older stories never
   const count = page.getByText('40 narratives')
   const switchBtn = page.getByRole('button', { name: 'Switch neta / swayamsevak' })
   await expect(count).toBeVisible()
+  await page.evaluate(() => document.fonts.ready) // the real font is wider than the stand-in
   const [cb, sb] = [await count.boundingBox(), await switchBtn.boundingBox()]
   expect(Math.abs((cb.y + cb.height / 2) - (sb.y + sb.height / 2))).toBeLessThan(8)
   expect(sb.x).toBeGreaterThan(cb.x + cb.width)
@@ -1317,7 +1328,7 @@ test('image card: the stage poster, five leaders set and two more the writer add
   await expect(page.getByText('1/4')).toBeVisible()
 })
 
-test('/write feed: a day with fewer stories than a row stretches them, so no row ends in a hole', async ({ page }) => {
+test('/write feed: a day with fewer stories than a row stretches them, so no row of two or more ends in a hole', async ({ page }) => {
   const api = fakeBackend()
   const day = (n) => new Date(Date.now() - n * 864e5).toISOString()
   const counts = [4, 2, 1, 5]
@@ -1328,20 +1339,22 @@ test('/write feed: a day with fewer stories than a row stretches them, so no row
     return { id: `s${k}`, news_id: `news_s${k}`, headline: `Story number ${k}`, description: 'd', summary: 's', source_name: 'BJP', source_url: null,
       published_at: at, language: null, tags: [], embedding_ref: null, tenant_id: 3, tenant_slug: 'bjp', content_type: 'news', created_at: at, updated_at: at }
   }))
-  for (const width of [1440, 1100, 1800]) {
+  // How many of the 12 fill page 1: the top story and whole rows of three, two and four across.
+  for (const [width, shown] of [[1440, 10], [1100, 11], [1800, 12]]) {
     await page.setViewportSize({ width, height: 1000 })
     await signedIn(page, api)
     await page.goto('/write')
-    await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(11)
+    await expect(page.getByRole('button', { name: /Story number/ })).toHaveCount(shown)
     await page.waitForTimeout(900)
     const gaps = await page.evaluate(() => [...document.querySelectorAll('ul.grid-cols-12')].map((ul) => {
       const right = ul.getBoundingClientRect().right
       const rows = new Map()
       for (const li of ul.children) {
         const r = li.getBoundingClientRect()
-        rows.set(Math.round(r.top), Math.max(rows.get(Math.round(r.top)) || 0, r.right))
+        rows.set(Math.round(r.top), [...(rows.get(Math.round(r.top)) || []), r.right])
       }
-      return [...rows.values()].map((r) => Math.round(right - r))
+      // A story alone on its row keeps its normal width.
+      return [...rows.values()].filter((r) => r.length > 1).map((r) => Math.round(right - Math.max(...r)))
     }))
     expect(gaps.length, `${width}px: one grid a day`).toBe(4)
     for (const g of gaps) for (const hole of g) expect(hole, `${width}px: a row ends ${hole}px short`).toBeLessThan(2)

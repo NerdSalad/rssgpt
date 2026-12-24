@@ -120,14 +120,14 @@ export default function SanghFeed({ stories, totalCount, loading, error, onSelec
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-3">
         <h2 className="hd m-0 basis-full text-[26px] leading-none text-saffron-deep sm:basis-auto sm:text-[30px]">{t('app.sangh.head')}</h2>
         {!error && totalCount != null && (
-          <span className="rounded-full bg-saffron-tint px-2 py-0.5 font-mono text-[12px] font-semibold whitespace-nowrap text-saffron-deep sm:px-2.5 sm:text-[13px]">
+          <span className="rounded-full bg-saffron-tint px-2 py-0.5 font-mono text-[12px] font-semibold whitespace-nowrap text-saffron-deep max-[389px]:px-1.5 max-[389px]:text-[11px] sm:px-2.5 sm:text-[13px]">
             {t('app.feed.count', { count: totalCount })}
           </span>
         )}
         {onSwitch && <button
           type="button"
           onClick={onSwitch}
-          className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-ink px-3 text-[13px] font-semibold whitespace-nowrap text-paper transition-colors duration-300 hover:border-saffron-deep hover:bg-saffron-deep sm:gap-2 sm:px-4 sm:text-[14px]"
+          className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-ink px-3 text-[13px] font-semibold whitespace-nowrap text-paper transition-colors duration-300 max-[389px]:gap-1 max-[389px]:px-2.5 max-[389px]:text-[12px] hover:border-saffron-deep hover:bg-saffron-deep sm:gap-2 sm:px-4 sm:text-[14px]"
         >
           <Icons.Refresh size={16} className="text-saffron" />
           {t('app.audience.switch')}
