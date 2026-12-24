@@ -289,25 +289,11 @@ function fadedFoot(img, w, h, fade = 160) {
   return c;
 }
 
-// A leader's photo for the large download: its upscaled copy (leaders-8k,
-// made with ffmpeg) when the card is drawn at 4K or more, else the usual one.
-async function loadSharp(src, scale) {
-  if (src && scale >= 4 && src.includes('/leaders/')) {
-    const big = await loadImage(src.replace('/leaders/', '/leaders-8k/'));
-    if (big) return big;
-  }
-  return loadImage(src);
-}
-
 // The banner's leaders are drawn larger than the cut-outs (400-600 px): an
-// 1800 px copy (leaders-hd, from the upscaled set) on screen and up to 4K, the
-// 8K copy above that.
-async function loadHd(src, scale) {
-  if (src && scale < 4 && src.includes('/leaders/')) {
-    const hd = await loadImage(src.replace('/leaders/', '/leaders-hd/'));
-    if (hd) return hd;
-  }
-  return loadSharp(src, scale);
+// 1800 px copy (leaders-hd) where there is one, else the usual one.
+async function loadHd(src) {
+  const hd = src && src.includes('/leaders/') ? await loadImage(src.replace('/leaders/', '/leaders-hd/')) : null;
+  return hd || loadImage(src);
 }
 
 function loadImage(src) {
@@ -770,7 +756,7 @@ async function drawBanner(canvas, {
   const mainSrc = Array.isArray(front) ? front.filter(Boolean)[0] || '' : '';
   const tileSrc = (Array.isArray(teamSrc) ? teamSrc : []).filter(Boolean).slice(0, 4);
   const [logo, mainImg, meImg, ...tileImgs] = await Promise.all([
-    loadImage(PARTIES.bjp.logo), loadHd(mainSrc, scale), loadImage(photo || (placeholder ? SAMPLE_MAN : '')), ...tileSrc.map((s) => loadHd(s, scale)),
+    loadImage(PARTIES.bjp.logo), loadHd(mainSrc), loadImage(photo || (placeholder ? SAMPLE_MAN : '')), ...tileSrc.map(loadHd),
   ]);
   const tiles = tileImgs.filter(Boolean);
   RES = scale;
@@ -1088,7 +1074,7 @@ async function drawAttack(canvas, {
   await loadFonts();
   // The party's leaders (up to four, round, top left); none keeps the BJP's mark in the middle.
   const teamSrc = (Array.isArray(team) ? team : []).filter(Boolean).slice(0, 4);
-  const [logo, meImg, sym, ...teamImgs] = await Promise.all([loadImage(PARTIES.bjp.logo), loadImage(photo || (placeholder ? SAMPLE_MAN : '')), loadImage(A.symbol), ...teamSrc.map((src) => loadSharp(src, scale))]);
+  const [logo, meImg, sym, ...teamImgs] = await Promise.all([loadImage(PARTIES.bjp.logo), loadImage(photo || (placeholder ? SAMPLE_MAN : '')), loadImage(A.symbol), ...teamSrc.map(loadImage)]);
   const leaders = teamImgs.filter(Boolean);
   RES = scale;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -1448,7 +1434,7 @@ async function drawStage(canvas, {
   // The leader in the middle tile, larger (Modi ji on this card; data/bjpLeaders.stageLeaders).
   const midSrc = Array.isArray(front) ? front.filter(Boolean)[0] || '' : '';
   const [logo, meImg, mandir, midImg, ...tileImgs] = await Promise.all([
-    loadImage(PARTIES.bjp.logo), loadImage(photo || (placeholder ? SAMPLE_MAN : '')), loadImage(RAM_MANDIR), loadHd(midSrc, scale), ...tileSrc.map((s) => loadHd(s, scale)),
+    loadImage(PARTIES.bjp.logo), loadImage(photo || (placeholder ? SAMPLE_MAN : '')), loadImage(RAM_MANDIR), loadHd(midSrc), ...tileSrc.map(loadHd),
   ]);
   const tiles = tileImgs.filter(Boolean);
   RES = scale;
@@ -1791,10 +1777,10 @@ export async function drawPostImage(canvas, {
   await loadFonts();
   const [ram, hanuman] = await Promise.all([loadImage(P.mirror && ramHero ? P.ram : ''), loadImage(P.hanuman)]);
   const [logo, leaderSet, symbol, map, mapLine, flag, meImg, front2, ...teamPhotos] = await Promise.all([
-    loadImage(P.logo), loadSharp(circlesMode ? '' : frontSrc ? frontSrc[0] : P.leader, scale), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
-    loadImage(photo || (placeholder ? SAMPLE_MAN : '')), loadSharp(frontSrc && frontSrc.length > 1 ? frontSrc[1] : '', scale), ...teamSrc.map((src) => loadSharp(src, scale)),
+    loadImage(P.logo), loadImage(circlesMode ? '' : frontSrc ? frontSrc[0] : P.leader), loadImage(P.symbol), loadImage(P.map), loadImage(P.mapLine), loadImage(P.flag),
+    loadImage(photo || (placeholder ? SAMPLE_MAN : '')), loadImage(frontSrc && frontSrc.length > 1 ? frontSrc[1] : ''), ...teamSrc.map(loadImage),
   ]);
-  const circleImgs = circlesMode ? (await Promise.all(frontPaths.map((src) => loadSharp(src, scale)))).filter(Boolean) : [];
+  const circleImgs = circlesMode ? (await Promise.all(frontPaths.map(loadImage))).filter(Boolean) : [];
   // Nothing is awaited from here on: the whole card is drawn at this RES.
   RES = scale;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
